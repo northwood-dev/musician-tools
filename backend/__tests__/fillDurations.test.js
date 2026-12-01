@@ -68,6 +68,24 @@ function fakeStore({ catalog = [], songs = [], items = [], plays = [] } = {}) {
       return songs.filter(s => s.durationSeconds == null && entryOf(s) && entryOf(s).durationSeconds != null)
         .map(s => ({ uid: s.uid, artist: s.artist, title: s.title, seconds: entryOf(s).durationSeconds }));
     },
+    // Every song entry with no minutes, with the song's duration and the number of Mark as
+    // played plays linked to it (0 for an entry added by hand).
+    async sessionEntriesWithoutMinutes() {
+      return items.filter(i => i.songUid && i.minutes == null).map(i => {
+        const song = songs.find(s => s.uid === i.songUid);
+        return {
+          uid: i.uid, artist: song.artist, title: song.title, durationSeconds: song.durationSeconds,
+          plays: plays.filter(p => p.sessionItemUid === i.uid).length,
+        };
+      });
+    },
+    async setEntryMinutes(uid, minutes) {
+      const item = items.find(i => i.uid === uid && i.minutes == null);
+      if (!item) return false;
+      item.minutes = minutes;
+      writes.push(['entry', uid, minutes]);
+      return true;
+    },
     async fillCopy(uid) {
       const song = songs.find(s => s.uid === uid && s.durationSeconds == null);
       if (!song) return false;
@@ -243,5 +261,63 @@ describe('phase copies — an empty copy of an entry that already had a duration
     const store = fakeStore({ catalog: [entry], songs: [copy()] });
     await runCopiesPhase({ store, apply: true });
     expect(await runCopiesPhase({ store, apply: true })).toMatchObject({ rows: [], filled: 0 });
+  });
+});
+
+const { runSessionsPhase } = require('../scripts/fill-durations');
+
+describe('phase sessions — the minutes Mark as played would have written', () => {
+  const song = { uid: 's1', artist: 'Pixies', title: 'Where Is My Mind?', durationSeconds: 229 }; // 3:49 → 4 min
+  const entry = over => ({ uid: 'i1', songUid: 's1', minutes: null, ...over });
+  const play = (n, item = 'i1') => Array.from({ length: n }, (_, k) => ({ uid: `p${item}${k}`, sessionItemUid: item }));
+
+  it('dry-run: shows the minutes it would write and writes nothing', async () => {
+    const store = fakeStore({ songs: [song], items: [entry()], plays: play(1) });
+    const report = await runSessionsPhase({ store, apply: false });
+    expect(report.rows).toEqual([{ artist: 'Pixies', title: 'Where Is My Mind?', plays: 1, minutes: 4, status: 'filled' }]);
+    expect(store.writes).toEqual([]);
+  });
+
+  it('a song marked played twice in the session gets twice its minutes', async () => {
+    const store = fakeStore({ songs: [song], items: [entry()], plays: play(2) });
+    await runSessionsPhase({ store, apply: true });
+    expect(store.items[0].minutes).toBe(8);
+  });
+
+  it('rounds each play like Mark as played: 2:20 played 3 times is 2 + 2 + 2', async () => {
+    const store = fakeStore({ songs: [{ ...song, durationSeconds: 140 }], items: [entry()], plays: play(3) });
+    await runSessionsPhase({ store, apply: true });
+    expect(store.items[0].minutes).toBe(6);
+  });
+
+  it('leaves an entry added by hand alone', async () => {
+    const store = fakeStore({ songs: [song], items: [entry()], plays: [] });
+    const report = await runSessionsPhase({ store, apply: true });
+    expect(store.items[0].minutes).toBeNull();
+    expect(report.rows[0]).toMatchObject({ status: 'skipped', reason: 'ajoutée à la main' });
+  });
+
+  it('never overwrites minutes already there', async () => {
+    const store = fakeStore({ songs: [song], items: [entry({ minutes: 10 })], plays: play(1) });
+    const report = await runSessionsPhase({ store, apply: true });
+    expect(store.items[0].minutes).toBe(10);
+    expect(report.rows).toEqual([]);
+  });
+
+  it('skips a song still without a duration, or one under 30 s', async () => {
+    const store = fakeStore({
+      songs: [{ ...song, durationSeconds: null }, { ...song, uid: 's2', durationSeconds: 20 }],
+      items: [entry(), entry({ uid: 'i2', songUid: 's2' })],
+      plays: [...play(1), ...play(1, 'i2')],
+    });
+    const report = await runSessionsPhase({ store, apply: true });
+    expect(report.rows.map(r => r.reason)).toEqual(['chanson sans durée', 'durée de moins de 30 s']);
+    expect(store.writes).toEqual([]);
+  });
+
+  it('counts, and a second run finds nothing left to do', async () => {
+    const store = fakeStore({ songs: [song], items: [entry(), entry({ uid: 'i2' })], plays: [...play(1), ...play(1, 'i2')] });
+    expect(await runSessionsPhase({ store, apply: true })).toMatchObject({ filled: 2, skipped: 0 });
+    expect(await runSessionsPhase({ store, apply: true })).toMatchObject({ rows: [], filled: 0 });
   });
 });

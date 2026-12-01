@@ -26,6 +26,7 @@ const { isLocalHost } = require('../utils/localDatabase');
 const { QueryTypes } = require('sequelize');
 const { normalizeDurationSeconds } = require('../utils/normalize');
 const { COMPARED_FIELDS, sameValuesSql } = require('../utils/catalogDifferences');
+const { playMinutes } = require('../utils/sessionMerge');
 
 const PHASES = ['catalog', 'copies', 'sessions'];
 const KNOWN_FLAGS = ['--apply', '--allow-remote'];
@@ -146,8 +147,32 @@ async function runCopiesPhase({ store, apply = false }) {
 
 // --- Phase sessions (#249) --------------------------------------------------------
 
-async function runSessionsPhase() {
-  throw new Error('phase sessions : pas encore livrée (#249)');
+// A past session entry with no minutes gets what Mark as played would have written had the song
+// had a duration: each play linked to the entry adds the song's duration in whole minutes (the
+// same rounding, playMinutes). An entry with no linked play was added by hand, its minutes left
+// empty on purpose: never touched.
+async function runSessionsPhase({ store, apply = false }) {
+  const rows = [];
+  for (const { uid, artist, title, durationSeconds, plays } of await store.sessionEntriesWithoutMinutes()) {
+    const row = { artist, title, plays };
+    rows.push(row);
+    if (!plays) { Object.assign(row, { status: 'skipped', reason: 'ajoutée à la main' }); continue; }
+    if (durationSeconds == null) { Object.assign(row, { status: 'skipped', reason: 'chanson sans durée' }); continue; }
+    const perPlay = playMinutes(durationSeconds);
+    if (perPlay == null) { Object.assign(row, { status: 'skipped', reason: 'durée de moins de 30 s' }); continue; }
+    row.minutes = perPlay * plays;
+    try {
+      if (apply && !(await store.setEntryMinutes(uid, row.minutes))) {
+        Object.assign(row, { status: 'skipped', reason: 'minutes remplies entre-temps' });
+        continue;
+      }
+    } catch (error) {
+      Object.assign(row, { status: 'skipped', reason: `écriture refusée (${(error && error.message) || error})` });
+      continue;
+    }
+    row.status = 'filled';
+  }
+  return tally(rows);
 }
 
 // --- The real store ------------------------------------------------------------
@@ -206,6 +231,17 @@ function sqlStore(sequelize) {
          FROM "Songs" s JOIN "CatalogSongs" c ON c.uid = s.source_catalog_uid
         WHERE s.duration_seconds IS NULL AND c.duration_seconds IS NOT NULL
         ORDER BY lower(s.artist), lower(s.title), s.uid`),
+
+    sessionEntriesWithoutMinutes: () => select(
+      `SELECT i.uid, s.artist, s.title, s.duration_seconds AS "durationSeconds",
+              (SELECT count(*)::int FROM "SongPlays" p WHERE p."sessionItemUid" = i.uid) AS plays
+         FROM "SessionItems" i JOIN "Songs" s ON s.uid = i.song_uid
+        WHERE i.minutes IS NULL
+        ORDER BY lower(s.artist), lower(s.title), i.uid`),
+
+    setEntryMinutes: async (uid, minutes) => (await select(
+      `UPDATE "SessionItems" SET minutes = :minutes, "updatedAt" = now()
+        WHERE uid = :uid AND minutes IS NULL RETURNING uid`, { uid, minutes })).length === 1,
 
     fillCopy: async uid => (await select(
       `UPDATE "Songs" s SET duration_seconds = c.duration_seconds, "updatedAt" = now()
@@ -300,4 +336,4 @@ async function main(argv) {
 
 if (require.main === module) main(process.argv.slice(2));
 
-module.exports = { parseArgs, deezerTrackId, runCatalogPhase, runCopiesPhase, formatReport, sqlStore };
+module.exports = { parseArgs, deezerTrackId, runCatalogPhase, runCopiesPhase, runSessionsPhase, formatReport, sqlStore };
