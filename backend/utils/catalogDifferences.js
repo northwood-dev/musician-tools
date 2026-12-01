@@ -91,4 +91,4 @@ function sameValuesSql(s, c) {
     .join('\n       AND ');
 }
 
-module.exports = { COMPARED_FIELDS, groupDifferences, proposedValue, sameValuesSql };
+module.exports = { COMPARED_FIELDS, canonical, sameValue, groupDifferences, proposedValue, sameValuesSql };

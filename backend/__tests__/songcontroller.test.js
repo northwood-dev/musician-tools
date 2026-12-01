@@ -869,13 +869,39 @@ function publishedCatalog(overrides = {}) {
 describe('getSong — Catalog provenance/drift (story 21.1)', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  test('published source + newer updatedAt → sourceCatalog.drift true', async () => {
-    Song.findOne.mockResolvedValue(catalogCopy());
+  // #255: the banner needs a real conflict — a shared field with a value on both sides that
+  // differs — on top of the entry having changed since the copy's stamp.
+  test('published source + newer updatedAt + a real conflict → sourceCatalog.drift true', async () => {
+    Song.findOne.mockResolvedValue(catalogCopy({ bpm: 120 }));
     CatalogSong.findByPk.mockResolvedValue(publishedCatalog({ updatedAt: '2026-06-01T00:00:00.000Z' }));
     const res = mockRes();
     await controller.getSong({ session: { user: 'user-1' }, params: { uid: SONG_UID } }, res, mockNext());
     const body = res.json.mock.calls[0][0];
     expect(body.sourceCatalog).toEqual({ uid: CATALOG_UID, updatedAt: '2026-06-01T00:00:00.000Z', drift: true });
+  });
+
+  test('newer entry, but the copy only lacks values and official links → drift false (#255)', async () => {
+    Song.findOne.mockResolvedValue(catalogCopy({ key: null, bpm: null, streamingLinks: null }));
+    CatalogSong.findByPk.mockResolvedValue(publishedCatalog({ updatedAt: '2026-06-01T00:00:00.000Z' }));
+    const res = mockRes();
+    await controller.getSong({ session: { user: 'user-1' }, params: { uid: SONG_UID } }, res, mockNext());
+    expect(res.json.mock.calls[0][0].sourceCatalog.drift).toBe(false);
+  });
+
+  test('never stamped, no real conflict → drift false (#255)', async () => {
+    Song.findOne.mockResolvedValue(catalogCopy({ sourceCatalogSyncedAt: null }));
+    CatalogSong.findByPk.mockResolvedValue(publishedCatalog());
+    const res = mockRes();
+    await controller.getSong({ session: { user: 'user-1' }, params: { uid: SONG_UID } }, res, mockNext());
+    expect(res.json.mock.calls[0][0].sourceCatalog.drift).toBe(false);
+  });
+
+  test('a real conflict kept with Keep mine (stamp at the entry version) → drift false until the entry changes', async () => {
+    Song.findOne.mockResolvedValue(catalogCopy({ bpm: 120, sourceCatalogSyncedAt: '2026-06-01T00:00:00.000Z' }));
+    CatalogSong.findByPk.mockResolvedValue(publishedCatalog({ updatedAt: '2026-06-01T00:00:00.000Z' }));
+    const res = mockRes();
+    await controller.getSong({ session: { user: 'user-1' }, params: { uid: SONG_UID } }, res, mockNext());
+    expect(res.json.mock.calls[0][0].sourceCatalog.drift).toBe(false);
   });
 
   test('published source not newer → drift false', async () => {
