@@ -11,6 +11,10 @@ export interface SongPlay {
   updatedAt: string;
 }
 
+// #250: the answer to Mark as played — the play, plus whether the song had no duration and its
+// session entry was left without minutes (never set when no session entry was involved).
+export type MarkedPlay = SongPlay & { noDuration?: boolean };
+
 export interface MarkPlayedDTO {
   instrumentType?: string;
   // Client-local day of the play (FR19/FR21): the server no longer dates the
@@ -19,7 +23,7 @@ export interface MarkPlayedDTO {
 }
 
 export const songPlayService = {
-  async markPlayed(songUid: string, dto: MarkPlayedDTO): Promise<SongPlay> {
+  async markPlayed(songUid: string, dto: MarkPlayedDTO): Promise<MarkedPlay> {
     const response = await apiFetch(`${API_BASE}/${songUid}/plays`, {
       method: 'POST',
       headers: {

@@ -492,6 +492,9 @@ const markSongPlayed = async (req, res, next) => {
     // Order (4.2): the session entry is created/found FIRST so the play can
     // link to it (sessionItemUid) — deleting the session/entry then cascades
     // the play away, keeping the derived "last played" honest (FR23).
+    // #250: set when the song has no duration and its session entry has no minutes, so the page
+    // can say why the session shows 0 for it. Never set without a session entry (no instrument).
+    let noDuration = false;
     const songPlay = await sequelize.transaction(async (transaction) => {
       // Stamp the play on the CLIENT day (FR19/AC5) but keep the server's
       // current time-of-day so successive marks stay orderable — the per-
@@ -540,6 +543,7 @@ const markSongPlayed = async (req, res, next) => {
           await item.update({ minutes: sumMinutes(item.minutes, playedDuration) }, { transaction });
         }
         sessionItemUid = item.uid;
+        noDuration = playedDuration === null && !Number.isInteger(item.minutes);
         // Epic 8: the session total is no longer a stored field — it derives
         // from the entries' minutes (heatmap sums SessionItem.minutes). The
         // entry created/accrued above is all that's needed; nothing else to sync.
@@ -557,7 +561,8 @@ const markSongPlayed = async (req, res, next) => {
     // lastPlayed coherence is story 4.2 — left as the existing fallback for now
     await song.update({ lastPlayed: new Date() });
 
-    res.status(201).json(songPlay);
+    const play = typeof songPlay.toJSON === 'function' ? songPlay.toJSON() : songPlay;
+    res.status(201).json({ ...play, noDuration });
   } catch (error) {
     logger.error('Error marking song as played:', error);
     next(createError(500, 'Error marking song as played'));

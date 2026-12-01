@@ -562,6 +562,47 @@ describe('songcontroller', () => {
       expect(existingItem.update.mock.calls[0][0]).toMatchObject({ minutes: 5 });
     });
 
+    // #250: the answer says when the song has no duration and its session entry has no minutes,
+    // so the page can say why the session shows 0 for it.
+    describe('noDuration in the answer (#250)', () => {
+      const answer = res => res.json.mock.calls[0][0];
+
+      test('a song without a duration, its new session entry without minutes: noDuration', async () => {
+        Song.findOne.mockResolvedValue(ownedSong());
+        PracticeSession.findOne.mockResolvedValue(null);
+        SessionItem.findOne.mockResolvedValue(null);
+        const res = mockRes();
+        await controller.markSongPlayed(markReq({ instrumentType: 'Guitar', playedOn: TODAY }), res, mockNext());
+        expect(res.status).toHaveBeenCalledWith(201);
+        expect(answer(res)).toMatchObject({ sessionItemUid: 'item-uid', noDuration: true });
+      });
+
+      test('a song with a duration: no flag', async () => {
+        Song.findOne.mockResolvedValue(ownedSong({ durationSeconds: 210 }));
+        PracticeSession.findOne.mockResolvedValue(null);
+        SessionItem.findOne.mockResolvedValue(null);
+        const res = mockRes();
+        await controller.markSongPlayed(markReq({ instrumentType: 'Guitar', playedOn: TODAY }), res, mockNext());
+        expect(answer(res).noDuration).toBe(false);
+      });
+
+      test('no instrument, so no session entry: no flag', async () => {
+        Song.findOne.mockResolvedValue(ownedSong());
+        const res = mockRes();
+        await controller.markSongPlayed(markReq({ playedOn: TODAY }), res, mockNext());
+        expect(answer(res).noDuration).toBe(false);
+      });
+
+      test('an entry that already has minutes (typed by the user): no flag, it does have minutes', async () => {
+        Song.findOne.mockResolvedValue(ownedSong());
+        PracticeSession.findOne.mockResolvedValue({ uid: 'existing-session', instrumentType: 'Guitar', update: jest.fn() });
+        SessionItem.findOne.mockResolvedValue({ uid: 'already-there', minutes: 8, update: jest.fn() });
+        const res = mockRes();
+        await controller.markSongPlayed(markReq({ instrumentType: 'Guitar', playedOn: TODAY }), res, mockNext());
+        expect(answer(res).noDuration).toBe(false);
+      });
+    });
+
     test('6.1 AC4 (no duration): re-marking a song without a duration leaves the existing entry untouched', async () => {
       Song.findOne.mockResolvedValue(ownedSong()); // no durationSeconds
       PracticeSession.findOne.mockResolvedValue({ uid: 'existing-session', instrumentType: 'Guitar', durationMinutes: null, update: jest.fn() });
