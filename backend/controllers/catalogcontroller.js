@@ -5,12 +5,13 @@
 //
 // Story 19.1 scope: curator write CRUD on catalog entries. Read (list/detail)
 // endpoints land in story 19.3; "Add to my songlist" in story 19.4.
-const { CatalogSong, Song, User, CatalogCollection, CatalogCollectionSong, Playlist, PlaylistSong, ArtistAlias } = require('../models');
+const { sequelize, CatalogSong, Song, User, CatalogCollection, CatalogCollectionSong, Playlist, PlaylistSong, ArtistAlias } = require('../models');
 const { Op, fn, col, cast, where: whereFn } = require('sequelize');
 const createError = require('http-errors');
 const { catalogLinksError, refreshedLinks } = require('../utils/streamingLinks');
 const logger = require('../logger');
 const { linkSuggestionsToPublished } = require('../services/catalogSuggestionLinks');
+const { syncCopiesOf } = require('../services/catalogCopies');
 const { isUuid } = require('../utils/uuid');
 const { sameTitle, sameArtist, sameAlias, containsSearchKey, withoutLeadingArticle, searchKey } = require('../utils/songIdentity');
 // Story 19.8 — shared normalizers (bpm/pitchStandard reject-to-null on the INTEGER
@@ -115,7 +116,12 @@ const updateCatalogEntry = async (req, res, next) => {
     const normalizedAlbum = normalizeText(body.album);
     if (normalizedAlbum !== undefined) updates.album = normalizedAlbum;
 
-    const updated = await entry.update(updates);
+    // #256: the entry and what its copies receive from it, together or not at all.
+    const updated = await sequelize.transaction(async (transaction) => {
+      const saved = await entry.update(updates, { transaction });
+      await syncCopiesOf(saved, { transaction });
+      return saved;
+    });
     res.json(updated);
   } catch (error) {
     // On a rename collision the lookup uses the ATTEMPTED values, excluding self;
@@ -171,7 +177,12 @@ const publishCatalogEntry = async (req, res, next) => {
       return next(createError(400, 'Title is required'));
     }
     const wasDraft = !entry.publishedAt;
-    const updated = await entry.update({ publishedAt: entry.publishedAt || new Date() });
+    // #256: publishing is a write of the entry like any other: its copies receive what they lack.
+    const updated = await sequelize.transaction(async (transaction) => {
+      const saved = await entry.update({ publishedAt: entry.publishedAt || new Date() }, { transaction });
+      await syncCopiesOf(saved, { transaction });
+      return saved;
+    });
 
     // Publishing MOVES `updatedAt`, so the drift (`catalog.updatedAt > syncedAt`) becomes true,
     // and the fiche becoming published makes getSong emit the provenance: the amber banner would
@@ -205,9 +216,12 @@ const publishCatalogEntry = async (req, res, next) => {
     // the re-stamp above: the publish succeeded, so a failure here is logged, not a 500 — the
     // songs simply stay in the queue, where Merge can still tie them (#236).
     try {
-      await linkSuggestionsToPublished(updated, req.body && req.body.suggestionId);
+      const linked = await linkSuggestionsToPublished(updated, req.body && req.body.suggestionId);
+      // #256: the songs just tied are copies too. Same reasoning as above: the publish succeeded,
+      // so a failure here is logged; the next write of the entry fills them.
+      if (linked > 0) await syncCopiesOf(updated);
     } catch (linkError) {
-      logger.error('Catalog entry published but suggested songs NOT linked (they stay in the queue):', updated.uid, linkError);
+      logger.error('Catalog entry published but suggested songs NOT linked or synced (they stay in the queue):', updated.uid, linkError);
     }
 
     res.json(updated);

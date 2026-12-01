@@ -9,6 +9,7 @@ jest.mock('../models', () => ({
   Song: {
     create: jest.fn(),
     findOne: jest.fn(),
+    findAll: jest.fn(async () => []),
     update: jest.fn(),
   },
   User: {
@@ -17,7 +18,8 @@ jest.mock('../models', () => ({
   ArtistAlias: {
     findOne: jest.fn(),
   },
-  sequelize: { query: jest.fn().mockResolvedValue([[], {}]) },
+  // A transaction runs its callback with a handle the writes must carry (#256).
+  sequelize: { query: jest.fn().mockResolvedValue([[], {}]), transaction: jest.fn(async (work) => work('tx')) },
 }));
 
 const { CatalogSong, Song, User, ArtistAlias, sequelize } = require('../models');
@@ -120,6 +122,72 @@ describe('catalogcontroller', () => {
     const returned = res.json.mock.calls[0][0];
     expect(returned.uid).toBe(UID); // uid preserved (no delete+recreate)
     expect(next).not.toHaveBeenCalled();
+  });
+
+  // #256: writing an entry fills what its Songlist copies are missing (empty shared fields, its
+  // official links), in the same transaction; a copy's own values are never overwritten.
+  describe('writing an entry syncs its Songlist copies (#256)', () => {
+    const values = { key: 'F#', bpm: 87, genre: ['Rock'], pitchStandard: 440, album: 'Doolittle', streamingLinks: [{ label: 'Spotify', url: 'https://open.spotify.com/track/1' }] };
+    const official = { label: 'Spotify', url: 'https://open.spotify.com/track/1', source: 'catalog' };
+    const copy = (own = {}) => ({
+      uid: own.uid || 'copy', key: 'F#', bpm: null, genre: ['Rock'], pitchStandard: 440, album: 'Doolittle',
+      streamingLinks: [official], ...own, update: jest.fn(async () => ({})),
+    });
+    const storedEntry = (extra = {}) => ({ uid: UID, title: 'Hey', artist: 'Pixies', ...values, ...extra, update: jest.fn(async (u) => ({ uid: UID, title: 'Hey', artist: 'Pixies', ...values, ...extra, ...u, updatedAt: new Date() })) });
+
+    test('save: an empty copy field gets the entry value, silently, in the same transaction', async () => {
+      const entry = storedEntry({ bpm: null });
+      CatalogSong.findByPk.mockResolvedValue(entry);
+      const empty = copy();
+      Song.findAll.mockResolvedValue([empty]);
+      const next = mockNext();
+      await controller.updateCatalogEntry({ params: { uid: UID }, body: { bpm: 87 } }, mockRes(), next);
+      expect(next).not.toHaveBeenCalled();
+      expect(entry.update).toHaveBeenCalledWith(expect.objectContaining({ bpm: 87 }), expect.objectContaining({ transaction: 'tx' }));
+      expect(Song.findAll).toHaveBeenCalledWith(expect.objectContaining({ where: { sourceCatalogUid: UID }, transaction: 'tx' }));
+      expect(empty.update).toHaveBeenCalledWith({ bpm: 87 }, { transaction: 'tx', silent: true });
+    });
+
+    test('save: a copy with its own value, and its official links, is left alone', async () => {
+      CatalogSong.findByPk.mockResolvedValue(storedEntry());
+      const own = copy({ bpm: 120 });
+      Song.findAll.mockResolvedValue([own]);
+      await controller.updateCatalogEntry({ params: { uid: UID }, body: { bpm: 87 } }, mockRes(), mockNext());
+      expect(own.update).not.toHaveBeenCalled();
+    });
+
+    test('save: a copy without the official links receives them, its own links kept', async () => {
+      CatalogSong.findByPk.mockResolvedValue(storedEntry());
+      const mine = { label: 'Cover', url: 'https://youtu.be/me' };
+      const bare = copy({ bpm: 87, streamingLinks: [mine] });
+      Song.findAll.mockResolvedValue([bare]);
+      await controller.updateCatalogEntry({ params: { uid: UID }, body: { bpm: 87 } }, mockRes(), mockNext());
+      expect(bare.update).toHaveBeenCalledWith({ streamingLinks: [official, mine] }, { transaction: 'tx', silent: true });
+    });
+
+    test('save: a copy that fails to sync fails the save (a 500): entry and copies move together', async () => {
+      CatalogSong.findByPk.mockResolvedValue(storedEntry({ bpm: null }));
+      const broken = copy();
+      broken.update.mockRejectedValue(new Error('down'));
+      Song.findAll.mockResolvedValue([broken]);
+      const res = mockRes();
+      const next = mockNext();
+      await controller.updateCatalogEntry({ params: { uid: UID }, body: { bpm: 87 } }, res, next);
+      expect(next.mock.calls[0][0].status).toBe(500);
+      expect(res.json).not.toHaveBeenCalled();
+    });
+
+    test('publish: the copies are synced in the publish transaction', async () => {
+      const entry = storedEntry({ publishedAt: null, bpm: 87 });
+      CatalogSong.findByPk.mockResolvedValue(entry);
+      const empty = copy({ key: null, bpm: 87 });
+      Song.findAll.mockResolvedValue([empty]);
+      const next = mockNext();
+      await controller.publishCatalogEntry({ params: { uid: UID } }, mockRes(), next);
+      expect(next).not.toHaveBeenCalled();
+      expect(entry.update).toHaveBeenCalledWith(expect.objectContaining({ publishedAt: expect.any(Date) }), expect.objectContaining({ transaction: 'tx' }));
+      expect(empty.update).toHaveBeenCalledWith({ key: 'F#' }, { transaction: 'tx', silent: true });
+    });
   });
 
   test('updateCatalogEntry on a rename collision -> 409 (excludes self)', async () => {

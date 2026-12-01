@@ -2,8 +2,8 @@
 jest.mock('../models', () => ({
   // A transaction runs its callback with a handle the queries must carry (#237).
   sequelize: { query: jest.fn(), transaction: jest.fn(async (work) => work('tx')) },
-  Song: { findOne: jest.fn() },
-  CatalogSong: { create: jest.fn(), update: jest.fn() },
+  Song: { findOne: jest.fn(), findAll: jest.fn(async () => []) },
+  CatalogSong: { create: jest.fn(), update: jest.fn(), findByPk: jest.fn(async () => null) },
 }));
 
 const { sequelize, Song, CatalogSong } = require('../models');
@@ -380,6 +380,26 @@ describe('mergeSuggestion (#214, #236)', () => {
     expect(CatalogSong.update).toHaveBeenCalledWith(
       { album: 'Surfer Rosa' },
       expect.objectContaining({ where: { uid: 'cat-1' }, transaction: 'tx' }),
+    );
+  });
+
+  // #256: the songs Merge ties are copies like any other: they receive what they lack.
+  test('the tied songs receive the entry’s official links and empty fields, in the same transaction', async () => {
+    sequelize.query
+      .mockResolvedValueOnce([groupRow()])
+      .mockResolvedValueOnce([[{ uid: 'a' }], {}]);
+    CatalogSong.findByPk.mockResolvedValue({
+      uid: 'cat-1', key: 'F#', bpm: 87, pitchStandard: 440, genre: ['Rock'],
+      streamingLinks: [{ label: 'Deezer', url: 'https://www.deezer.com/track/1' }],
+    });
+    const tied = { uid: 'a', key: 'F#', bpm: null, pitchStandard: 440, genre: ['Rock'], streamingLinks: null, update: jest.fn(async () => ({})) };
+    Song.findAll.mockResolvedValue([tied]);
+    const { next } = await call();
+    expect(next).not.toHaveBeenCalled();
+    expect(CatalogSong.findByPk).toHaveBeenCalledWith('cat-1', expect.objectContaining({ transaction: 'tx' }));
+    expect(tied.update).toHaveBeenCalledWith(
+      { bpm: 87, streamingLinks: [{ label: 'Deezer', url: 'https://www.deezer.com/track/1', source: 'catalog' }] },
+      { transaction: 'tx', silent: true },
     );
   });
 

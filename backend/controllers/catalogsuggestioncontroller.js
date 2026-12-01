@@ -4,6 +4,7 @@ const createError = require('http-errors');
 const { sequelize, Song, CatalogSong } = require('../models');
 const { normalizeText } = require('../utils/normalize');
 const { pickIntrinsic } = require('../utils/catalogFields');
+const { syncCopiesOf } = require('../services/catalogCopies');
 const { titleKey, artistKey, sameSongAs, waitingInQueue, officialLinks } = require('../utils/catalogSuggestion');
 const { COMPARED_FIELDS, groupDifferences, proposedValue, sameValuesSql } = require('../utils/catalogDifferences');
 const logger = require('../logger');
@@ -225,6 +226,9 @@ const mergeSuggestion = async (req, res, next) => {
         await CatalogSong.update(entryCorrection(accepted), { where: { uid: first.catalog_uid }, transaction });
       }
       const [rows] = await sequelize.query(MERGE_SQL, { replacements, transaction });
+      // #256: the tied songs are copies like any other: they receive what they lack.
+      const entry = await CatalogSong.findByPk(first.catalog_uid, { transaction });
+      if (entry) await syncCopiesOf(entry, { transaction });
       return rows.length;
     });
     res.json({ linked, catalogUid: first.catalog_uid });
