@@ -8,7 +8,7 @@ const { fetchSongMetadata } = require('../services/songMetadataService');
 const { DATE_PATTERN, MIN_DATE, isValidCalendarDate, maxAllowedDate } = require('../utils/sessionDates');
 const { isUuid } = require('../utils/uuid');
 const { sameTitle, sameArtist } = require('../utils/songIdentity');
-const { sumMinutes } = require('../utils/sessionMerge');
+const { sumMinutes, playMinutes } = require('../utils/sessionMerge');
 const { COMPARED_FIELDS } = require('../utils/catalogDifferences');
 const { findOrCreateDaySession } = require('../services/daySession');
 // Story 19.8 — shared normalizers (reject-to-null; INTEGER columns can't 500 on a
@@ -492,7 +492,9 @@ const markSongPlayed = async (req, res, next) => {
     // Order (4.2): the session entry is created/found FIRST so the play can
     // link to it (sessionItemUid) — deleting the session/entry then cascades
     // the play away, keeping the derived "last played" honest (FR23).
-    const songPlay = await sequelize.transaction(async (transaction) => {
+    // #250: noDuration — the song has no duration and its session entry has no minutes, so the page
+    // can say why the session shows 0 for it. Never set without a session entry (no instrument).
+    const { songPlay, noDuration } = await sequelize.transaction(async (transaction) => {
       // Stamp the play on the CLIENT day (FR19/AC5) but keep the server's
       // current time-of-day so successive marks stay orderable — the per-
       // instrument "last played" sort relies on distinct playedAt values.
@@ -502,22 +504,16 @@ const markSongPlayed = async (req, res, next) => {
       // breaks ties.
       const playedAt = new Date(`${playedOn}T${new Date().toISOString().slice(11)}`);
 
-      // FR24: the song's duration pre-fills the journal entry. The duration is
-      // stored in seconds but the journal entry carries whole minutes, so we
-      // round to the nearest minute (3:30 → 4). Guard defensively — only a
-      // positive integer of seconds counts; anything else (and durations that
-      // round to 0, i.e. under 30s) falls back to the no-minutes behaviour.
-      let playedDuration = null;
-      if (Number.isInteger(song.durationSeconds) && song.durationSeconds > 0) {
-        const rounded = Math.round(song.durationSeconds / 60);
-        playedDuration = rounded > 0 ? rounded : null;
-      }
+      // FR24: the song's duration pre-fills the journal entry, in whole minutes
+      // (null when the song has no usable duration).
+      const playedDuration = playMinutes(song.durationSeconds);
 
       // A session carries exactly one instrument (FR7), so feeding the journal
       // requires one. A play without an instrument (bulk mark with no active
       // filter) is still recorded below, but creates no session/entry and stays
       // standalone (sessionItemUid null).
       let sessionItemUid = null;
+      let entryWithoutMinutes = false;
       if (trimmedInstrument) {
         // #5: the unique session of that day and instrument, created if needed
         const [session] = await findOrCreateDaySession(
@@ -547,24 +543,27 @@ const markSongPlayed = async (req, res, next) => {
           await item.update({ minutes: sumMinutes(item.minutes, playedDuration) }, { transaction });
         }
         sessionItemUid = item.uid;
+        entryWithoutMinutes = playedDuration === null && !Number.isInteger(item.minutes);
         // Epic 8: the session total is no longer a stored field — it derives
         // from the entries' minutes (heatmap sums SessionItem.minutes). The
         // entry created/accrued above is all that's needed; nothing else to sync.
       }
 
-      return SongPlay.create({
+      const created = await SongPlay.create({
         songUid: song.uid,
         instrumentUid: instrumentUid || null,
         instrumentType: trimmedInstrument || null,
         playedAt,
         sessionItemUid, // link to the journal entry (4.2), null when standalone
       }, { transaction });
+      return { songPlay: created, noDuration: entryWithoutMinutes };
     });
 
     // lastPlayed coherence is story 4.2 — left as the existing fallback for now
     await song.update({ lastPlayed: new Date() });
 
-    res.status(201).json(songPlay);
+    const play = typeof songPlay.toJSON === 'function' ? songPlay.toJSON() : songPlay;
+    res.status(201).json({ ...play, noDuration });
   } catch (error) {
     logger.error('Error marking song as played:', error);
     next(createError(500, 'Error marking song as played'));

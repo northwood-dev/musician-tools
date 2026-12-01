@@ -3,7 +3,7 @@ import { BulkSetInstrument, type InstrumentAdded } from '../components/BulkSetIn
 import { PlaylistsLoadMessage, type PlaylistsLoadStatus } from '../components/PlaylistsLoadMessage';
 import { usePlaylistMembership, withMember } from '../hooks/usePlaylistMembership';
 import { useArtistAliases } from '../hooks/useArtistAliases';
-import { useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { SongForm } from '../components/SongForm';
 import SongsList from '../components/SongsList';
 import { songService, SongConflictError, type CreateSongDTO, type UpdateSongDTO, type Song, SongsGoneError } from '../services/songService';
@@ -35,6 +35,7 @@ import { Page, PageTitle } from '../components/Page';
 import { RemovableChip } from '../components/Chip';
 import { withSongIfAbsent } from '../hooks/useSonglistMatcher';
 import { songLabel } from '../utils/songLabel';
+import { SongInline } from '../components/SongName';
 
 const initialSong: CreateSongDTO = {
   title: '',
@@ -171,6 +172,13 @@ function Songs() {
     setToastMessage(message);
     setTimeout(() => setToastMessage(null), 2500);
   };
+  // #250: after Mark as played, the songs that had no duration — their session entry has no
+  // minutes. 'song' on the song page (Add a duration opens the field), 'list' after marking
+  // several selected songs (each one named and linked).
+  const [noDurationNotice, setNoDurationNotice] = useState<
+    { kind: 'song' } | { kind: 'list'; songs: Pick<Song, 'uid' | 'artist' | 'title'>[] } | null
+  >(null);
+  const [revealDurationRequest, setRevealDurationRequest] = useState(0);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   // Story 17.2: popup shown when leaving a song whose title was emptied AND it has
   // value (other fields / practice / playlist). A "fresh" titleless draft is deleted
@@ -396,6 +404,11 @@ function Songs() {
   // 'songs/new' route over 'songs/:uid', so params.uid is never 'new'.)
   const isNewSongRoute = location.pathname === '/songs/new';
   const editingUid = params.uid ?? null;
+  // The song page's message belongs to that song: another song opens without it. The list's
+  // message stays, so each named song can be fixed in turn.
+  useEffect(() => {
+    setNoDurationNotice(prev => (prev?.kind === 'song' ? null : prev));
+  }, [editingUid]);
   // The song open right now, for an async answer to tell it hasn't moved on to another one.
   const editingUidRef = useRef(editingUid);
   editingUidRef.current = editingUid;
@@ -1378,8 +1391,10 @@ function Songs() {
     try {
       setLoading(true);
       setError(null);
+      setNoDurationNotice(null);
       // The play's day is the device's local date (FR19/FR21), never the server clock
-      await songPlayService.markPlayed(editingUid, { instrumentType, playedOn: formatLocalDate(new Date()) });
+      const marked = await songPlayService.markPlayed(editingUid, { instrumentType, playedOn: formatLocalDate(new Date()) });
+      setNoDurationNotice(marked?.noDuration ? { kind: 'song' } : null);
       const plays = await songPlayService.getPlays(editingUid);
       setEditingSongPlays(plays);
       // Keep the list-wide plays map in sync too, otherwise the "last played"
@@ -1488,9 +1503,12 @@ function Songs() {
       // since multiple sessions per day/instrument are legitimate). One at a
       // time also gives each song a distinct lastPlayed so the sort stays
       // orderable.
+      setNoDurationNotice(null);
       const newPlays: { songUid: string; play: SongPlay; lastPlayed: string }[] = [];
+      const withoutDuration: string[] = [];
       for (const uid of Array.from(selectedSongs)) {
         const play = await songPlayService.markPlayed(uid, { instrumentType: instrumentTypeForPlay, playedOn });
+        if (play?.noDuration) withoutDuration.push(uid);
         const lastPlayed = new Date().toISOString();
         await songService.updateSong(uid, { lastPlayed });
         newPlays.push({ songUid: uid, play, lastPlayed });
@@ -1508,6 +1526,9 @@ function Songs() {
         });
         return next;
       });
+      if (withoutDuration.length) {
+        setNoDurationNotice({ kind: 'list', songs: songs.filter(song => withoutDuration.includes(song.uid)) });
+      }
       // #242 / #244: plays were unknown — ask again now (the new play alone isn't the history).
       await refetchUnknownPlays();
       songSelection.clear();
@@ -2020,6 +2041,48 @@ function Songs() {
   const tuningFilterOptions = availableTuningFilters.filter(opt => opt.value);
   const showTuningFilters = isRealInstrument(instrumentFilter) && instrumentFilter !== 'Drums';
 
+  // #250: shown inside the page's own column — the song page's with its other notices, the
+  // list's under the search, like the partial-load notice.
+  const noDurationSongNotice = noDurationNotice?.kind === 'song' && (
+    <Notice
+      tone="warning"
+      label="Song without a duration"
+      className="mb-4"
+      onDismiss={() => setNoDurationNotice(null)}
+      action={
+        <button type="button" className="btn-secondary btn-sm" onClick={() => setRevealDurationRequest(n => n + 1)}>
+          Add a duration
+        </button>
+      }
+    >
+      No duration for this song: the session entry has no minutes.
+    </Notice>
+  );
+  const noDurationListNotice = noDurationNotice?.kind === 'list' && (
+    <Notice
+      tone="warning"
+      label="Songs without a duration"
+      className="mt-4"
+      bodyClassName="space-y-1"
+      onDismiss={() => setNoDurationNotice(null)}
+    >
+      <p>
+        {noDurationNotice.songs.length === 1
+          ? 'No duration for this song: its session entry has no minutes.'
+          : 'No duration for these songs: their session entries have no minutes.'}
+      </p>
+      <ul className="list-disc pl-5">
+        {noDurationNotice.songs.map(song => (
+          <li key={song.uid}>
+            <Link to={`/songs/${song.uid}`} className="underline">
+              <SongInline song={song} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Notice>
+  );
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-950 text-gray-900 dark:text-gray-100">
       <ConfirmDialog
@@ -2227,7 +2290,7 @@ function Songs() {
           onAddNewWithTitle={title => navigate('/songs/new', { state: { prefillTitle: title } })}
           getLastPlayedForSong={getLastPlayedForSong}
           unknownPlays={unknownPlays}
-          partialLoadNotice={partialLoadNotice({ plays: unknownPlays.size > 0 })}
+          partialLoadNotice={<>{partialLoadNotice({ plays: unknownPlays.size > 0 })}{noDurationListNotice}</>}
           formatLastPlayed={formatLastPlayed}
           SortHeader={SortHeader}
         />
@@ -2270,6 +2333,7 @@ function Songs() {
           </StickyActionBar>
           <div className="card-base glass-effect p-6">
           {/* #242: the song's Last played and My instrument pickers depend on them too. */}
+          {noDurationSongNotice}
           {partialLoadNotice({ plays: !!editingUid && unknownPlays.has(editingUid), className: 'mb-4' })}
           {editingUid && cameFromDuplicate && (
             <Notice tone="info" announce="none" className="mb-4">
@@ -2280,6 +2344,7 @@ function Songs() {
               if this song isn't a Catalog copy). onRefreshed re-seeds the open form. */}
           {editingUid && <CatalogSourceBanner key={editingUid} songUid={editingUid} beforeRefresh={flushBeforeRefresh} onRefreshed={s => buildFormFromSong(s, false)} />}
           <SongForm
+            revealDurationRequest={revealDurationRequest}
             mode={editingUid ? 'edit' : 'add'}
             form={form}
             loading={loading}

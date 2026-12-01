@@ -22,6 +22,16 @@ function sumMinutes(...values) {
   return known.length ? known.reduce((total, m) => total + m, 0) : null;
 }
 
+// The minutes one play of a song adds to its session entry (FR24): its duration in seconds
+// rounded to the nearest minute (3:30 → 4). Only a positive whole number of seconds counts;
+// anything else, and durations that round to 0 (under 30 s), give null: no minutes.
+// Shared by Mark as played and the durations script (#249), so both count alike.
+function playMinutes(durationSeconds) {
+  if (!Number.isInteger(durationSeconds) || durationSeconds <= 0) return null;
+  const rounded = Math.round(durationSeconds / 60);
+  return rounded > 0 ? rounded : null;
+}
+
 // Non-empty notes, trimmed, one per line, in the order given.
 function joinNotes(...notes) {
   const kept = notes
@@ -85,4 +95,4 @@ function mergeSessions(sessions) {
   };
 }
 
-module.exports = { entryKey, sumMinutes, joinNotes, mergeEntries, mergeSessions };
+module.exports = { entryKey, sumMinutes, playMinutes, joinNotes, mergeEntries, mergeSessions };

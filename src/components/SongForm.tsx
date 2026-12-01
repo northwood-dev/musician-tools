@@ -22,6 +22,9 @@ type Mode = 'add' | 'edit';
 
 type SongFormProps = {
   mode: Mode;
+  // #250: a request counter, bumped by the page's "Add a duration": each new value opens Details
+  // and puts the cursor in Duration.
+  revealDurationRequest?: number;
   form: CreateSongDTO;
   loading: boolean;
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
@@ -65,7 +68,7 @@ const getAvailableTechniques = (instrumentType: string) => {
 };
 
 export function SongForm(props: SongFormProps) {
-  const { mode, form, loading, onChange, onSetDurationSeconds, onChangeInstruments, onSetTechniques, onToggleGenre, onToggleLanguage, onSetInstrumentDifficulty, onSetMyInstrumentUid, onSetInstrumentTuning, onToggleTechnique, onSetInstrumentLinksForInstrument, onSetStreamingLinks, onSetCatalogSuggestion, onSubmit, onDelete, onMarkAsPlayedNow, songPlays, playsUnknown, formatLastPlayed, myInstruments, playlistSlot, suggestedAlbums = [], suggestedArtists = [], metadataLoading = false, metadataSource = null, onAutoFillMetadata, duplicate = null, onEditDuplicate } = props;
+  const { mode, form, loading, onChange, onSetDurationSeconds, onChangeInstruments, onSetTechniques, onToggleGenre, onToggleLanguage, onSetInstrumentDifficulty, onSetMyInstrumentUid, onSetInstrumentTuning, onToggleTechnique, onSetInstrumentLinksForInstrument, onSetStreamingLinks, onSetCatalogSuggestion, onSubmit, onDelete, onMarkAsPlayedNow, songPlays, playsUnknown, formatLastPlayed, myInstruments, playlistSlot, suggestedAlbums = [], suggestedArtists = [], metadataLoading = false, metadataSource = null, onAutoFillMetadata, duplicate = null, onEditDuplicate, revealDurationRequest = 0 } = props;
   // Passes only the field so the memo depends on form.instrument alone, not on the whole form.
   const currentInstruments = useMemo(() => instrumentsOf({ instrument: form.instrument }), [form.instrument]);
   const currentTechniques = useMemo(() => Array.isArray(form.technique) ? form.technique : [], [form.technique]);
@@ -74,6 +77,19 @@ export function SongForm(props: SongFormProps) {
   const [selectedInstrumentType, setSelectedInstrumentType] = useState('');
   const [expandedInstruments, setExpandedInstruments] = useState<Set<string>>(new Set(currentInstruments));
   const [detailsAccordionOpen, setDetailsAccordionOpen] = useState(false);
+  const durationInputRef = useRef<HTMLInputElement>(null);
+  const [focusDuration, setFocusDuration] = useState(false);
+  useEffect(() => {
+    if (!revealDurationRequest) return;
+    setDetailsAccordionOpen(true);
+    setFocusDuration(true);
+  }, [revealDurationRequest]);
+  // Second step: the field only exists once Details has rendered open.
+  useEffect(() => {
+    if (!focusDuration || !detailsAccordionOpen) return;
+    durationInputRef.current?.focus();
+    setFocusDuration(false);
+  }, [focusDuration, detailsAccordionOpen]);
   // Free-text duration ("3:30" or decimal minutes); committed to the form as
   // whole seconds on blur. Kept as local state so the user can type freely.
   const [durationText, setDurationText] = useState(() => formatSecondsToMmss(form.durationSeconds));
@@ -373,6 +389,7 @@ export function SongForm(props: SongFormProps) {
           <div>
             <label htmlFor="song-duration" className="label-base">Duration (m:ss)</label>
             <input
+              ref={durationInputRef}
               id="song-duration"
               className={`input-base ${durationError ? 'border-red-500 focus:border-red-500 dark:border-red-500 dark:focus:border-red-500' : ''}`}
               name="durationSeconds"
