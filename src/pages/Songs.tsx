@@ -2041,6 +2041,48 @@ function Songs() {
   const tuningFilterOptions = availableTuningFilters.filter(opt => opt.value);
   const showTuningFilters = isRealInstrument(instrumentFilter) && instrumentFilter !== 'Drums';
 
+  // #250: shown inside the page's own column — the song page's with its other notices, the
+  // list's under the search, like the partial-load notice.
+  const noDurationSongNotice = noDurationNotice?.kind === 'song' && (
+    <Notice
+      tone="warning"
+      label="Song without a duration"
+      className="mb-4"
+      onDismiss={() => setNoDurationNotice(null)}
+      action={
+        <button type="button" className="btn-secondary btn-sm" onClick={() => setRevealDurationRequest(n => n + 1)}>
+          Add a duration
+        </button>
+      }
+    >
+      No duration for this song: the session entry has no minutes.
+    </Notice>
+  );
+  const noDurationListNotice = noDurationNotice?.kind === 'list' && (
+    <Notice
+      tone="warning"
+      label="Songs without a duration"
+      className="mt-4"
+      bodyClassName="space-y-1"
+      onDismiss={() => setNoDurationNotice(null)}
+    >
+      <p>
+        {noDurationNotice.songs.length === 1
+          ? 'No duration for this song: its session entry has no minutes.'
+          : 'No duration for these songs: their session entries have no minutes.'}
+      </p>
+      <ul className="list-disc pl-5">
+        {noDurationNotice.songs.map(song => (
+          <li key={song.uid}>
+            <Link to={`/songs/${song.uid}`} className="underline">
+              <SongInline song={song} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Notice>
+  );
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-950 text-gray-900 dark:text-gray-100">
       <ConfirmDialog
@@ -2085,46 +2127,6 @@ function Songs() {
       />
 
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
-
-      {noDurationNotice?.kind === 'song' && page === 'form' && (
-        <Notice
-          tone="warning"
-          label="Song without a duration"
-          className="mb-4"
-          onDismiss={() => setNoDurationNotice(null)}
-          action={
-            <button type="button" className="btn-secondary btn-sm" onClick={() => setRevealDurationRequest(n => n + 1)}>
-              Add a duration
-            </button>
-          }
-        >
-          No duration for this song: the session entry has no minutes.
-        </Notice>
-      )}
-      {noDurationNotice?.kind === 'list' && page === 'list' && (
-        <Notice
-          tone="warning"
-          label="Songs without a duration"
-          className="mb-4"
-          bodyClassName="space-y-1"
-          onDismiss={() => setNoDurationNotice(null)}
-        >
-          <p>
-            {noDurationNotice.songs.length === 1
-              ? 'No duration for this song: its session entry has no minutes.'
-              : 'No duration for these songs: their session entries have no minutes.'}
-          </p>
-          <ul className="list-disc pl-5">
-            {noDurationNotice.songs.map(song => (
-              <li key={song.uid}>
-                <Link to={`/songs/${song.uid}`} className="underline">
-                  <SongInline song={song} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Notice>
-      )}
 
       <Toast message={toastMessage} />
 
@@ -2288,7 +2290,7 @@ function Songs() {
           onAddNewWithTitle={title => navigate('/songs/new', { state: { prefillTitle: title } })}
           getLastPlayedForSong={getLastPlayedForSong}
           unknownPlays={unknownPlays}
-          partialLoadNotice={partialLoadNotice({ plays: unknownPlays.size > 0 })}
+          partialLoadNotice={<>{partialLoadNotice({ plays: unknownPlays.size > 0 })}{noDurationListNotice}</>}
           formatLastPlayed={formatLastPlayed}
           SortHeader={SortHeader}
         />
@@ -2331,6 +2333,7 @@ function Songs() {
           </StickyActionBar>
           <div className="card-base glass-effect p-6">
           {/* #242: the song's Last played and My instrument pickers depend on them too. */}
+          {noDurationSongNotice}
           {partialLoadNotice({ plays: !!editingUid && unknownPlays.has(editingUid), className: 'mb-4' })}
           {editingUid && cameFromDuplicate && (
             <Notice tone="info" announce="none" className="mb-4">
