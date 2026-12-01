@@ -2,7 +2,22 @@
 // same interface as the real one (the real store's SQL is checked by hand on the dev Postgres,
 // see the PR), and Deezer by a fake fetch. Tests go through the phases and the argument parser
 // only: what gets written, what gets skipped and why, what the report counts.
-const { parseArgs } = require('../scripts/fill-durations');
+const { parseArgs, writeRefusal } = require('../scripts/fill-durations');
+
+describe('writeRefusal — the host decides, not NODE_ENV', () => {
+  it('a dry-run is never refused', () => {
+    expect(writeRefusal('db.example.supabase.co', { apply: false, allowRemote: false })).toBeNull();
+  });
+  it('writing to a local database is allowed', () => {
+    expect(writeRefusal('localhost', { apply: true, allowRemote: false })).toBeNull();
+  });
+  it('writing to a remote database is refused without --allow-remote', () => {
+    expect(writeRefusal('aws-1-eu-west-1.pooler.supabase.com', { apply: true, allowRemote: false })).toMatch(/REFUS.*DISTANTE.*--allow-remote/s);
+  });
+  it('and allowed with it', () => {
+    expect(writeRefusal('aws-1-eu-west-1.pooler.supabase.com', { apply: true, allowRemote: true })).toBeNull();
+  });
+});
 
 describe('parseArgs — never guess what the operator meant', () => {
   it('reads the phase and defaults to a dry-run', () => {
@@ -68,14 +83,16 @@ function fakeStore({ catalog = [], songs = [], items = [], plays = [] } = {}) {
       return songs.filter(s => s.durationSeconds == null && entryOf(s) && entryOf(s).durationSeconds != null)
         .map(s => ({ uid: s.uid, artist: s.artist, title: s.title, seconds: entryOf(s).durationSeconds }));
     },
-    // Every song entry with no minutes, with the song's duration and the number of Mark as
-    // played plays linked to it (0 for an entry added by hand).
+    // Every song entry with no minutes, with the song's duration, the number of Mark as played
+    // plays linked to it, and the number of plays the Sessions page created with it (an entry
+    // added by hand there gets one, at noon, with no instrument).
     async sessionEntriesWithoutMinutes() {
       return items.filter(i => i.songUid && i.minutes == null).map(i => {
         const song = songs.find(s => s.uid === i.songUid);
         return {
           uid: i.uid, artist: song.artist, title: song.title, durationSeconds: song.durationSeconds,
-          plays: plays.filter(p => p.sessionItemUid === i.uid).length,
+          plays: plays.filter(p => p.sessionItemUid === i.uid && !p.fromJournal).length,
+          journalPlays: plays.filter(p => p.sessionItemUid === i.uid && p.fromJournal).length,
         };
       });
     },
@@ -146,6 +163,20 @@ describe('phase catalog — the reference recording’s duration, from its Deeze
     await runCatalogPhase({ store, ...deezer, apply: true });
     expect(deezer.calls).toEqual(['3135556']);
     expect(store.catalog[0].durationSeconds).toBe(229);
+  });
+
+  it('reads a Deezer link with a regional locale (fr-fr)', async () => {
+    const store = fakeStore({ catalog: [entry({ streamingLinks: [{ label: 'Deezer', url: 'https://www.deezer.com/fr-fr/track/3135556' }] })] });
+    await runCatalogPhase({ store, ...fakeDeezer({ 3135556: track }), apply: true });
+    expect(store.catalog[0].durationSeconds).toBe(229);
+  });
+
+  it('a short Deezer link (link.deezer.com) is skipped with its own reason, to fill by hand', async () => {
+    const store = fakeStore({ catalog: [entry({ streamingLinks: [{ label: 'Deezer', url: 'https://link.deezer.com/s/30abc' }] })] });
+    const deezer = fakeDeezer({});
+    const report = await runCatalogPhase({ store, ...deezer, apply: true });
+    expect(deezer.calls).toEqual([]);
+    expect(report.rows[0]).toMatchObject({ status: 'skipped', reason: 'lien Deezer court (link.deezer.com) : à remplir à la main' });
   });
 
   it('skips an entry with no Deezer link, without calling Deezer', async () => {
@@ -290,11 +321,25 @@ describe('phase sessions — the minutes Mark as played would have written', () 
     expect(store.items[0].minutes).toBe(6);
   });
 
-  it('leaves an entry added by hand alone', async () => {
-    const store = fakeStore({ songs: [song], items: [entry()], plays: [] });
+  it('leaves an entry added by hand on the Sessions page alone (its play comes from the journal)', async () => {
+    const store = fakeStore({ songs: [song], items: [entry()], plays: [{ uid: 'j', sessionItemUid: 'i1', fromJournal: true }] });
     const report = await runSessionsPhase({ store, apply: true });
     expect(store.items[0].minutes).toBeNull();
     expect(report.rows[0]).toMatchObject({ status: 'skipped', reason: 'ajoutée à la main' });
+  });
+
+  it('in doubt, leaves alone an entry added by hand and then marked played too', async () => {
+    const store = fakeStore({ songs: [song], items: [entry()], plays: [...play(1), { uid: 'j', sessionItemUid: 'i1', fromJournal: true }] });
+    const report = await runSessionsPhase({ store, apply: true });
+    expect(store.items[0].minutes).toBeNull();
+    expect(report.rows[0]).toMatchObject({ status: 'skipped', reason: 'ajoutée à la main' });
+  });
+
+  it('leaves alone an entry with no play at all', async () => {
+    const store = fakeStore({ songs: [song], items: [entry()], plays: [] });
+    const report = await runSessionsPhase({ store, apply: true });
+    expect(store.items[0].minutes).toBeNull();
+    expect(report.rows[0]).toMatchObject({ status: 'skipped', reason: 'aucune écoute Mark as played' });
   });
 
   it('never overwrites minutes already there', async () => {

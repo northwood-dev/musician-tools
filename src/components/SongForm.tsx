@@ -22,8 +22,9 @@ type Mode = 'add' | 'edit';
 
 type SongFormProps = {
   mode: Mode;
-  // #250: bumped by the page's "Add a duration": opens Details and puts the cursor in Duration.
-  revealDuration?: number;
+  // #250: a request counter, bumped by the page's "Add a duration": each new value opens Details
+  // and puts the cursor in Duration.
+  revealDurationRequest?: number;
   form: CreateSongDTO;
   loading: boolean;
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
@@ -67,7 +68,7 @@ const getAvailableTechniques = (instrumentType: string) => {
 };
 
 export function SongForm(props: SongFormProps) {
-  const { mode, form, loading, onChange, onSetDurationSeconds, onChangeInstruments, onSetTechniques, onToggleGenre, onToggleLanguage, onSetInstrumentDifficulty, onSetMyInstrumentUid, onSetInstrumentTuning, onToggleTechnique, onSetInstrumentLinksForInstrument, onSetStreamingLinks, onSetCatalogSuggestion, onSubmit, onDelete, onMarkAsPlayedNow, songPlays, playsUnknown, formatLastPlayed, myInstruments, playlistSlot, suggestedAlbums = [], suggestedArtists = [], metadataLoading = false, metadataSource = null, onAutoFillMetadata, duplicate = null, onEditDuplicate, revealDuration = 0 } = props;
+  const { mode, form, loading, onChange, onSetDurationSeconds, onChangeInstruments, onSetTechniques, onToggleGenre, onToggleLanguage, onSetInstrumentDifficulty, onSetMyInstrumentUid, onSetInstrumentTuning, onToggleTechnique, onSetInstrumentLinksForInstrument, onSetStreamingLinks, onSetCatalogSuggestion, onSubmit, onDelete, onMarkAsPlayedNow, songPlays, playsUnknown, formatLastPlayed, myInstruments, playlistSlot, suggestedAlbums = [], suggestedArtists = [], metadataLoading = false, metadataSource = null, onAutoFillMetadata, duplicate = null, onEditDuplicate, revealDurationRequest = 0 } = props;
   // Passes only the field so the memo depends on form.instrument alone, not on the whole form.
   const currentInstruments = useMemo(() => instrumentsOf({ instrument: form.instrument }), [form.instrument]);
   const currentTechniques = useMemo(() => Array.isArray(form.technique) ? form.technique : [], [form.technique]);
@@ -79,10 +80,10 @@ export function SongForm(props: SongFormProps) {
   const durationInputRef = useRef<HTMLInputElement>(null);
   const [focusDuration, setFocusDuration] = useState(false);
   useEffect(() => {
-    if (!revealDuration) return;
+    if (!revealDurationRequest) return;
     setDetailsAccordionOpen(true);
     setFocusDuration(true);
-  }, [revealDuration]);
+  }, [revealDurationRequest]);
   // Second step: the field only exists once Details has rendered open.
   useEffect(() => {
     if (!focusDuration || !detailsAccordionOpen) return;

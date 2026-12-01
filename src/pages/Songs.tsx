@@ -176,9 +176,9 @@ function Songs() {
   // minutes. 'song' on the song page (Add a duration opens the field), 'list' after marking
   // several selected songs (each one named and linked).
   const [noDurationNotice, setNoDurationNotice] = useState<
-    { kind: 'song' } | { kind: 'list'; songs: { uid: string; artist?: string | null; title: string }[] } | null
+    { kind: 'song' } | { kind: 'list'; songs: Pick<Song, 'uid' | 'artist' | 'title'>[] } | null
   >(null);
-  const [revealDuration, setRevealDuration] = useState(0);
+  const [revealDurationRequest, setRevealDurationRequest] = useState(0);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   // Story 17.2: popup shown when leaving a song whose title was emptied AND it has
   // value (other fields / practice / playlist). A "fresh" titleless draft is deleted
@@ -2093,7 +2093,7 @@ function Songs() {
           className="mb-4"
           onDismiss={() => setNoDurationNotice(null)}
           action={
-            <button type="button" className="btn-secondary btn-sm" onClick={() => setRevealDuration(n => n + 1)}>
+            <button type="button" className="btn-secondary btn-sm" onClick={() => setRevealDurationRequest(n => n + 1)}>
               Add a duration
             </button>
           }
@@ -2341,7 +2341,7 @@ function Songs() {
               if this song isn't a Catalog copy). onRefreshed re-seeds the open form. */}
           {editingUid && <CatalogSourceBanner key={editingUid} songUid={editingUid} beforeRefresh={flushBeforeRefresh} onRefreshed={s => buildFormFromSong(s, false)} />}
           <SongForm
-            revealDuration={revealDuration}
+            revealDurationRequest={revealDurationRequest}
             mode={editingUid ? 'edit' : 'add'}
             form={form}
             loading={loading}

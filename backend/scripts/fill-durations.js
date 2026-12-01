@@ -46,17 +46,43 @@ function parseArgs(argv) {
   return { phase, apply: argv.includes('--apply'), allowRemote: argv.includes('--allow-remote') };
 }
 
+// Writing is refused on a database that isn't on this machine unless --allow-remote says it is
+// the intended target. Keyed on the host the connection resolved to (see seed-catalog.js).
+function writeRefusal(host, { apply, allowRemote }, target = host) {
+  if (!apply || isLocalHost(host) || allowRemote) return null;
+  return `REFUS : écriture demandée sur une base DISTANTE (${target}). Relancez avec --allow-remote si c'est bien la cible.`;
+}
+
 // --- Phase catalog (#248) ----------------------------------------------------
 
-// The track id of the entry's Deezer link (`deezer.com/track/123`, with or without a locale
-// segment or a query string), or null.
-function deezerTrackId(streamingLinks) {
+// The entry's Deezer link: { trackId } for a track link (`deezer.com/track/123`, with or without
+// a locale such as `/fr/` or `/fr-fr/`, query string ignored), { short: true } for a short link
+// (`link.deezer.com/s/…`, which hides the id behind a redirect), or null. The accepted forms are
+// those of the Catalog's link rule (utils/streamingLinks).
+function deezerLink(streamingLinks) {
   const links = Array.isArray(streamingLinks) ? streamingLinks : [];
   for (const link of links) {
-    const match = /deezer\.com\/(?:[a-z]{2}\/)?track\/(\d+)/i.exec(String((link && link.url) || ''));
-    if (match) return match[1];
+    const url = String((link && link.url) || '');
+    const match = /deezer\.com\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?track\/(\d+)/i.exec(url);
+    if (match) return { trackId: match[1] };
+    if (/^https:\/\/link\.deezer\.com\/s\//i.test(url)) return { short: true };
   }
   return null;
+}
+
+// A row is filled by `write` (on --apply only); a value filled since the read, or a refused
+// write, makes it skipped with its reason. One failure never stops the batch.
+async function fillRow(row, { apply, write, raceReason }) {
+  try {
+    if (apply && !(await write())) {
+      Object.assign(row, { status: 'skipped', reason: raceReason });
+      return;
+    }
+  } catch (error) {
+    Object.assign(row, { status: 'skipped', reason: `écriture refusée (${(error && error.message) || error})` });
+    return;
+  }
+  row.status = 'filled';
 }
 
 // One entry at a time, in order: every entry gets a row in the report, filled or skipped with
@@ -68,8 +94,10 @@ async function runCatalogPhase({ store, fetchTrack, apply = false, pause = async
   for (const [index, { uid, artist, title, streamingLinks }] of entries.entries()) {
     const row = { artist, title };
     rows.push(row);
-    const trackId = deezerTrackId(streamingLinks);
-    if (!trackId) { Object.assign(row, { status: 'skipped', reason: 'pas de lien Deezer' }); continue; }
+    const link = deezerLink(streamingLinks);
+    if (!link) { Object.assign(row, { status: 'skipped', reason: 'pas de lien Deezer' }); continue; }
+    if (link.short) { Object.assign(row, { status: 'skipped', reason: 'lien Deezer court (link.deezer.com) : à remplir à la main' }); continue; }
+    const { trackId } = link;
     row.trackId = trackId;
     if (index > 0) await pause();
     let answer;
@@ -87,24 +115,21 @@ async function runCatalogPhase({ store, fetchTrack, apply = false, pause = async
     const seconds = normalizeDurationSeconds(answer.duration);
     if (seconds == null) { Object.assign(row, { status: 'skipped', reason: 'pas de durée sur Deezer' }); continue; }
     row.seconds = seconds;
+    // The entry's empty copies move with it, in the same transaction: only then do we know
+    // which were up to date with the entry BEFORE it changed. One of those that equals its
+    // entry once filled gets its stamp moved to the new version (no banner); every other copy
+    // keeps its stamp — an already pending banner stays, a real difference shows.
+    let copies;
     try {
-      // The entry's empty copies move with it, in the same transaction: only then do we know
-      // which were up to date with the entry BEFORE it changed. One of those that equals its
-      // entry once filled gets its stamp moved to the new version (no banner); every other copy
-      // keeps its stamp — an already pending banner stays, a real difference shows.
-      const copies = (await store.emptyCopiesOf(uid, seconds))
+      copies = (await store.emptyCopiesOf(uid, seconds))
         .map(c => ({ uid: c.uid, stamp: !!(c.upToDate && c.sameOnceFilled) }));
-      row.copies = copies.length;
-      row.banners = copies.filter(c => !c.stamp).length;
-      if (apply && !(await store.setCatalogDuration(uid, seconds, copies))) {
-        Object.assign(row, { status: 'skipped', reason: 'durée remplie entre-temps' });
-        continue;
-      }
     } catch (error) {
-      Object.assign(row, { status: 'skipped', reason: `écriture refusée (${(error && error.message) || error})` });
+      Object.assign(row, { status: 'skipped', reason: `lecture des copies refusée (${(error && error.message) || error})` });
       continue;
     }
-    row.status = 'filled';
+    row.copies = copies.length;
+    row.banners = copies.filter(c => !c.stamp).length;
+    await fillRow(row, { apply, write: () => store.setCatalogDuration(uid, seconds, copies), raceReason: 'durée remplie entre-temps' });
   }
   const report = tally(rows);
   const filled = rows.filter(r => r.status === 'filled');
@@ -131,16 +156,7 @@ async function runCopiesPhase({ store, apply = false }) {
   for (const { uid, artist, title, seconds } of await store.copiesWithoutDuration()) {
     const row = { artist, title, seconds };
     rows.push(row);
-    try {
-      if (apply && !(await store.fillCopy(uid))) {
-        Object.assign(row, { status: 'skipped', reason: 'durée remplie entre-temps' });
-        continue;
-      }
-    } catch (error) {
-      Object.assign(row, { status: 'skipped', reason: `écriture refusée (${(error && error.message) || error})` });
-      continue;
-    }
-    row.status = 'filled';
+    await fillRow(row, { apply, write: () => store.fillCopy(uid), raceReason: 'durée remplie entre-temps' });
   }
   return tally(rows);
 }
@@ -148,29 +164,23 @@ async function runCopiesPhase({ store, apply = false }) {
 // --- Phase sessions (#249) --------------------------------------------------------
 
 // A past session entry with no minutes gets what Mark as played would have written had the song
-// had a duration: each play linked to the entry adds the song's duration in whole minutes (the
-// same rounding, playMinutes). An entry with no linked play was added by hand, its minutes left
-// empty on purpose: never touched.
+// had a duration: each Mark as played play linked to the entry adds the song's duration in whole
+// minutes (the same rounding, playMinutes).
+// An entry added by hand on the Sessions page also gets a linked play, written by the journal
+// (at noon, with no instrument): such an entry had its minutes left empty on purpose and is
+// never touched — in doubt, even when the song was marked played into it afterwards.
 async function runSessionsPhase({ store, apply = false }) {
   const rows = [];
-  for (const { uid, artist, title, durationSeconds, plays } of await store.sessionEntriesWithoutMinutes()) {
+  for (const { uid, artist, title, durationSeconds, plays, journalPlays } of await store.sessionEntriesWithoutMinutes()) {
     const row = { artist, title, plays };
     rows.push(row);
-    if (!plays) { Object.assign(row, { status: 'skipped', reason: 'ajoutée à la main' }); continue; }
+    if (journalPlays) { Object.assign(row, { status: 'skipped', reason: 'ajoutée à la main' }); continue; }
+    if (!plays) { Object.assign(row, { status: 'skipped', reason: 'aucune écoute Mark as played' }); continue; }
     if (durationSeconds == null) { Object.assign(row, { status: 'skipped', reason: 'chanson sans durée' }); continue; }
     const perPlay = playMinutes(durationSeconds);
     if (perPlay == null) { Object.assign(row, { status: 'skipped', reason: 'durée de moins de 30 s' }); continue; }
     row.minutes = perPlay * plays;
-    try {
-      if (apply && !(await store.setEntryMinutes(uid, row.minutes))) {
-        Object.assign(row, { status: 'skipped', reason: 'minutes remplies entre-temps' });
-        continue;
-      }
-    } catch (error) {
-      Object.assign(row, { status: 'skipped', reason: `écriture refusée (${(error && error.message) || error})` });
-      continue;
-    }
-    row.status = 'filled';
+    await fillRow(row, { apply, write: () => store.setEntryMinutes(uid, row.minutes), raceReason: 'minutes remplies entre-temps' });
   }
   return tally(rows);
 }
@@ -180,6 +190,13 @@ async function runSessionsPhase({ store, apply = false }) {
 // Every write re-checks « still empty » in its WHERE: a value filled since the read (by a
 // curator, a user, or another run) is never overwritten, and is reported as skipped.
 // The SQL here can't be seen by the Jest tests (mocked store): checked on the dev Postgres.
+
+// A play the Sessions page wrote for an entry added by hand (practicesessioncontroller,
+// createJournalPlays): at noon UTC sharp, with no instrument. Mark as played keeps the server's
+// time of day, so its plays never land on 12:00:00.000 in practice. A session whose date is
+// changed rewrites all its plays to noon: they then count as the journal's, and the entry is
+// left alone — the safe side.
+const JOURNAL_PLAY = `(p."playedAt" AT TIME ZONE 'UTC')::time = time '12:00:00' AND p."instrumentUid" IS NULL`;
 
 function sqlStore(sequelize) {
   const select = (sql, replacements, transaction) =>
@@ -234,7 +251,8 @@ function sqlStore(sequelize) {
 
     sessionEntriesWithoutMinutes: () => select(
       `SELECT i.uid, s.artist, s.title, s.duration_seconds AS "durationSeconds",
-              (SELECT count(*)::int FROM "SongPlays" p WHERE p."sessionItemUid" = i.uid) AS plays
+              (SELECT count(*)::int FROM "SongPlays" p WHERE p."sessionItemUid" = i.uid AND NOT (${JOURNAL_PLAY})) AS plays,
+              (SELECT count(*)::int FROM "SongPlays" p WHERE p."sessionItemUid" = i.uid AND ${JOURNAL_PLAY}) AS "journalPlays"
          FROM "SessionItems" i JOIN "Songs" s ON s.uid = i.song_uid
         WHERE i.minutes IS NULL
         ORDER BY lower(s.artist), lower(s.title), i.uid`),
@@ -314,8 +332,9 @@ async function main(argv) {
   console.log(`Mode  : ${opts.apply ? '--apply (ÉCRITURE)' : 'dry-run (aucune écriture)'}\n`);
 
   try {
-    if (opts.apply && !isLocalHost(host) && !opts.allowRemote) {
-      console.error(`REFUS : écriture demandée sur une base DISTANTE (${target}). Relancez avec --allow-remote si c'est bien la cible.`);
+    const refusal = writeRefusal(host, opts, target);
+    if (refusal) {
+      console.error(refusal);
       process.exitCode = 1;
       return;
     }
@@ -336,4 +355,4 @@ async function main(argv) {
 
 if (require.main === module) main(process.argv.slice(2));
 
-module.exports = { parseArgs, deezerTrackId, runCatalogPhase, runCopiesPhase, runSessionsPhase, formatReport, sqlStore };
+module.exports = { parseArgs, writeRefusal, deezerLink, runCatalogPhase, runCopiesPhase, runSessionsPhase, formatReport, sqlStore };

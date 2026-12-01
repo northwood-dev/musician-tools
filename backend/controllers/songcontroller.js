@@ -492,10 +492,9 @@ const markSongPlayed = async (req, res, next) => {
     // Order (4.2): the session entry is created/found FIRST so the play can
     // link to it (sessionItemUid) — deleting the session/entry then cascades
     // the play away, keeping the derived "last played" honest (FR23).
-    // #250: set when the song has no duration and its session entry has no minutes, so the page
+    // #250: noDuration — the song has no duration and its session entry has no minutes, so the page
     // can say why the session shows 0 for it. Never set without a session entry (no instrument).
-    let noDuration = false;
-    const songPlay = await sequelize.transaction(async (transaction) => {
+    const { songPlay, noDuration } = await sequelize.transaction(async (transaction) => {
       // Stamp the play on the CLIENT day (FR19/AC5) but keep the server's
       // current time-of-day so successive marks stay orderable — the per-
       // instrument "last played" sort relies on distinct playedAt values.
@@ -514,6 +513,7 @@ const markSongPlayed = async (req, res, next) => {
       // filter) is still recorded below, but creates no session/entry and stays
       // standalone (sessionItemUid null).
       let sessionItemUid = null;
+      let entryWithoutMinutes = false;
       if (trimmedInstrument) {
         // #5: the unique session of that day and instrument, created if needed
         const [session] = await findOrCreateDaySession(
@@ -543,19 +543,20 @@ const markSongPlayed = async (req, res, next) => {
           await item.update({ minutes: sumMinutes(item.minutes, playedDuration) }, { transaction });
         }
         sessionItemUid = item.uid;
-        noDuration = playedDuration === null && !Number.isInteger(item.minutes);
+        entryWithoutMinutes = playedDuration === null && !Number.isInteger(item.minutes);
         // Epic 8: the session total is no longer a stored field — it derives
         // from the entries' minutes (heatmap sums SessionItem.minutes). The
         // entry created/accrued above is all that's needed; nothing else to sync.
       }
 
-      return SongPlay.create({
+      const created = await SongPlay.create({
         songUid: song.uid,
         instrumentUid: instrumentUid || null,
         instrumentType: trimmedInstrument || null,
         playedAt,
         sessionItemUid, // link to the journal entry (4.2), null when standalone
       }, { transaction });
+      return { songPlay: created, noDuration: entryWithoutMinutes };
     });
 
     // lastPlayed coherence is story 4.2 — left as the existing fallback for now
