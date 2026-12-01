@@ -50,6 +50,10 @@ describe('copySync — what a copy receives', () => {
     expect(e.genre).toEqual(['Rock']);
   });
 
+  it('pitch standard is never filled: it always has a value, only compared (#255)', () => {
+    expect(copySync(copy({ pitchStandard: null }), entry()).updates).toEqual({});
+  });
+
   it('nothing to fill from an entry that has nothing either', () => {
     expect(copySync(copy({ key: null }), entry({ key: null })).updates).toEqual({});
   });

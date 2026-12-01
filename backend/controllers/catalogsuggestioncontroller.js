@@ -184,10 +184,6 @@ function checkDecisions(differences, decisions) {
   return { accepted };
 }
 
-// POST /api/catalog/suggestions/:id/merge (curator only). #214 / #236: the song is already
-// published in the Catalog — tie the group's songs to that entry instead of creating a
-// duplicate. Values to review first (#237's dialog decides them): a 409 "differences" with
-// the current differences.
 // The accepted values as an entry update: the intrinsic fields through their normaliser, and the
 // album (#254), which the intrinsic set leaves out (it is written apart in the entry form).
 function entryCorrection(accepted) {
@@ -196,6 +192,10 @@ function entryCorrection(accepted) {
   return updates;
 }
 
+// POST /api/catalog/suggestions/:id/merge (curator only). #214 / #236: the song is already
+// published in the Catalog — tie the group's songs to that entry instead of creating a
+// duplicate. Values to review first (#237's dialog decides them): a 409 "differences" with
+// the current differences.
 const mergeSuggestion = async (req, res, next) => {
   if (!isUuid(req.params.id)) return next(createError(404, NOT_WAITING));
   try {

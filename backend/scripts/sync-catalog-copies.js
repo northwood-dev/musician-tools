@@ -16,7 +16,7 @@
 // The report gives the banners under the old rule (the entry changed since the copy's stamp)
 // and under the new one (#255: changed AND a real conflict): what users saw, and what is left.
 
-const { copySync } = require('../utils/catalogCopySync');
+const { copySync, changedSinceSync } = require('../utils/catalogCopySync');
 const { writeRefusal } = require('./fill-durations');
 
 const KNOWN_FLAGS = ['--apply', '--allow-remote'];
@@ -27,24 +27,22 @@ function parseArgs(argv) {
   return { apply: argv.includes('--apply'), allowRemote: argv.includes('--allow-remote') };
 }
 
-const changedSince = (copy, entry) => copy.syncedAt == null || new Date(entry.updatedAt) > new Date(copy.syncedAt);
-
 async function runCatchUp({ store, apply = false }) {
   const report = { rows: [], copies: 0, filled: 0, skipped: 0, fields: {}, links: 0, bannersBefore: 0, bannersAfter: 0 };
   for (const { copy, entry } of await store.copiesWithEntries()) {
     report.copies += 1;
     const { updates, conflict } = copySync(copy, entry);
-    if (changedSince(copy, entry)) {
+    if (changedSinceSync(copy, entry)) {
       report.bannersBefore += 1;
       if (conflict) report.bannersAfter += 1; // a fill never creates nor removes a conflict
     }
     const fields = Object.keys(updates).filter(f => f !== 'streamingLinks');
     const links = 'streamingLinks' in updates;
     if (!fields.length && !links) continue;
-    const row = { artist: copy.artist, title: copy.title, fields, links };
+    const row = { uid: copy.uid, artist: copy.artist, title: copy.title, fields, links };
     report.rows.push(row);
     try {
-      if (apply && !(await store.applySync(copy.uid, updates))) {
+      if (apply && !(await store.applySync(copy.uid))) {
         Object.assign(row, { status: 'skipped', reason: 'déjà à jour entre-temps' });
         report.skipped += 1;
         continue;
@@ -70,26 +68,21 @@ async function runCatchUp({ store, apply = false }) {
 
 function modelStore(db) {
   const { Song, CatalogSong, sequelize } = db;
+  const { syncCopy } = require('../services/catalogCopies');
   const { Op } = require('sequelize');
   return {
     async copiesWithEntries() {
       const copies = await Song.findAll({ where: { sourceCatalogUid: { [Op.ne]: null } }, order: [['artist', 'ASC'], ['title', 'ASC'], ['uid', 'ASC']] });
       const entries = await CatalogSong.findAll({ where: { uid: [...new Set(copies.map(c => c.sourceCatalogUid))], publishedAt: { [Op.ne]: null } } });
       const byUid = new Map(entries.map(e => [e.uid, e]));
-      return copies.filter(c => byUid.has(c.sourceCatalogUid)).map(c => ({
-        copy: Object.assign(c, { syncedAt: c.sourceCatalogSyncedAt }),
-        entry: byUid.get(c.sourceCatalogUid),
-      }));
+      return copies.filter(c => byUid.has(c.sourceCatalogUid)).map(c => ({ copy: c, entry: byUid.get(c.sourceCatalogUid) }));
     },
     applySync: (copyUid) => sequelize.transaction(async (transaction) => {
       const copy = await Song.findByPk(copyUid, { transaction, lock: transaction.LOCK.UPDATE });
       if (!copy || !copy.sourceCatalogUid) return false;
       const entry = await CatalogSong.findByPk(copy.sourceCatalogUid, { transaction });
       if (!entry || !entry.publishedAt) return false;
-      const { updates } = copySync(copy, entry);
-      if (!Object.keys(updates).length) return false;
-      await copy.update(updates, { transaction, silent: true });
-      return true;
+      return syncCopy(copy, entry, { transaction });
     }),
   };
 }
@@ -98,7 +91,7 @@ function formatReport(report, { apply, log = console.log } = {}) {
   for (const row of report.rows) {
     const what = [...row.fields, ...(row.links ? ['liens officiels'] : [])].join(', ');
     const name = [row.artist, row.title].filter(Boolean).join(' — ');
-    log(row.status === 'skipped' ? `  ✗ ${name}  →  ignoré : ${row.reason}` : `  ✓ ${name}  →  ${what}`);
+    log(row.status === 'skipped' ? `  ✗ ${name} [${row.uid}]  →  ignoré : ${row.reason}` : `  ✓ ${name} [${row.uid}]  →  ${what}`);
   }
   log('');
   log(`${report.copies} copies lues ; ${report.filled} ${apply ? 'mises à jour' : 'à mettre à jour'}, ${report.skipped} ignorées`);

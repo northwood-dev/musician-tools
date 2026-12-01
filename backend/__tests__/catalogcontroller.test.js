@@ -177,6 +177,18 @@ describe('catalogcontroller', () => {
       expect(res.json).not.toHaveBeenCalled();
     });
 
+    test('publish: a copy that fails to sync fails the publish (a 500)', async () => {
+      CatalogSong.findByPk.mockResolvedValue(storedEntry({ publishedAt: null }));
+      const broken = copy();
+      broken.update.mockRejectedValue(new Error('down'));
+      Song.findAll.mockResolvedValue([broken]);
+      const res = mockRes();
+      const next = mockNext();
+      await controller.publishCatalogEntry({ params: { uid: UID } }, res, next);
+      expect(next.mock.calls[0][0].status).toBe(500);
+      expect(res.json).not.toHaveBeenCalled();
+    });
+
     test('publish: the copies are synced in the publish transaction', async () => {
       const entry = storedEntry({ publishedAt: null, bpm: 87 });
       CatalogSong.findByPk.mockResolvedValue(entry);

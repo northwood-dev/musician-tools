@@ -82,6 +82,15 @@ const createCatalogEntry = async (req, res, next) => {
 };
 
 // PUT /api/catalog/:uid (curator) — edit IN PLACE (uid preserved; never delete+recreate).
+// #256: an entry write and what its Songlist copies receive from it, together or not at all.
+function saveEntryWithCopies(entry, updates) {
+  return sequelize.transaction(async (transaction) => {
+    const saved = await entry.update(updates, { transaction });
+    await syncCopiesOf(saved, { transaction });
+    return saved;
+  });
+}
+
 const updateCatalogEntry = async (req, res, next) => {
   let normalizedTitle;
   let normalizedArtist;
@@ -116,12 +125,7 @@ const updateCatalogEntry = async (req, res, next) => {
     const normalizedAlbum = normalizeText(body.album);
     if (normalizedAlbum !== undefined) updates.album = normalizedAlbum;
 
-    // #256: the entry and what its copies receive from it, together or not at all.
-    const updated = await sequelize.transaction(async (transaction) => {
-      const saved = await entry.update(updates, { transaction });
-      await syncCopiesOf(saved, { transaction });
-      return saved;
-    });
+    const updated = await saveEntryWithCopies(entry, updates);
     res.json(updated);
   } catch (error) {
     // On a rename collision the lookup uses the ATTEMPTED values, excluding self;
@@ -178,11 +182,7 @@ const publishCatalogEntry = async (req, res, next) => {
     }
     const wasDraft = !entry.publishedAt;
     // #256: publishing is a write of the entry like any other: its copies receive what they lack.
-    const updated = await sequelize.transaction(async (transaction) => {
-      const saved = await entry.update({ publishedAt: entry.publishedAt || new Date() }, { transaction });
-      await syncCopiesOf(saved, { transaction });
-      return saved;
-    });
+    const updated = await saveEntryWithCopies(entry, { publishedAt: entry.publishedAt || new Date() });
 
     // Publishing MOVES `updatedAt`, so the drift (`catalog.updatedAt > syncedAt`) becomes true,
     // and the fiche becoming published makes getSong emit the provenance: the amber banner would

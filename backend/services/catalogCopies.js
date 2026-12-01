@@ -10,16 +10,21 @@
 const { Song } = require('../models');
 const { copySync } = require('../utils/catalogCopySync');
 
+// One copy: what it lacks from its entry, saved. Returns whether anything was written.
+async function syncCopy(copy, entry, { transaction } = {}) {
+  const { updates } = copySync(copy, entry);
+  if (Object.keys(updates).length === 0) return false;
+  await copy.update(updates, { transaction, silent: true });
+  return true;
+}
+
 async function syncCopiesOf(entry, { transaction } = {}) {
   const copies = await Song.findAll({ where: { sourceCatalogUid: entry.uid }, transaction });
   let synced = 0;
   for (const copy of copies) {
-    const { updates } = copySync(copy, entry);
-    if (Object.keys(updates).length === 0) continue;
-    await copy.update(updates, { transaction, silent: true });
-    synced += 1;
+    if (await syncCopy(copy, entry, { transaction })) synced += 1;
   }
   return synced;
 }
 
-module.exports = { syncCopiesOf };
+module.exports = { syncCopy, syncCopiesOf };

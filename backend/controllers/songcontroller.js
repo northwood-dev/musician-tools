@@ -9,7 +9,7 @@ const { DATE_PATTERN, MIN_DATE, isValidCalendarDate, maxAllowedDate } = require(
 const { isUuid } = require('../utils/uuid');
 const { sameTitle, sameArtist } = require('../utils/songIdentity');
 const { sumMinutes, playMinutes } = require('../utils/sessionMerge');
-const { copySync } = require('../utils/catalogCopySync');
+const { bannerShown } = require('../utils/catalogCopySync');
 const { COMPARED_FIELDS } = require('../utils/catalogDifferences');
 const { findOrCreateDaySession } = require('../services/daySession');
 // Story 19.8 — shared normalizers (reject-to-null; INTEGER columns can't 500 on a
@@ -98,12 +98,8 @@ const getSong = async (req, res, next) => {
       const catalog = await CatalogSong.findByPk(song.sourceCatalogUid)
         .catch((e) => { logger.error('getSong: catalog source lookup failed', e); return null; });
       if (catalog && catalog.publishedAt != null) {
-        // #255: the banner needs the entry to have changed since the copy's stamp AND a real
-        // conflict (a shared field with a value on both sides that differs). What the copy only
-        // lacks (empty fields, official links) is filled by the Catalog, never asked about.
-        const changed = song.sourceCatalogSyncedAt == null
-          || new Date(catalog.updatedAt) > new Date(song.sourceCatalogSyncedAt);
-        const drift = changed && copySync(song, catalog).conflict;
+        // #255: the banner only for a real conflict on an entry changed since the copy's stamp.
+        const drift = bannerShown(song, catalog);
         return res.json({ ...song.toJSON(), sourceCatalog: { uid: catalog.uid, updatedAt: catalog.updatedAt, drift } });
       }
     }
@@ -147,8 +143,8 @@ const refreshSongFromCatalog = async (req, res, next) => {
     const copy = await ownCatalogCopy(req, res, next);
     if (!copy) return; // the copy is left untouched
     const { song, catalog } = copy;
-    // Overwrite ONLY the compared fields — the ones Merge and the banner compare (identity
-    // title/artist/album and all personal fields are left untouched). Cloned so the copy never
+    // Overwrite ONLY the compared fields — the ones Merge and the banner compare, album included
+    // since #254 (identity title/artist and all personal fields are left untouched). Cloned so the copy never
     // shares a reference with the shared Catalog entry (mirror buildSongFromCatalog).
     const updates = { sourceCatalogSyncedAt: catalog.updatedAt };
     for (const { field } of COMPARED_FIELDS) updates[field] = structuredClone(catalog[field] ?? null);

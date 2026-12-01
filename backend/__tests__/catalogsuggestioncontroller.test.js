@@ -388,12 +388,12 @@ describe('mergeSuggestion (#214, #236)', () => {
     sequelize.query
       .mockResolvedValueOnce([groupRow()])
       .mockResolvedValueOnce([[{ uid: 'a' }], {}]);
-    CatalogSong.findByPk.mockResolvedValue({
+    CatalogSong.findByPk.mockResolvedValueOnce({
       uid: 'cat-1', key: 'F#', bpm: 87, pitchStandard: 440, genre: ['Rock'],
       streamingLinks: [{ label: 'Deezer', url: 'https://www.deezer.com/track/1' }],
     });
     const tied = { uid: 'a', key: 'F#', bpm: null, pitchStandard: 440, genre: ['Rock'], streamingLinks: null, update: jest.fn(async () => ({})) };
-    Song.findAll.mockResolvedValue([tied]);
+    Song.findAll.mockResolvedValueOnce([tied]);
     const { next } = await call();
     expect(next).not.toHaveBeenCalled();
     expect(CatalogSong.findByPk).toHaveBeenCalledWith('cat-1', expect.objectContaining({ transaction: 'tx' }));
@@ -401,6 +401,17 @@ describe('mergeSuggestion (#214, #236)', () => {
       { bpm: 87, streamingLinks: [{ label: 'Deezer', url: 'https://www.deezer.com/track/1', source: 'catalog' }] },
       { transaction: 'tx', silent: true },
     );
+  });
+
+  test('if a tied song fails to sync, the merge fails (a 500): nothing half-done (#256)', async () => {
+    sequelize.query
+      .mockResolvedValueOnce([groupRow()])
+      .mockResolvedValueOnce([[{ uid: 'a' }], {}]);
+    CatalogSong.findByPk.mockResolvedValueOnce({ uid: 'cat-1', bpm: 87, streamingLinks: null });
+    Song.findAll.mockResolvedValueOnce([{ uid: 'a', bpm: null, update: jest.fn().mockRejectedValue(new Error('down')) }]);
+    const { res, next } = await call();
+    expect(next.mock.calls[0][0].status).toBe(500);
+    expect(res.json).not.toHaveBeenCalled();
   });
 
   test('everything rejected: the entry is left as it is, the songs are tied', async () => {
