@@ -8,7 +8,7 @@ const { fetchSongMetadata } = require('../services/songMetadataService');
 const { DATE_PATTERN, MIN_DATE, isValidCalendarDate, maxAllowedDate } = require('../utils/sessionDates');
 const { isUuid } = require('../utils/uuid');
 const { sameTitle, sameArtist } = require('../utils/songIdentity');
-const { sumMinutes } = require('../utils/sessionMerge');
+const { sumMinutes, playMinutes } = require('../utils/sessionMerge');
 const { COMPARED_FIELDS } = require('../utils/catalogDifferences');
 const { findOrCreateDaySession } = require('../services/daySession');
 // Story 19.8 — shared normalizers (reject-to-null; INTEGER columns can't 500 on a
@@ -502,16 +502,9 @@ const markSongPlayed = async (req, res, next) => {
       // breaks ties.
       const playedAt = new Date(`${playedOn}T${new Date().toISOString().slice(11)}`);
 
-      // FR24: the song's duration pre-fills the journal entry. The duration is
-      // stored in seconds but the journal entry carries whole minutes, so we
-      // round to the nearest minute (3:30 → 4). Guard defensively — only a
-      // positive integer of seconds counts; anything else (and durations that
-      // round to 0, i.e. under 30s) falls back to the no-minutes behaviour.
-      let playedDuration = null;
-      if (Number.isInteger(song.durationSeconds) && song.durationSeconds > 0) {
-        const rounded = Math.round(song.durationSeconds / 60);
-        playedDuration = rounded > 0 ? rounded : null;
-      }
+      // FR24: the song's duration pre-fills the journal entry, in whole minutes
+      // (null when the song has no usable duration).
+      const playedDuration = playMinutes(song.durationSeconds);
 
       // A session carries exactly one instrument (FR7), so feeding the journal
       // requires one. A play without an instrument (bulk mark with no active
