@@ -187,6 +187,14 @@ function checkDecisions(differences, decisions) {
 // published in the Catalog — tie the group's songs to that entry instead of creating a
 // duplicate. Values to review first (#237's dialog decides them): a 409 "differences" with
 // the current differences.
+// The accepted values as an entry update: the intrinsic fields through their normaliser, and the
+// album (#254), which the intrinsic set leaves out (it is written apart in the entry form).
+function entryCorrection(accepted) {
+  const updates = pickIntrinsic(accepted);
+  if (accepted.album !== undefined) updates.album = normalizeText(accepted.album) ?? null;
+  return updates;
+}
+
 const mergeSuggestion = async (req, res, next) => {
   if (!isUuid(req.params.id)) return next(createError(404, NOT_WAITING));
   try {
@@ -214,7 +222,7 @@ const mergeSuggestion = async (req, res, next) => {
     // songs are then stamped against the entry's FINAL values.
     const linked = await sequelize.transaction(async (transaction) => {
       if (Object.keys(accepted).length > 0) {
-        await CatalogSong.update(pickIntrinsic(accepted), { where: { uid: first.catalog_uid }, transaction });
+        await CatalogSong.update(entryCorrection(accepted), { where: { uid: first.catalog_uid }, transaction });
       }
       const [rows] = await sequelize.query(MERGE_SQL, { replacements, transaction });
       return rows.length;

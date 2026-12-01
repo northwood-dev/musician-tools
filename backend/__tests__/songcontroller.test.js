@@ -927,6 +927,14 @@ describe('refreshSongFromCatalog (story 21.1)', () => {
     expect(res.json).toHaveBeenCalled();
   });
 
+  test('takes the album too: it belongs to the reference recording (#254)', async () => {
+    const song = catalogCopy({ album: 'Old album' });
+    Song.findOne.mockResolvedValue(song);
+    CatalogSong.findByPk.mockResolvedValue(publishedCatalog({ album: 'No Need to Argue' }));
+    await controller.refreshSongFromCatalog({ session: { user: 'user-1' }, params: { uid: SONG_UID } }, mockRes(), mockNext());
+    expect(song.update.mock.calls[0][0].album).toBe('No Need to Argue');
+  });
+
   test('deep-clones the JSON fields (no shared reference with the Catalog entry)', async () => {
     const song = catalogCopy();
     Song.findOne.mockResolvedValue(song);

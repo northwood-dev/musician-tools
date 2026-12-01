@@ -130,7 +130,7 @@ export type CatalogSuggestionLine = {
   catalog: { uid: string; published: boolean; differences?: SuggestionDifference[] } | null;
 };
 export type SuggestionDifference = {
-  field: 'key' | 'mode' | 'bpm' | 'timeSignature' | 'durationSeconds' | 'language' | 'genre' | 'pitchStandard';
+  field: 'key' | 'mode' | 'bpm' | 'timeSignature' | 'durationSeconds' | 'language' | 'genre' | 'pitchStandard' | 'album';
   catalog: string | number | string[] | null;
   suggested: { value: string | number | string[]; users: number }[];
 };

@@ -186,6 +186,17 @@ describe('differences with the published entry (#236)', () => {
     ]);
   });
 
+  // #254: the album is a property of the reference recording, compared like the other fields.
+  test('a different album is a difference', async () => {
+    const catalog = await list(row({
+      ...entry({ catalog_album: 'Doolittle' }),
+      members: [member({ album: 'Surfer Rosa' }), member({ album: ' Doolittle ' })],
+    }));
+    expect(catalog.differences).toEqual([
+      { field: 'album', catalog: 'Doolittle', suggested: [{ value: 'Surfer Rosa', users: 1 }, { value: 'Doolittle', users: 1 }] },
+    ]);
+  });
+
   test('a draft line says nothing about differences', async () => {
     const catalog = await list(row({ ...entry({ catalog_published_at: null, catalog_bpm: 1 }), members: [member()] }));
     expect(catalog).toEqual({ uid: 'cat-1', published: false });
@@ -357,6 +368,19 @@ describe('mergeSuggestion (#214, #236)', () => {
     expect(sql).toMatch(/SET source_catalog_uid = c\.uid/);
     expect(options.transaction).toBe('tx');
     expect(res.json).toHaveBeenCalledWith({ linked: 2, catalogUid: 'cat-1' });
+  });
+
+  test('an accepted album corrects the entry (#254)', async () => {
+    sequelize.query
+      .mockResolvedValueOnce([groupRow({ catalog_album: 'Doolittle', album: 'Doolittle' }), groupRow({ catalog_album: 'Doolittle', album: 'Surfer Rosa' })])
+      .mockResolvedValueOnce([[{ uid: 'a' }, { uid: 'b' }], {}]);
+    CatalogSong.update.mockResolvedValue([1]);
+    const { next } = await decide({ album: { accept: 'Surfer Rosa' } });
+    expect(next).not.toHaveBeenCalled();
+    expect(CatalogSong.update).toHaveBeenCalledWith(
+      { album: 'Surfer Rosa' },
+      expect.objectContaining({ where: { uid: 'cat-1' }, transaction: 'tx' }),
+    );
   });
 
   test('everything rejected: the entry is left as it is, the songs are tied', async () => {
