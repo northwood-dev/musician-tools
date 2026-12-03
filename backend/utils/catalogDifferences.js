@@ -4,7 +4,7 @@
 // curators to decide (Merge); it never decides that two songs are the same song.
 //
 // The compared fields: the Catalog's intrinsic ones minus streaming links (fixed in the entry
-// form, and a personal link never leaves a Songlist). Both sides are stored normalised on save,
+// form, and a personal link never leaves a Songlist), plus the album (#254). Both sides are stored normalised on save,
 // so stored values compare as they are; text is trimmed, an empty value is "nothing", and the
 // list fields (language, genre) compare as sets — "Rock, Metal" is "Metal, Rock".
 const COMPARED_FIELDS = [
@@ -16,6 +16,9 @@ const COMPARED_FIELDS = [
   { field: 'language', column: 'language', kind: 'list' },
   { field: 'genre', column: 'genre', kind: 'list' },
   { field: 'pitchStandard', column: 'pitch_standard', kind: 'number' },
+  // #254: the release the reference recording comes from (GLOSSARY) — a property of the
+  // recording like its key, so shared and compared. Title and artist (identity) are not.
+  { field: 'album', column: 'album', kind: 'text' },
 ];
 
 // Each kind of value, compared the same way in JS (the listing) and in SQL (the stamping):
@@ -88,4 +91,4 @@ function sameValuesSql(s, c) {
     .join('\n       AND ');
 }
 
-module.exports = { COMPARED_FIELDS, groupDifferences, proposedValue, sameValuesSql };
+module.exports = { COMPARED_FIELDS, canonical, sameValue, groupDifferences, proposedValue, sameValuesSql };

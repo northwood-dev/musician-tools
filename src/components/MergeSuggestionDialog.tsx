@@ -22,6 +22,7 @@ const FIELD_LABEL: Record<SuggestionDifference['field'], string> = {
   language: 'Languages',
   genre: 'Genres',
   pitchStandard: 'Pitch standard',
+  album: 'Album',
 };
 
 function show(field: SuggestionDifference['field'], value: SuggestionDifference['catalog']): string {

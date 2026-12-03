@@ -228,6 +228,17 @@ describe('Merge (#214, #236)', () => {
       expect(within(genre).getByRole('radio', { name: 'Reject — keep Rock' })).toBeInTheDocument();
     });
 
+    test('an album difference has its own group (#254)', async () => {
+      waiting = [line({ suggestedBy: 2, catalog: { uid: 'cat-1', published: true, differences: [
+        { field: 'album', catalog: 'Doolittle', suggested: [{ value: 'Surfer Rosa', users: 2 }] },
+      ] } })];
+      renderPage();
+      const dialog = await openDialog();
+      const album = within(dialog).getByRole('group', { name: 'Album' });
+      expect(within(album).getByText('Catalog: Doolittle')).toBeInTheDocument();
+      expect(within(album).getByRole('radio', { name: 'Accept Surfer Rosa (2 users)' })).toBeInTheDocument();
+    });
+
     test('Merge stays disabled until every field is decided, then sends the decisions', async () => {
       cat.mergeSuggestion.mockImplementation(async () => { waiting = []; return { linked: 4, catalogUid: 'cat-1' }; });
       renderPage();

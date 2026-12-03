@@ -2,8 +2,8 @@
 jest.mock('../models', () => ({
   // A transaction runs its callback with a handle the queries must carry (#237).
   sequelize: { query: jest.fn(), transaction: jest.fn(async (work) => work('tx')) },
-  Song: { findOne: jest.fn() },
-  CatalogSong: { create: jest.fn(), update: jest.fn() },
+  Song: { findOne: jest.fn(), findAll: jest.fn(async () => []) },
+  CatalogSong: { create: jest.fn(), update: jest.fn(), findByPk: jest.fn(async () => null) },
 }));
 
 const { sequelize, Song, CatalogSong } = require('../models');
@@ -186,6 +186,17 @@ describe('differences with the published entry (#236)', () => {
     ]);
   });
 
+  // #254: the album is a property of the reference recording, compared like the other fields.
+  test('a different album is a difference', async () => {
+    const catalog = await list(row({
+      ...entry({ catalog_album: 'Doolittle' }),
+      members: [member({ album: 'Surfer Rosa' }), member({ album: ' Doolittle ' })],
+    }));
+    expect(catalog.differences).toEqual([
+      { field: 'album', catalog: 'Doolittle', suggested: [{ value: 'Surfer Rosa', users: 1 }, { value: 'Doolittle', users: 1 }] },
+    ]);
+  });
+
   test('a draft line says nothing about differences', async () => {
     const catalog = await list(row({ ...entry({ catalog_published_at: null, catalog_bpm: 1 }), members: [member()] }));
     expect(catalog).toEqual({ uid: 'cat-1', published: false });
@@ -357,6 +368,50 @@ describe('mergeSuggestion (#214, #236)', () => {
     expect(sql).toMatch(/SET source_catalog_uid = c\.uid/);
     expect(options.transaction).toBe('tx');
     expect(res.json).toHaveBeenCalledWith({ linked: 2, catalogUid: 'cat-1' });
+  });
+
+  test('an accepted album corrects the entry (#254)', async () => {
+    sequelize.query
+      .mockResolvedValueOnce([groupRow({ catalog_album: 'Doolittle', album: 'Doolittle' }), groupRow({ catalog_album: 'Doolittle', album: 'Surfer Rosa' })])
+      .mockResolvedValueOnce([[{ uid: 'a' }, { uid: 'b' }], {}]);
+    CatalogSong.update.mockResolvedValue([1]);
+    const { next } = await decide({ album: { accept: 'Surfer Rosa' } });
+    expect(next).not.toHaveBeenCalled();
+    expect(CatalogSong.update).toHaveBeenCalledWith(
+      { album: 'Surfer Rosa' },
+      expect.objectContaining({ where: { uid: 'cat-1' }, transaction: 'tx' }),
+    );
+  });
+
+  // #256: the songs Merge ties are copies like any other: they receive what they lack.
+  test('the tied songs receive the entry’s official links and empty fields, in the same transaction', async () => {
+    sequelize.query
+      .mockResolvedValueOnce([groupRow()])
+      .mockResolvedValueOnce([[{ uid: 'a' }], {}]);
+    CatalogSong.findByPk.mockResolvedValueOnce({
+      uid: 'cat-1', key: 'F#', bpm: 87, pitchStandard: 440, genre: ['Rock'],
+      streamingLinks: [{ label: 'Deezer', url: 'https://www.deezer.com/track/1' }],
+    });
+    const tied = { uid: 'a', key: 'F#', bpm: null, pitchStandard: 440, genre: ['Rock'], streamingLinks: null, update: jest.fn(async () => ({})) };
+    Song.findAll.mockResolvedValueOnce([tied]);
+    const { next } = await call();
+    expect(next).not.toHaveBeenCalled();
+    expect(CatalogSong.findByPk).toHaveBeenCalledWith('cat-1', expect.objectContaining({ transaction: 'tx' }));
+    expect(tied.update).toHaveBeenCalledWith(
+      { bpm: 87, streamingLinks: [{ label: 'Deezer', url: 'https://www.deezer.com/track/1', source: 'catalog' }] },
+      { transaction: 'tx', silent: true },
+    );
+  });
+
+  test('if a tied song fails to sync, the merge fails (a 500): nothing half-done (#256)', async () => {
+    sequelize.query
+      .mockResolvedValueOnce([groupRow()])
+      .mockResolvedValueOnce([[{ uid: 'a' }], {}]);
+    CatalogSong.findByPk.mockResolvedValueOnce({ uid: 'cat-1', bpm: 87, streamingLinks: null });
+    Song.findAll.mockResolvedValueOnce([{ uid: 'a', bpm: null, update: jest.fn().mockRejectedValue(new Error('down')) }]);
+    const { res, next } = await call();
+    expect(next.mock.calls[0][0].status).toBe(500);
+    expect(res.json).not.toHaveBeenCalled();
   });
 
   test('everything rejected: the entry is left as it is, the songs are tied', async () => {

@@ -8,6 +8,9 @@ const MAX_INSTRUMENT_NAME_LENGTH = 50;
 const MAX_URL_LENGTH = 2048;
 const MAX_LABEL_LENGTH = 100;
 
+// A link marked as the Catalog's own (#110): an official link on a copy, not the user's.
+const isCatalogLink = link => link.source === 'catalog';
+
 // One link { url, label? }. `noun` names it in the message; only streaming links may carry a
 // source (instrument links never come from the Catalog).
 function linkError(link, { noun = 'streaming link', allowSource = true } = {}) {
@@ -48,7 +51,7 @@ function songlistLinksError(links) {
   }
   // The cap is on the user's own links: the Catalog's (at most one per platform) come on top,
   // so a refresh adding them can never push a song over a limit its owner can't save.
-  const marked = links.filter(link => link.source === 'catalog').length;
+  const marked = links.filter(isCatalogLink).length;
   if (links.length - marked > MAX_SONGLIST_LINKS) return `A song can have at most ${MAX_SONGLIST_LINKS} streaming links of your own`;
   if (marked > Object.keys(CATALOG_PLATFORMS).length) return 'Too many links from the Catalog';
   return null;
@@ -98,10 +101,15 @@ function markedCatalogLinks(catalogLinks) {
 
 // The links of a copy after a refresh: the Catalog's current links (marked) replace the
 // marked ones; the user's own links are kept, in their order, after them. null when none.
+// The links of a copy that are the Catalog's own (marked, #110) — the rest are the user's.
+function catalogLinksOf(copyLinks) {
+  return (copyLinks ?? []).filter(isCatalogLink);
+}
+
 function refreshedLinks(copyLinks, catalogLinks) {
-  const personal = (copyLinks ?? []).filter(link => link.source !== 'catalog');
+  const personal = (copyLinks ?? []).filter(link => !isCatalogLink(link));
   const links = [...markedCatalogLinks(catalogLinks), ...personal];
   return links.length > 0 ? links : null;
 }
 
-module.exports = { songlistLinksError, catalogLinksError, refreshedLinks, instrumentLinksError };
+module.exports = { songlistLinksError, catalogLinksError, refreshedLinks, catalogLinksOf, instrumentLinksError };

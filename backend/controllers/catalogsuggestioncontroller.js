@@ -4,6 +4,7 @@ const createError = require('http-errors');
 const { sequelize, Song, CatalogSong } = require('../models');
 const { normalizeText } = require('../utils/normalize');
 const { pickIntrinsic } = require('../utils/catalogFields');
+const { syncCopiesOf } = require('../services/catalogCopies');
 const { titleKey, artistKey, sameSongAs, waitingInQueue, officialLinks } = require('../utils/catalogSuggestion');
 const { COMPARED_FIELDS, groupDifferences, proposedValue, sameValuesSql } = require('../utils/catalogDifferences');
 const logger = require('../logger');
@@ -183,6 +184,14 @@ function checkDecisions(differences, decisions) {
   return { accepted };
 }
 
+// The accepted values as an entry update: the intrinsic fields through their normaliser, and the
+// album (#254), which the intrinsic set leaves out (it is written apart in the entry form).
+function entryCorrection(accepted) {
+  const updates = pickIntrinsic(accepted);
+  if (accepted.album !== undefined) updates.album = normalizeText(accepted.album) ?? null;
+  return updates;
+}
+
 // POST /api/catalog/suggestions/:id/merge (curator only). #214 / #236: the song is already
 // published in the Catalog — tie the group's songs to that entry instead of creating a
 // duplicate. Values to review first (#237's dialog decides them): a 409 "differences" with
@@ -214,9 +223,12 @@ const mergeSuggestion = async (req, res, next) => {
     // songs are then stamped against the entry's FINAL values.
     const linked = await sequelize.transaction(async (transaction) => {
       if (Object.keys(accepted).length > 0) {
-        await CatalogSong.update(pickIntrinsic(accepted), { where: { uid: first.catalog_uid }, transaction });
+        await CatalogSong.update(entryCorrection(accepted), { where: { uid: first.catalog_uid }, transaction });
       }
       const [rows] = await sequelize.query(MERGE_SQL, { replacements, transaction });
+      // #256: the tied songs are copies like any other: they receive what they lack.
+      const entry = await CatalogSong.findByPk(first.catalog_uid, { transaction });
+      if (entry) await syncCopiesOf(entry, { transaction });
       return rows.length;
     });
     res.json({ linked, catalogUid: first.catalog_uid });
