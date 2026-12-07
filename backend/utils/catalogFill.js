@@ -1,0 +1,109 @@
+'use strict';
+
+// #259 — the decision rule of the Catalog fill. From a Catalog entry's current values and what
+// the sources answered, each EMPTY field gets one outcome:
+//   { outcome: 'fill', value, source }       written by the apply step
+//   { outcome: 'review', candidates }         northwood decides, the answer goes back in the file
+//   { outcome: 'empty', reason }              left for curators
+// A field the entry already has is never proposed. Pure: no network, no database.
+
+const { COMPARED_FIELDS, canonical } = require('./catalogDifferences');
+
+const KIND = Object.fromEntries(COMPARED_FIELDS.map(({ field, kind }) => [field, kind]));
+const isEmpty = (entry, field) => canonical(KIND[field], entry[field]) == null;
+
+function decideTimeSignature(answers) {
+  const value = answers.songBpm?.timeSignature;
+  return value ? { outcome: 'fill', value, source: 'songbpm' } : { outcome: 'empty', reason: 'SongBPM has none' };
+}
+
+// An album title that looks like a compilation, a live or a best-of: not the release the
+// reference recording comes from (GLOSSARY). Even when both sources say so, northwood decides.
+const COMPILATION = /\b(best of|greatest hits|hits|singles|live|anthology|collection|essentials?)\b/i;
+// A reissue's edition suffix: "Machine Head (Remastered)" is "Machine Head".
+const EDITION = /\s*[([][^)\]]*\b(remaster(ed)?|deluxe|edition|anniversary|expanded|version)\b[^)\]]*[)\]]\s*$/i;
+const cleanAlbum = (album) => (typeof album === 'string' ? album.replace(EDITION, '').trim() || null : null);
+const albumKey = (album) => album.toLowerCase().replace(/[‘’]/g, "'").replace(/[–—]/g, '-').replace(/\s+/g, ' ');
+
+// Written alone only when Deezer (the entry's own track) and SongBPM / Genius agree: either
+// alone was wrong on real entries (a compilation behind the Deezer link, a mixtape on Genius).
+function decideAlbum(answers) {
+  // A single is not an album (Deezer says so: record_type); a compilation it calls an album.
+  const deezer = answers.deezer?.recordType === 'single' ? null : cleanAlbum(answers.deezer?.album);
+  const songBpm = cleanAlbum(answers.songBpm?.album);
+  if (deezer && songBpm && albumKey(deezer) === albumKey(songBpm) && !COMPILATION.test(deezer)) {
+    return { outcome: 'fill', value: deezer, source: 'deezer+songbpm' };
+  }
+  const candidates = [
+    ...(deezer ? [{ value: deezer, source: 'deezer' }] : []),
+    ...(songBpm && (!deezer || albumKey(deezer) !== albumKey(songBpm)) ? [{ value: songBpm, source: 'songbpm' }] : []),
+  ];
+  return candidates.length ? { outcome: 'review', candidates } : { outcome: 'empty', reason: 'no source has an album' };
+}
+
+// Deezer's genres (its /genre list, in English) → ours. Approved by northwood (#261). A Deezer
+// genre that isn't here (Dance, French Chanson, Kids, Audiobooks…) maps to nothing.
+const DEEZER_GENRES = {
+  'Pop': ['Pop'],
+  'Rap/Hip Hop': ['Rap'],
+  'Rock': ['Rock'],
+  'R&B': ['R&B / Soul'],
+  'Alternative': ['Alternative'],
+  'Electro': ['Electronic'],
+  'Folk': ['Folk'],
+  'Reggae': ['Reggae'],
+  'Jazz': ['Jazz'],
+  'Country': ['Country'],
+  'Classical': ['Classical'],
+  'Films/Games': ['Soundtrack'],
+  'Metal': ['Metal'],
+  // Sub-genres an album can carry, outside the /genre list.
+  'Hard Rock': ['Hard Rock'],
+  'Disco': ['Disco'],
+  'Soul & Funk': ['R&B / Soul', 'Funk'],
+  'Blues': ['Blues'],
+  'Latin Music': ['Latin'],
+  'African Music': ['World'],
+  'Arabic Music': ['World'],
+  'Asian Music': ['World'],
+  'Brazilian Music': ['World'],
+  'Indian Music': ['World'],
+};
+
+// Always reviewed: Deezer's genre is the album's, and coarse (Gorillaz → Rap).
+function decideGenre(answers) {
+  const mapped = [...new Set((answers.deezer?.genres ?? []).flatMap(g => DEEZER_GENRES[g] ?? []))];
+  return mapped.length
+    ? { outcome: 'review', candidates: [{ value: mapped, source: 'deezer' }] }
+    : { outcome: 'empty', reason: 'no Deezer genre maps to our list' };
+}
+
+function decideEntry(entry, answers = {}) {
+  const decision = {};
+  if (isEmpty(entry, 'timeSignature')) decision.timeSignature = decideTimeSignature(answers);
+  if (isEmpty(entry, 'album')) decision.album = decideAlbum(answers);
+  if (isEmpty(entry, 'genre')) decision.genre = decideGenre(answers);
+  return decision;
+}
+
+// What the apply step writes into an entry as it is NOW (re-read inside the write's
+// transaction): blank text becomes empty, and each fill goes only into a field still empty.
+const TEXT_FIELDS = COMPARED_FIELDS.filter(f => f.kind === 'text').map(f => f.field);
+
+function entryUpdates(entry, fills = {}) {
+  const updates = {};
+  for (const field of TEXT_FIELDS) {
+    if (entry[field] != null && String(entry[field]).trim() === '') updates[field] = null;
+  }
+  for (const [field, value] of Object.entries(fills)) {
+    if (isEmpty(entry, field)) updates[field] = structuredClone(value);
+  }
+  return updates;
+}
+
+// Complete: every field a musician needs is there (pitch standard always is).
+const COMPLETE_FIELDS = ['key', 'mode', 'bpm', 'timeSignature', 'durationSeconds', 'language', 'genre', 'album'];
+const isComplete = (entry) => COMPLETE_FIELDS.every(f => !isEmpty(entry, f))
+  && Array.isArray(entry.streamingLinks) && entry.streamingLinks.length > 0;
+
+module.exports = { decideEntry, entryUpdates, isComplete };
