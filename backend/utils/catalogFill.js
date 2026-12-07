@@ -164,13 +164,22 @@ function decideEntry(entry, answers = {}, { languages } = {}) {
 // transaction): blank text becomes empty, and each fill goes only into a field still empty.
 const TEXT_FIELDS = COMPARED_FIELDS.filter(f => f.kind === 'text').map(f => f.field);
 
-function entryUpdates(entry, fills = {}) {
+// #265 — named corrections { field: { from, to } }, approved by northwood one by one: the only
+// way a set value is ever overwritten, and only while the entry still holds the approved `from`.
+const sameAs = (field, a, b) => (KIND[field]
+  ? JSON.stringify(canonical(KIND[field], a)) === JSON.stringify(canonical(KIND[field], b))
+  : String(a ?? '').trim() === String(b ?? '').trim());
+
+function entryUpdates(entry, fills = {}, corrections = {}) {
   const updates = {};
   for (const field of TEXT_FIELDS) {
     if (entry[field] != null && String(entry[field]).trim() === '') updates[field] = null;
   }
   for (const [field, value] of Object.entries(fills)) {
     if (isEmpty(entry, field)) updates[field] = structuredClone(value);
+  }
+  for (const [field, { from, to }] of Object.entries(corrections ?? {})) {
+    if (sameAs(field, entry[field], from)) updates[field] = structuredClone(to);
   }
   return updates;
 }

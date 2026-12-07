@@ -3,6 +3,8 @@
 // #259 — the apply step of the Catalog fill: writes the REVIEWED proposals file made by
 // scripts/collect-catalog-fill.js. Only "fill" outcomes are written, only into fields still
 // empty when the entry is re-read, and blank text ('') becomes empty, on every published entry.
+// The only overwrites are the named corrections { field: { from, to } } a proposal may carry
+// (#265), each approved by northwood, applied only while the entry still holds `from`.
 // Each entry is written with its Songlist copies in one transaction (#256): the copies receive
 // what they lack, never more.
 //
@@ -35,7 +37,7 @@ const fillsOf = (proposal) => Object.fromEntries(
 );
 
 async function runApply({ store, proposals, apply = false }) {
-  const report = { rows: [], fields: {}, filled: 0, skipped: 0, completeBefore: 0, completeAfter: 0 };
+  const report = { rows: [], fields: {}, filled: 0, skipped: 0, corrected: 0, completeBefore: 0, completeAfter: 0 };
   const byUid = new Map(proposals.map(p => [p.uid, p]));
   const count = (field, outcome) => {
     report.fields[field] ??= { filled: 0, review: 0, empty: 0 };
@@ -47,16 +49,18 @@ async function runApply({ store, proposals, apply = false }) {
     const entry = typeof read.get === 'function' ? read.get({ plain: true }) : read;
     const proposal = byUid.get(entry.uid);
     const fills = fillsOf(proposal);
+    const corrections = proposal?.corrections ?? {};
     if (isComplete(entry)) report.completeBefore += 1;
 
-    let updates = entryUpdates(entry, fills);
+    let updates = entryUpdates(entry, fills, corrections);
     const row = { uid: entry.uid, artist: entry.artist, title: entry.title, fields: Object.keys(updates) };
     if (row.fields.length) {
       report.rows.push(row);
       try {
-        if (apply) updates = await store.writeEntry(entry.uid, fills);
+        if (apply) updates = await store.writeEntry(entry.uid, fills, corrections);
         row.status = 'filled';
         report.filled += 1;
+        report.corrected += Object.keys(corrections).filter(f => f in updates).length;
       } catch (error) {
         Object.assign(row, { status: 'skipped', reason: `écriture refusée (${(error && error.message) || error})` });
         report.skipped += 1;
@@ -88,12 +92,12 @@ function modelStore(db) {
     publishedEntries: () => CatalogSong.findAll({
       where: { publishedAt: { [Op.ne]: null } }, order: [['artist', 'ASC'], ['title', 'ASC'], ['uid', 'ASC']],
     }),
-    writeEntry: (uid, fills) => sequelize.transaction(async (transaction) => {
+    writeEntry: (uid, fills, corrections) => sequelize.transaction(async (transaction) => {
       const entry = await CatalogSong.findByPk(uid, { transaction, lock: transaction.LOCK.UPDATE });
       if (!entry || !entry.publishedAt) return {};
-      const updates = entryUpdates(entry, fills);
+      const updates = entryUpdates(entry, fills, corrections);
       if (!Object.keys(updates).length) return {};
-      await entry.update(updates, { transaction });
+      await entry.update(updates, { transaction }); // a duplicate artist + title is refused here (unique index)
       await syncCopiesOf(entry, { transaction });
       return updates;
     }),
@@ -112,7 +116,7 @@ function formatReport(report, { apply, banners, log = console.log } = {}) {
     log(row.status === 'skipped' ? `  ✗ ${name} [${row.uid}]  →  ignoré : ${row.reason}` : `  ✓ ${name} [${row.uid}]  →  ${row.fields.join(', ')}`);
   }
   log('');
-  log(`${report.filled} fiches ${apply ? 'écrites' : 'à écrire'}, ${report.skipped} ignorées`);
+  log(`${report.filled} fiches ${apply ? 'écrites' : 'à écrire'}, ${report.skipped} ignorées, ${report.corrected} corrections nommées`);
   for (const [field, c] of Object.entries(report.fields)) {
     log(`  ${field.padEnd(14)} remplis ${c.filled}, à trancher ${c.review}, laissés vides ${c.empty}`);
   }

@@ -18,9 +18,9 @@ function fakeStore(entries) {
     writes, entries,
     async publishedEntries() { return entries; },
     // Like the real store: re-reads the entry, keeps only what is still empty, writes it with its copies.
-    async writeEntry(uid, fills) {
+    async writeEntry(uid, fills, corrections) {
       const target = entries.find(e => e.uid === uid);
-      const updates = entryUpdates(target, fills);
+      const updates = entryUpdates(target, fills, corrections);
       if (!Object.keys(updates).length) return {};
       Object.assign(target, structuredClone(updates));
       writes.push([uid, updates]);
@@ -104,6 +104,37 @@ describe('runApply', () => {
     const store = { publishedEntries: async () => [asInstance(entry({ uid: 'a' })), asInstance(entry({ uid: 'b', album: null }))] };
     const report = await runApply({ store, proposals: [{ uid: 'b', fields: { album: fill('Machine Head') } }], apply: false });
     expect(report).toMatchObject({ completeBefore: 1, completeAfter: 2, filled: 1 });
+  });
+
+  describe('named corrections (#265): the only values ever overwritten', () => {
+    const gimme = (over = {}) => entry({ uid: 'g', artist: 'Spencer Davis', title: "Gimme Some Lovin'", durationSeconds: 73, ...over });
+    const corrections = { durationSeconds: { from: 73, to: 177 }, artist: { from: 'Spencer Davis', to: 'The Spencer Davis Group' } };
+
+    it('overwrites a set value while the entry still holds the approved "from"', async () => {
+      const store = fakeStore([gimme()]);
+      const report = await runApply({ store, proposals: [{ uid: 'g', fields: {}, corrections }], apply: true });
+      expect(store.writes).toEqual([['g', { durationSeconds: 177, artist: 'The Spencer Davis Group' }]]);
+      expect(report).toMatchObject({ corrected: 2 });
+    });
+
+    it('a value that changed since the approval is left alone', async () => {
+      const store = fakeStore([gimme({ durationSeconds: 175 })]);
+      await runApply({ store, proposals: [{ uid: 'g', fields: {}, corrections: { durationSeconds: { from: 73, to: 177 } } }], apply: true });
+      expect(store.entries[0].durationSeconds).toBe(175);
+    });
+
+    it('a rename the database refuses (duplicate artist + title) is reported, the batch goes on', async () => {
+      const store = fakeStore([gimme(), entry({ uid: 'b', album: null })]);
+      const real = store.writeEntry;
+      store.writeEntry = async (uid, fills, c) => {
+        if (c?.artist) throw new Error('duplicate key value violates unique constraint');
+        return real(uid, fills, c);
+      };
+      const proposals = [{ uid: 'g', fields: {}, corrections }, { uid: 'b', fields: { album: fill('Machine Head') } }];
+      const report = await runApply({ store, proposals, apply: true });
+      expect(report.rows.map(r => [r.uid, r.status])).toEqual([['g', 'skipped'], ['b', 'filled']]);
+      expect(report.rows[0].reason).toMatch(/duplicate key/);
+    });
   });
 
   it('a second run finds nothing left to do', async () => {
