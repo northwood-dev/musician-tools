@@ -107,3 +107,38 @@ describe('genre', () => {
     expect(decideEntry(entry({ genre: ['Metal'] }), { deezer: { genres: ['Rock'] } }).genre).toBeUndefined();
   });
 });
+
+describe('BPM: SongBPM × Deezer (#262)', () => {
+  const bpm = (songBpm, deezer) => decideEntry(entry({ bpm: null }), { songBpm: { bpm: songBpm }, deezer: { bpm: deezer } }).bpm;
+
+  it('both agree (within 2 BPM): filled, rounded', () => {
+    expect(bpm(124, 123.8)).toEqual({ outcome: 'fill', value: 124, source: 'songbpm+deezer' });
+    expect(bpm(133, 133.4)).toEqual({ outcome: 'fill', value: 133, source: 'songbpm+deezer' });
+  });
+
+  it('one is double the other, only one in 60–180: that one', () => {
+    expect(bpm(94, 190.5)).toEqual({ outcome: 'fill', value: 94, source: 'songbpm+deezer' });
+    expect(bpm(55, 110)).toEqual({ outcome: 'fill', value: 110, source: 'songbpm+deezer' });
+  });
+
+  it('one is double the other, both plausible: to review, both candidates', () => {
+    expect(bpm(77, 154)).toEqual({ outcome: 'review', candidates: [{ value: 77, source: 'songbpm' }, { value: 154, source: 'deezer' }] });
+  });
+
+  it('they disagree: to review', () => {
+    expect(bpm(120, 96).outcome).toBe('review');
+  });
+
+  it('a single source (Deezer says 0 when it doesn’t know): to review with it', () => {
+    expect(bpm(167, 0)).toEqual({ outcome: 'review', candidates: [{ value: 167, source: 'songbpm' }] });
+    expect(bpm(null, 101.2)).toEqual({ outcome: 'review', candidates: [{ value: 101, source: 'deezer' }] });
+  });
+
+  it('no source: left empty', () => {
+    expect(bpm(null, null)).toEqual({ outcome: 'empty', reason: 'no source has a BPM' });
+  });
+
+  it('already set: never proposed', () => {
+    expect(decideEntry(entry({ bpm: 114 }), { songBpm: { bpm: 120 }, deezer: { bpm: 120 } }).bpm).toBeUndefined();
+  });
+});

@@ -78,11 +78,40 @@ function decideGenre(answers) {
     : { outcome: 'empty', reason: 'no Deezer genre maps to our list' };
 }
 
+// #262 — BPM: SongBPM and the Deezer track bpm, each sometimes halved or doubled (Crazy
+// Little Thing Called Love 77 on SongBPM, Back in Black 190.5 on Deezer). Deezer says 0 when it
+// doesn't know. Written alone only when they agree, directly or at ×2 with one side outside a
+// plausible tempo range; anything else is northwood's call.
+const PLAUSIBLE_BPM = [60, 180];
+// Within 2 BPM or 3 %: a doubled 94 is 188, Deezer says 190.5.
+const close = (a, b) => Math.abs(a - b) <= Math.max(2, 0.03 * Math.max(a, b));
+const plausible = (v) => v >= PLAUSIBLE_BPM[0] && v <= PLAUSIBLE_BPM[1];
+const bpmOf = (v) => (Number.isFinite(v) && v > 0 ? Math.round(v) : null);
+
+function decideBpm(answers) {
+  const songBpm = bpmOf(answers.songBpm?.bpm);
+  const deezer = bpmOf(answers.deezer?.bpm);
+  const candidates = [
+    ...(songBpm ? [{ value: songBpm, source: 'songbpm' }] : []),
+    ...(deezer ? [{ value: deezer, source: 'deezer' }] : []),
+  ];
+  if (!candidates.length) return { outcome: 'empty', reason: 'no source has a BPM' };
+  if (songBpm && deezer) {
+    if (close(songBpm, deezer)) return { outcome: 'fill', value: songBpm, source: 'songbpm+deezer' };
+    const [low, high] = [Math.min(songBpm, deezer), Math.max(songBpm, deezer)];
+    if (close(low * 2, high) && plausible(low) !== plausible(high)) {
+      return { outcome: 'fill', value: plausible(low) ? low : high, source: 'songbpm+deezer' };
+    }
+  }
+  return { outcome: 'review', candidates };
+}
+
 function decideEntry(entry, answers = {}) {
   const decision = {};
   if (isEmpty(entry, 'timeSignature')) decision.timeSignature = decideTimeSignature(answers);
   if (isEmpty(entry, 'album')) decision.album = decideAlbum(answers);
   if (isEmpty(entry, 'genre')) decision.genre = decideGenre(answers);
+  if (isEmpty(entry, 'bpm')) decision.bpm = decideBpm(answers);
   return decision;
 }
 
