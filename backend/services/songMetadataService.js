@@ -120,6 +120,7 @@ const slugify = (text) => {
   return text
     .toLowerCase()
     .trim()
+    .replace(/\//g, ' ') // A slash separates words: AC/DC → ac-dc (#260)
     .replace(/[^\w\s-]/g, '') // Remove special chars
     .replace(/[\s_-]+/g, '-') // Replace spaces/underscores with single dash
     .replace(/^-+|-+$/g, ''); // Remove leading/trailing dashes
