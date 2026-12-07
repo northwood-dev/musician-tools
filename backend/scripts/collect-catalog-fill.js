@@ -83,10 +83,18 @@ async function songBpmAnswer(entry, lookup) {
   return { bpm: r.bpm, key: r.key, mode: r.mode, timeSignature: r.timeSignature, album: r.album, durationSeconds: r.durationSeconds };
 }
 
-async function collect({ entries, lookup, claude = {}, log = console.log }) {
+// The app's language list (#264), read from the front's option list so the two never drift.
+function appLanguages() {
+  const source = fs.readFileSync(require('path').join(__dirname, '../../src/utils/songFieldOptions.ts'), 'utf8');
+  const block = /languageOptions = \[([\s\S]*?)\]/.exec(source);
+  if (!block) throw new Error('languageOptions introuvable dans src/utils/songFieldOptions.ts');
+  return [...block[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+}
+
+async function collect({ entries, lookup, claude = {}, languages, log = console.log }) {
   const proposals = [];
   for (const entry of entries) {
-    if (!Object.keys(decideEntry(entry, {})).length) continue; // nothing empty that we fill
+    if (!Object.keys(decideEntry(entry, {}, { languages })).length) continue; // nothing empty that we fill
     const answers = {};
     try { answers.deezer = await deezerAnswer(entry); } catch (e) { answers.deezer = null; answers.deezerError = e.message; }
     try { answers.songBpm = await songBpmAnswer(entry, lookup); } catch (e) { answers.songBpm = null; answers.songBpmError = e.message; }
@@ -94,15 +102,15 @@ async function collect({ entries, lookup, claude = {}, log = console.log }) {
     if ('key' in decideEntry(entry, {}) || 'mode' in decideEntry(entry, {})) {
       try { answers.hooktheory = await hooktheoryAnswer(entry); } catch (e) { answers.hooktheory = null; answers.hooktheoryError = e.message; }
     }
-    const fields = decideEntry(entry, answers);
+    const fields = decideEntry(entry, answers, { languages });
     proposals.push({ uid: entry.uid, artist: entry.artist, title: entry.title, answers, fields });
     log(`  ${entry.artist} — ${entry.title}: ${Object.entries(fields).map(([f, d]) => `${f}=${d.outcome === 'fill' ? JSON.stringify(d.value) : d.outcome}`).join(', ')}`);
   }
   return proposals;
 }
 
-// Usage: collect-catalog-fill.js <out.json> [claude-keys.json]  (Claude's key/mode proposals,
-// written BEFORE looking at Hooktheory, by entry uid: { uid: { claude: { key, mode } } })
+// Usage: collect-catalog-fill.js <out.json> [claude.json]  (Claude's proposals by entry uid:
+// { uid: { claude: { key, mode, language, note } } } — key/mode written BEFORE looking at Hooktheory)
 async function main([out, claudeFile]) {
   if (!out) { console.error('Donner le fichier de sortie.'); process.exitCode = 1; return; }
   const claude = claudeFile ? JSON.parse(fs.readFileSync(claudeFile, 'utf8')) : {};
@@ -117,7 +125,7 @@ async function main([out, claudeFile]) {
     const entries = await db.CatalogSong.findAll({
       where: { publishedAt: { [Op.ne]: null } }, order: [['artist', 'ASC'], ['title', 'ASC'], ['uid', 'ASC']],
     });
-    const proposals = await collect({ entries: entries.map(e => e.get({ plain: true })), lookup, claude });
+    const proposals = await collect({ entries: entries.map(e => e.get({ plain: true })), lookup, claude, languages: appLanguages() });
     fs.writeFileSync(out, `${JSON.stringify(proposals, null, 2)}\n`);
     console.log(`\n${proposals.length} fiches avec des propositions → ${out}`);
   } catch (error) {

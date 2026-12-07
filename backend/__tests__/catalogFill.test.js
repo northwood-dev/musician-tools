@@ -5,7 +5,7 @@ const { decideEntry } = require('../utils/catalogFill');
 
 const entry = (over = {}) => ({
   uid: 'c1', artist: 'Deep Purple', title: 'Smoke on the Water',
-  key: 'G', mode: 'Minor', bpm: 114, timeSignature: '4/4', album: 'Machine Head', genre: ['Rock'],
+  key: 'G', mode: 'Minor', bpm: 114, timeSignature: '4/4', album: 'Machine Head', genre: ['Rock'], language: ['English'],
   ...over,
 });
 
@@ -198,5 +198,27 @@ describe('key and mode: Claude × Hooktheory (#263)', () => {
   it('key and mode both set: never proposed', () => {
     expect(decideEntry(entry(), { claude: { key: 'A', mode: 'Major' }, hooktheory: { key: 'A', mode: 'Major', url } }))
       .toEqual({});
+  });
+});
+
+describe('language: Claude’s proposal, approved by northwood (#264)', () => {
+  const languages = ['English', 'French', 'Japanese'];
+  const language = (claude, over = {}) => decideEntry(entry({ language: null, ...over }), { claude }, { languages }).language;
+
+  it('proposed: always to review, northwood approves the list', () => {
+    expect(language({ language: ['English'] })).toEqual({ outcome: 'review', candidates: [{ value: ['English'], source: 'claude' }] });
+  });
+
+  it('a value outside the app’s language list: left empty', () => {
+    expect(language({ language: ['Klingon'] })).toEqual({ outcome: 'empty', reason: 'not in the language list: Klingon' });
+  });
+
+  it('instrumental or unknown (no proposal): left empty', () => {
+    expect(language({ language: null, note: 'instrumental' })).toEqual({ outcome: 'empty', reason: 'instrumental' });
+    expect(language(null)).toEqual({ outcome: 'empty', reason: 'no proposal' });
+  });
+
+  it('already set: never proposed', () => {
+    expect(language({ language: ['French'] }, { language: ['English'] })).toBeUndefined();
   });
 });

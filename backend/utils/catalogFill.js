@@ -138,12 +138,24 @@ function decideKeyAndMode(entry, answers) {
   return Object.fromEntries(missing.map(f => [f, { outcome: 'review', candidates: candidates(f) }]));
 }
 
-function decideEntry(entry, answers = {}) {
+// #264 — language: no API gives it; Claude proposes, northwood approves the whole list, so a
+// proposal is always "review". Values must be in the app's language list (`languages`, read
+// from the front's option list by the collect step). Instrumentals have none.
+function decideLanguage(answers, languages) {
+  const proposal = answers.claude;
+  if (!proposal?.language?.length) return { outcome: 'empty', reason: proposal?.note || 'no proposal' };
+  const unknown = languages ? proposal.language.filter(l => !languages.includes(l)) : [];
+  if (unknown.length) return { outcome: 'empty', reason: `not in the language list: ${unknown.join(', ')}` };
+  return { outcome: 'review', candidates: [{ value: proposal.language, source: 'claude' }] };
+}
+
+function decideEntry(entry, answers = {}, { languages } = {}) {
   const decision = {};
   if (isEmpty(entry, 'timeSignature')) decision.timeSignature = decideTimeSignature(answers);
   if (isEmpty(entry, 'album')) decision.album = decideAlbum(answers);
   if (isEmpty(entry, 'genre')) decision.genre = decideGenre(answers);
   if (isEmpty(entry, 'bpm')) decision.bpm = decideBpm(answers);
+  if (isEmpty(entry, 'language')) decision.language = decideLanguage(answers, languages);
   if (isEmpty(entry, 'key') || isEmpty(entry, 'mode')) Object.assign(decision, decideKeyAndMode(entry, answers));
   return decision;
 }
