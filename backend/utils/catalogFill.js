@@ -106,12 +106,45 @@ function decideBpm(answers) {
   return { outcome: 'review', candidates };
 }
 
+// #263 — key and mode: Claude's proposal and Hooktheory (TheoryTab), never SongBPM (wrong on
+// every key checked). Written only when both agree; a key always comes with its mode, so an
+// entry holding one of them gets the other only if both sources agree with what it holds.
+const OUR_SPELLING = { 'D#': 'Eb', 'G#': 'Ab', 'A#': 'Bb' };
+const PITCH = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
+const sameKey = (a, b) => a != null && b != null && PITCH[a] === PITCH[b];
+const ourKey = (key) => OUR_SPELLING[key] ?? key;
+const pairOf = (answer) => (answer && PITCH[answer.key] != null && answer.mode ? { key: ourKey(answer.key), mode: answer.mode } : null);
+
+function decideKeyAndMode(entry, answers) {
+  const claude = pairOf(answers.claude);
+  const hook = pairOf(answers.hooktheory);
+  const hookSource = `hooktheory ${answers.hooktheory?.url ?? ''}`.trim();
+  const has = { key: !isEmpty(entry, 'key'), mode: !isEmpty(entry, 'mode') };
+  const missing = ['key', 'mode'].filter(f => !has[f]);
+  const all = (decision) => Object.fromEntries(missing.map(f => [f, decision]));
+
+  if (!claude && !hook) return all({ outcome: 'empty', reason: 'no source has a key' });
+  if (claude && hook && sameKey(claude.key, hook.key) && claude.mode === hook.mode) {
+    const agreed = `${hook.key} ${hook.mode}`;
+    if (has.key && !sameKey(entry.key, hook.key)) return all({ outcome: 'empty', reason: `the entry’s key ${entry.key} differs from both sources (${agreed})` });
+    if (has.mode && entry.mode !== hook.mode) return all({ outcome: 'empty', reason: `the entry’s mode ${entry.mode} differs from both sources (${agreed})` });
+    const source = `claude+${hookSource}`;
+    return Object.fromEntries(missing.map(f => [f, { outcome: 'fill', value: hook[f], source }]));
+  }
+  const candidates = (field) => [
+    ...(claude ? [{ value: claude[field], [field === 'key' ? 'mode' : 'key']: claude[field === 'key' ? 'mode' : 'key'], source: 'claude' }] : []),
+    ...(hook ? [{ value: hook[field], [field === 'key' ? 'mode' : 'key']: hook[field === 'key' ? 'mode' : 'key'], source: hookSource }] : []),
+  ];
+  return Object.fromEntries(missing.map(f => [f, { outcome: 'review', candidates: candidates(f) }]));
+}
+
 function decideEntry(entry, answers = {}) {
   const decision = {};
   if (isEmpty(entry, 'timeSignature')) decision.timeSignature = decideTimeSignature(answers);
   if (isEmpty(entry, 'album')) decision.album = decideAlbum(answers);
   if (isEmpty(entry, 'genre')) decision.genre = decideGenre(answers);
   if (isEmpty(entry, 'bpm')) decision.bpm = decideBpm(answers);
+  if (isEmpty(entry, 'key') || isEmpty(entry, 'mode')) Object.assign(decision, decideKeyAndMode(entry, answers));
   return decision;
 }
 

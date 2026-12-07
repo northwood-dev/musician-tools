@@ -14,7 +14,8 @@
 //
 // Sources: the Deezer public API through the entry's OWN official Deezer link (never a title
 // search) — track album and album genres; the SongBPM lookup behind Auto-fill (time signature,
-// album via SongBPM / Genius). Calls are spaced (Deezer allows 50 requests per 5 s).
+// album via SongBPM / Genius); Hooktheory for the key and mode (#263), next to Claude's own
+// proposals read from a file. Calls are spaced (Deezer allows 50 requests per 5 s).
 
 const fs = require('fs');
 const { decideEntry } = require('../utils/catalogFill');
@@ -47,19 +48,52 @@ async function deezerAnswer(entry) {
   };
 }
 
+// #263 — Hooktheory (TheoryTab): the page gives a key per section ("Verse Key", "Chorus Key"…);
+// the song's key is the one most sections are in (Beat It: a G major intro, everything else in
+// D# minor). A tie gives nothing. Not on Hooktheory (404) gives nothing.
+const HOOK_MODES = { major: 'Major', minor: 'Minor', dorian: 'Dorian', phrygian: 'Phrygian', lydian: 'Lydian', mixolydian: 'Mixolydian', aeolian: 'Aeolian', locrian: 'Locrian' };
+const hookSlug = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/['’]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const hookKey = (slug) => slug.replace(/^([a-g])-sharp$/, (_, n) => `${n.toUpperCase()}#`).replace(/^([a-g])-flat$/, (_, n) => `${n.toUpperCase()}b`).replace(/^[a-g]$/, n => n.toUpperCase());
+
+async function hooktheoryAnswer(entry) {
+  const url = `https://www.hooktheory.com/theorytab/view/${hookSlug(entry.artist)}/${hookSlug(entry.title)}`;
+  const response = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36' } });
+  await pause(1000);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Hooktheory ${response.status}`);
+  const html = await response.text();
+  const counts = new Map();
+  for (const m of html.matchAll(/<a href="\/cheat-sheet\/key\/([a-z-]+)\/([a-z]+)"/g)) {
+    // The section's label sits in the tags just before the link: "Verse … Key".
+    const before = html.slice(Math.max(0, m.index - 600), m.index).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+    if (!/\b(Intro|Verse|Pre-Chorus|Chorus|Bridge|Instrumental|Solo|Outro|Interlude|Breakdown|Coda|Refrain)\b[^.]{0,40}\bKey\s*$/.test(before)) continue;
+    const pair = `${m[1]}/${m[2]}`;
+    counts.set(pair, (counts.get(pair) || 0) + 1);
+  }
+  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  if (!ranked.length || (ranked[1] && ranked[1][1] === ranked[0][1])) return { url, key: null, mode: null, sections: Object.fromEntries(counts) };
+  const [keySlug, modeSlug] = ranked[0][0].split('/');
+  return { url, key: hookKey(keySlug), mode: HOOK_MODES[modeSlug] ?? null, sections: Object.fromEntries(counts) };
+}
+
 async function songBpmAnswer(entry, lookup) {
   const r = await lookup({ title: entry.title, artist: entry.artist });
   if (!r || r.source === 'none') return null;
   return { bpm: r.bpm, key: r.key, mode: r.mode, timeSignature: r.timeSignature, album: r.album, durationSeconds: r.durationSeconds };
 }
 
-async function collect({ entries, lookup, log = console.log }) {
+async function collect({ entries, lookup, claude = {}, log = console.log }) {
   const proposals = [];
   for (const entry of entries) {
     if (!Object.keys(decideEntry(entry, {})).length) continue; // nothing empty that we fill
     const answers = {};
     try { answers.deezer = await deezerAnswer(entry); } catch (e) { answers.deezer = null; answers.deezerError = e.message; }
     try { answers.songBpm = await songBpmAnswer(entry, lookup); } catch (e) { answers.songBpm = null; answers.songBpmError = e.message; }
+    answers.claude = claude[entry.uid]?.claude ?? null;
+    if ('key' in decideEntry(entry, {}) || 'mode' in decideEntry(entry, {})) {
+      try { answers.hooktheory = await hooktheoryAnswer(entry); } catch (e) { answers.hooktheory = null; answers.hooktheoryError = e.message; }
+    }
     const fields = decideEntry(entry, answers);
     proposals.push({ uid: entry.uid, artist: entry.artist, title: entry.title, answers, fields });
     log(`  ${entry.artist} — ${entry.title}: ${Object.entries(fields).map(([f, d]) => `${f}=${d.outcome === 'fill' ? JSON.stringify(d.value) : d.outcome}`).join(', ')}`);
@@ -67,8 +101,11 @@ async function collect({ entries, lookup, log = console.log }) {
   return proposals;
 }
 
-async function main([out]) {
+// Usage: collect-catalog-fill.js <out.json> [claude-keys.json]  (Claude's key/mode proposals,
+// written BEFORE looking at Hooktheory, by entry uid: { uid: { claude: { key, mode } } })
+async function main([out, claudeFile]) {
   if (!out) { console.error('Donner le fichier de sortie.'); process.exitCode = 1; return; }
+  const claude = claudeFile ? JSON.parse(fs.readFileSync(claudeFile, 'utf8')) : {};
   const db = require('../models');
   const { Op } = require('sequelize');
   // The lookup logs every step on the console: keep the report readable.
@@ -80,7 +117,7 @@ async function main([out]) {
     const entries = await db.CatalogSong.findAll({
       where: { publishedAt: { [Op.ne]: null } }, order: [['artist', 'ASC'], ['title', 'ASC'], ['uid', 'ASC']],
     });
-    const proposals = await collect({ entries: entries.map(e => e.get({ plain: true })), lookup });
+    const proposals = await collect({ entries: entries.map(e => e.get({ plain: true })), lookup, claude });
     fs.writeFileSync(out, `${JSON.stringify(proposals, null, 2)}\n`);
     console.log(`\n${proposals.length} fiches avec des propositions → ${out}`);
   } catch (error) {
@@ -93,4 +130,4 @@ async function main([out]) {
 
 if (require.main === module) main(process.argv.slice(2));
 
-module.exports = { collect };
+module.exports = { collect, hooktheoryAnswer };

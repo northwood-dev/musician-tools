@@ -142,3 +142,61 @@ describe('BPM: SongBPM × Deezer (#262)', () => {
     expect(decideEntry(entry({ bpm: 114 }), { songBpm: { bpm: 120 }, deezer: { bpm: 120 } }).bpm).toBeUndefined();
   });
 });
+
+describe('key and mode: Claude × Hooktheory (#263)', () => {
+  const url = 'https://www.hooktheory.com/theorytab/view/deep-purple/smoke-on-the-water';
+  const decide = (over, claude, hooktheory) => decideEntry(entry({ key: null, mode: null, ...over }), { claude, hooktheory });
+
+  it('both empty, both sources agree: key and mode filled, with the Hooktheory page as source', () => {
+    const d = decide({}, { key: 'G', mode: 'Minor' }, { key: 'G', mode: 'Minor', url });
+    expect(d.key).toEqual({ outcome: 'fill', value: 'G', source: `claude+hooktheory ${url}` });
+    expect(d.mode).toEqual({ outcome: 'fill', value: 'Minor', source: `claude+hooktheory ${url}` });
+  });
+
+  it('enharmonic keys agree, written in our spelling (D# → Eb)', () => {
+    const d = decide({}, { key: 'Eb', mode: 'Minor' }, { key: 'D#', mode: 'Minor', url });
+    expect(d.key).toMatchObject({ outcome: 'fill', value: 'Eb' });
+  });
+
+  it('they disagree: both to review, both candidates', () => {
+    const d = decide({}, { key: 'G', mode: 'Minor' }, { key: 'C', mode: 'Major', url });
+    expect(d.key).toEqual({ outcome: 'review', candidates: [
+      { value: 'G', mode: 'Minor', source: 'claude' }, { value: 'C', mode: 'Major', source: `hooktheory ${url}` },
+    ] });
+    expect(d.mode.outcome).toBe('review');
+  });
+
+  it('Hooktheory doesn’t have the song: to review with Claude’s candidate', () => {
+    expect(decide({}, { key: 'A', mode: 'Major' }, null).key)
+      .toEqual({ outcome: 'review', candidates: [{ value: 'A', mode: 'Major', source: 'claude' }] });
+  });
+
+  it('nothing from either: left empty', () => {
+    expect(decide({}, null, null)).toMatchObject({
+      key: { outcome: 'empty', reason: 'no source has a key' }, mode: { outcome: 'empty', reason: 'no source has a key' },
+    });
+  });
+
+  it('an existing key whose mode is missing: the mode when both agree on that key', () => {
+    const d = decide({ key: 'F#' }, { key: 'Gb', mode: 'Minor' }, { key: 'F#', mode: 'Minor', url });
+    expect(d.key).toBeUndefined();
+    expect(d.mode).toEqual({ outcome: 'fill', value: 'Minor', source: `claude+hooktheory ${url}` });
+  });
+
+  it('an existing key that both sources contradict: not changed, reported', () => {
+    const d = decide({ key: 'C' }, { key: 'A', mode: 'Minor' }, { key: 'A', mode: 'Minor', url });
+    expect(d.mode).toEqual({ outcome: 'empty', reason: 'the entry’s key C differs from both sources (A Minor)' });
+  });
+
+  it('an existing mode whose key is missing: the key when both agree on that mode', () => {
+    expect(decide({ mode: 'Minor' }, { key: 'E', mode: 'Minor' }, { key: 'E', mode: 'Minor', url }).key)
+      .toMatchObject({ outcome: 'fill', value: 'E' });
+    expect(decide({ mode: 'Major' }, { key: 'F', mode: 'Minor' }, { key: 'F', mode: 'Minor', url }).key)
+      .toEqual({ outcome: 'empty', reason: 'the entry’s mode Major differs from both sources (F Minor)' });
+  });
+
+  it('key and mode both set: never proposed', () => {
+    expect(decideEntry(entry(), { claude: { key: 'A', mode: 'Major' }, hooktheory: { key: 'A', mode: 'Major', url } }))
+      .toEqual({});
+  });
+});
