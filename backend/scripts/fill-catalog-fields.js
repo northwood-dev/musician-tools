@@ -18,8 +18,9 @@
 // (the same guard as scripts/fill-durations.js, keyed on the host, not on NODE_ENV).
 
 const fs = require('fs');
-const { entryUpdates, isComplete } = require('../utils/catalogFill');
+const { entryUpdates, isComplete, isEmpty } = require('../utils/catalogFill');
 const { writeRefusal } = require('./fill-durations');
+const { appLanguages } = require('./collect-catalog-fill');
 
 const KNOWN_FLAGS = ['--apply', '--allow-remote'];
 
@@ -36,11 +37,20 @@ const fillsOf = (proposal) => Object.fromEntries(
   Object.entries(proposal?.fields ?? {}).filter(([, d]) => d.outcome === 'fill').map(([f, d]) => [f, d.value]),
 );
 
-async function runApply({ store, proposals, apply = false }) {
+// A language outside the app's list is refused here too (#264): the reviewed file is edited by hand.
+function withoutUnknownLanguage(fills, languages) {
+  if (!languages || !Array.isArray(fills.language) || fills.language.every(l => languages.includes(l))) return fills;
+  const { language, ...rest } = fills;
+  return rest;
+}
+
+// Per field: filled; kept (set since the proposals were made); refused (an unknown language, a key
+// or mode whose partner stays empty); review and empty as decided by the collect step.
+async function runApply({ store, proposals, apply = false, languages }) {
   const report = { rows: [], fields: {}, filled: 0, skipped: 0, corrected: 0, completeBefore: 0, completeAfter: 0 };
   const byUid = new Map(proposals.map(p => [p.uid, p]));
   const count = (field, outcome) => {
-    report.fields[field] ??= { filled: 0, review: 0, empty: 0 };
+    report.fields[field] ??= { filled: 0, kept: 0, refused: 0, review: 0, empty: 0 };
     report.fields[field][outcome] += 1;
   };
 
@@ -48,7 +58,7 @@ async function runApply({ store, proposals, apply = false }) {
     // A model instance doesn't spread into its values: work on plain ones.
     const entry = typeof read.get === 'function' ? read.get({ plain: true }) : read;
     const proposal = byUid.get(entry.uid);
-    const fills = fillsOf(proposal);
+    const fills = withoutUnknownLanguage(fillsOf(proposal), languages);
     const corrections = proposal?.corrections ?? {};
     if (isComplete(entry)) report.completeBefore += 1;
 
@@ -69,8 +79,9 @@ async function runApply({ store, proposals, apply = false }) {
     }
 
     for (const [field, decision] of Object.entries(proposal?.fields ?? {})) {
-      if (decision.outcome === 'fill') { if (field in updates) count(field, 'filled'); }
-      else count(field, decision.outcome);
+      if (decision.outcome !== 'fill') count(field, decision.outcome);
+      else if (field in updates) count(field, 'filled');
+      else if (row.status !== 'skipped') count(field, isEmpty(entry, field) ? 'refused' : 'kept');
     }
     if (isComplete({ ...entry, ...updates })) report.completeAfter += 1;
   }
@@ -83,15 +94,21 @@ async function runApply({ store, proposals, apply = false }) {
 // transaction, recomputes with entryUpdates (a value filled since the read is never
 // overwritten), saves it and fills its copies (#256).
 
+// Published entries only (a draft is invisible to users), in report order.
+function publishedEntries({ CatalogSong }) {
+  const { Op } = require('sequelize');
+  return CatalogSong.findAll({
+    where: { publishedAt: { [Op.ne]: null } }, order: [['artist', 'ASC'], ['title', 'ASC'], ['uid', 'ASC']],
+  });
+}
+
 function modelStore(db) {
   const { CatalogSong, Song, sequelize } = db;
   const { syncCopiesOf } = require('../services/catalogCopies');
   const { bannerShown } = require('../utils/catalogCopySync');
   const { Op } = require('sequelize');
   return {
-    publishedEntries: () => CatalogSong.findAll({
-      where: { publishedAt: { [Op.ne]: null } }, order: [['artist', 'ASC'], ['title', 'ASC'], ['uid', 'ASC']],
-    }),
+    publishedEntries: () => publishedEntries(db),
     writeEntry: (uid, fills, corrections) => sequelize.transaction(async (transaction) => {
       const entry = await CatalogSong.findByPk(uid, { transaction, lock: transaction.LOCK.UPDATE });
       if (!entry || !entry.publishedAt) return {};
@@ -104,7 +121,7 @@ function modelStore(db) {
     // The banners users see (#255 rule), for the report: before and after the run.
     async banners() {
       const copies = await Song.findAll({ where: { sourceCatalogUid: { [Op.ne]: null } } });
-      const entries = new Map((await CatalogSong.findAll({ where: { publishedAt: { [Op.ne]: null } } })).map(e => [e.uid, e]));
+      const entries = new Map((await publishedEntries(db)).map(e => [e.uid, e]));
       return copies.filter(c => entries.has(c.sourceCatalogUid) && bannerShown(c, entries.get(c.sourceCatalogUid))).length;
     },
   };
@@ -118,7 +135,7 @@ function formatReport(report, { apply, banners, log = console.log } = {}) {
   log('');
   log(`${report.filled} fiches ${apply ? 'écrites' : 'à écrire'}, ${report.skipped} ignorées, ${report.corrected} corrections nommées`);
   for (const [field, c] of Object.entries(report.fields)) {
-    log(`  ${field.padEnd(14)} remplis ${c.filled}, à trancher ${c.review}, laissés vides ${c.empty}`);
+    log(`  ${field.padEnd(14)} remplis ${c.filled}, déjà remplis ${c.kept}, refusés ${c.refused}, à trancher ${c.review}, laissés vides ${c.empty}`);
   }
   log(`  fiches complètes : ${report.completeBefore} → ${report.completeAfter}`);
   if (banners) log(`  bannières : ${banners.before} → ${banners.after}`);
@@ -150,7 +167,7 @@ async function main(argv) {
     const proposals = JSON.parse(fs.readFileSync(opts.file, 'utf8'));
     const store = modelStore(db);
     const before = await store.banners();
-    const report = await runApply({ store, proposals, apply: opts.apply });
+    const report = await runApply({ store, proposals, apply: opts.apply, languages: appLanguages() });
     const after = opts.apply ? await store.banners() : before;
     formatReport(report, { apply: opts.apply, banners: { before, after } });
   } catch (error) {
@@ -163,4 +180,4 @@ async function main(argv) {
 
 if (require.main === module) main(process.argv.slice(2));
 
-module.exports = { parseArgs, runApply, formatReport, modelStore };
+module.exports = { parseArgs, runApply, formatReport, modelStore, publishedEntries };

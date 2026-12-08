@@ -94,12 +94,13 @@ function appLanguages() {
 async function collect({ entries, lookup, claude = {}, languages, log = console.log }) {
   const proposals = [];
   for (const entry of entries) {
-    if (!Object.keys(decideEntry(entry, {}, { languages })).length) continue; // nothing empty that we fill
+    const empty = decideEntry(entry, {}, { languages }); // the empty fields this fill covers
+    if (!Object.keys(empty).length) continue;
     const answers = {};
     try { answers.deezer = await deezerAnswer(entry); } catch (e) { answers.deezer = null; answers.deezerError = e.message; }
     try { answers.songBpm = await songBpmAnswer(entry, lookup); } catch (e) { answers.songBpm = null; answers.songBpmError = e.message; }
     answers.claude = claude[entry.uid]?.claude ?? null;
-    if ('key' in decideEntry(entry, {}) || 'mode' in decideEntry(entry, {})) {
+    if ('key' in empty || 'mode' in empty) {
       try { answers.hooktheory = await hooktheoryAnswer(entry); } catch (e) { answers.hooktheory = null; answers.hooktheoryError = e.message; }
     }
     const fields = decideEntry(entry, answers, { languages });
@@ -115,16 +116,13 @@ async function main([out, claudeFile]) {
   if (!out) { console.error('Donner le fichier de sortie.'); process.exitCode = 1; return; }
   const claude = claudeFile ? JSON.parse(fs.readFileSync(claudeFile, 'utf8')) : {};
   const db = require('../models');
-  const { Op } = require('sequelize');
   // The lookup logs every step on the console: keep the report readable.
   const quiet = console.log;
   const { fetchSongMetadata } = require('../services/songMetadataService');
   const lookup = async (q) => { console.log = () => {}; try { return await fetchSongMetadata(q); } finally { console.log = quiet; } };
   try {
     console.log(`Base : ${db.sequelize.config.host}/${db.sequelize.config.database} (lecture seule)\n`);
-    const entries = await db.CatalogSong.findAll({
-      where: { publishedAt: { [Op.ne]: null } }, order: [['artist', 'ASC'], ['title', 'ASC'], ['uid', 'ASC']],
-    });
+    const entries = await require('./fill-catalog-fields').publishedEntries(db);
     const proposals = await collect({ entries: entries.map(e => e.get({ plain: true })), lookup, claude, languages: appLanguages() });
     fs.writeFileSync(out, `${JSON.stringify(proposals, null, 2)}\n`);
     console.log(`\n${proposals.length} fiches avec des propositions → ${out}`);
@@ -138,4 +136,4 @@ async function main([out, claudeFile]) {
 
 if (require.main === module) main(process.argv.slice(2));
 
-module.exports = { collect, hooktheoryAnswer };
+module.exports = { collect, hooktheoryAnswer, appLanguages };

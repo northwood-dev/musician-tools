@@ -137,6 +137,39 @@ describe('runApply', () => {
     });
   });
 
+  it('a key is never written without its mode, nor a mode without its key', async () => {
+    const store = fakeStore([
+      entry({ uid: 'k', key: null, mode: null }),
+      entry({ uid: 'm', key: null, mode: null }),
+      entry({ uid: 'both', key: null, mode: null }),
+      entry({ uid: 'has-mode', key: null, mode: 'Minor' }),
+    ]);
+    const report = await runApply({ store, apply: true, proposals: [
+      { uid: 'k', fields: { key: fill('A') } },
+      { uid: 'm', fields: { mode: fill('Minor') } },
+      { uid: 'both', fields: { key: fill('A'), mode: fill('Minor') } },
+      { uid: 'has-mode', fields: { key: fill('A') } },
+    ] });
+    expect(store.writes).toEqual([['both', { key: 'A', mode: 'Minor' }], ['has-mode', { key: 'A' }]]);
+    expect(report.fields.key).toMatchObject({ filled: 2, refused: 1 });
+    expect(report.fields.mode).toMatchObject({ filled: 1, refused: 1 });
+  });
+
+  it('a language outside the app’s list is refused at write time too', async () => {
+    const store = fakeStore([entry({ uid: 'l', language: [] })]);
+    const report = await runApply({ store, apply: true, languages: ['English', 'French'], proposals: [
+      { uid: 'l', fields: { language: fill(['English', 'Klingon'], 'northwood') } },
+    ] });
+    expect(store.writes).toEqual([]);
+    expect(report.fields.language).toMatchObject({ filled: 0, refused: 1 });
+  });
+
+  it('a fill whose field was set since the proposals is counted as kept', async () => {
+    const store = fakeStore([entry({ album: 'Made in Japan' })]);
+    const report = await runApply({ store, proposals: [{ uid: 'c1', fields: { album: fill('Machine Head') } }], apply: true });
+    expect(report.fields.album).toMatchObject({ filled: 0, kept: 1 });
+  });
+
   it('a second run finds nothing left to do', async () => {
     const store = fakeStore([entry({ album: null, key: '' })]);
     const proposals = [{ uid: 'c1', fields: { album: fill('Machine Head') } }];

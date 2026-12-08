@@ -131,9 +131,14 @@ function decideKeyAndMode(entry, answers) {
     const source = `claude+${hookSource}`;
     return Object.fromEntries(missing.map(f => [f, { outcome: 'fill', value: hook[f], source }]));
   }
+  // Each candidate shows its partner: a key comes with its mode.
+  const candidate = (pair, field, source) => {
+    const other = field === 'key' ? 'mode' : 'key';
+    return { value: pair[field], [other]: pair[other], source };
+  };
   const candidates = (field) => [
-    ...(claude ? [{ value: claude[field], [field === 'key' ? 'mode' : 'key']: claude[field === 'key' ? 'mode' : 'key'], source: 'claude' }] : []),
-    ...(hook ? [{ value: hook[field], [field === 'key' ? 'mode' : 'key']: hook[field === 'key' ? 'mode' : 'key'], source: hookSource }] : []),
+    ...(claude ? [candidate(claude, field, 'claude')] : []),
+    ...(hook ? [candidate(hook, field, hookSource)] : []),
   ];
   return Object.fromEntries(missing.map(f => [f, { outcome: 'review', candidates: candidates(f) }]));
 }
@@ -178,6 +183,11 @@ function entryUpdates(entry, fills = {}, corrections = {}) {
   for (const [field, value] of Object.entries(fills)) {
     if (isEmpty(entry, field)) updates[field] = structuredClone(value);
   }
+  // A key always comes with its mode (#263): a filled key or mode whose partner stays empty is dropped.
+  const partner = { key: 'mode', mode: 'key' };
+  for (const field of ['key', 'mode'].filter(f => f in fills && f in updates)) {
+    if (!(partner[field] in updates) && isEmpty(entry, partner[field])) delete updates[field];
+  }
   for (const [field, { from, to }] of Object.entries(corrections ?? {})) {
     if (sameAs(field, entry[field], from)) updates[field] = structuredClone(to);
   }
@@ -189,4 +199,4 @@ const COMPLETE_FIELDS = ['key', 'mode', 'bpm', 'timeSignature', 'durationSeconds
 const isComplete = (entry) => COMPLETE_FIELDS.every(f => !isEmpty(entry, f))
   && Array.isArray(entry.streamingLinks) && entry.streamingLinks.length > 0;
 
-module.exports = { decideEntry, entryUpdates, isComplete };
+module.exports = { decideEntry, entryUpdates, isComplete, isEmpty };
