@@ -155,8 +155,8 @@ function ProfilePage() {
             saved blind. The Email section waits for it too; Password doesn't need it. */}
         <LoadFailed failed={loadFailed} onRetry={loadProfile}>Couldn't load your profile.</LoadFailed>
         {profile && (<>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Your handle: <span className="font-mono">{profile.handle}</span></p>
-          <form onSubmit={handleSaveName} className="space-y-3">
+          <p className="text-sm text-text-subtle">Your handle: <span className="font-mono">{profile.handle}</span></p>
+          <form onSubmit={handleSaveName} className="space-y-between-md">
           <FormError message={nameError} attempt={nameAttempt} />
           <Field label="Display name" labelHidden>
             {control => (
@@ -181,20 +181,20 @@ function ProfilePage() {
       {/* Email — verify-before-switch (story 7.11). Only with the profile (#224): without it the
           page can't tell a current address that must be verified first. */}
       {profile && <Section title="Email">
-        <p className="text-sm text-gray-700 dark:text-gray-300">{profile?.email ?? '—'}</p>
+        <p className="text-sm text-text-muted">{profile?.email ?? '—'}</p>
         {profile?.pendingEmail && (
-          <p className="text-xs text-amber-700 dark:text-amber-300">
+          <p className="text-xs text-warning">
             Pending change to <span className="font-medium">{profile.pendingEmail}</span> — check that inbox to confirm.
           </p>
         )}
         {profile && !profile.emailVerified ? (
           // Changing email requires a verified current address (server: requireVerified
           // → 403). Surface that instead of letting the form fail opaquely.
-          <p className="text-xs text-amber-700 dark:text-amber-300">
+          <p className="text-xs text-warning">
             Verify your current email first (use the banner above) to be able to change it.
           </p>
         ) : (
-          <form onSubmit={handleRequestEmailChange} className="space-y-3">
+          <form onSubmit={handleRequestEmailChange} className="space-y-between-md">
             <FormError message={emailError} rateLimited={emailRateLimited} />
             {emailMsg && <Notice tone="success" label="Email change">{emailMsg}</Notice>}
             <Field label="New email address" labelHidden>
@@ -220,7 +220,7 @@ function ProfilePage() {
 
       {/* Password */}
       <Section title="Password">
-        <form onSubmit={handleChangePassword} className="space-y-3">
+        <form onSubmit={handleChangePassword} className="space-y-between-md">
           <FormError message={pwError} rateLimited={pwRateLimited} attempt={pwAttempt} />
           {/* Labels for assistive tech only: the placeholders already show them (#272). */}
           <Field label="Current password" labelHidden>

@@ -10,6 +10,7 @@ import { join } from 'path';
 const SRC = join(__dirname, '..');
 
 export const MIGRATED: string[] = [
+  'App.tsx',
   'components/ActiveFilterChips.tsx',
   'components/AddAsInstrumentSelect.tsx',
   'components/AutocompleteInput.tsx',
@@ -25,10 +26,14 @@ export const MIGRATED: string[] = [
   'components/Disclosure.tsx',
   'components/DuplicateBanner.tsx',
   'components/EmptySonglistCollections.tsx',
+  'components/ErrorScreens.tsx',
   'components/FiltersDisclosureButton.tsx',
+  'components/Footer.tsx',
   'components/Header.tsx',
+  'components/KeyboardShortcutsHelp.tsx',
   'components/LastPlayedValue.tsx',
   'components/MergeSuggestionDialog.tsx',
+  'components/Pagination.tsx',
   'components/SelectionCheckbox.tsx',
   'components/SessionHistoryCard.tsx',
   'components/SongForm.tsx',
@@ -40,6 +45,8 @@ export const MIGRATED: string[] = [
   'components/SongsSidebar.tsx',
   'components/StickyActionBar.tsx',
   'components/StreamingLinksEditor.tsx',
+  'components/Toast.tsx',
+  'components/VerifyEmailBanner.tsx',
   'pages/Catalog.tsx',
   'pages/CatalogAdmin.tsx',
   'pages/CatalogArtistAliases.tsx',
@@ -48,11 +55,19 @@ export const MIGRATED: string[] = [
   'pages/CatalogEntry.tsx',
   'pages/CatalogManage.tsx',
   'pages/CatalogSuggestions.tsx',
+  'pages/ForgotPasswordPage.tsx',
+  'pages/HomePage.tsx',
+  'pages/LoginPage.tsx',
   'pages/MyHeatmapPage.tsx',
   'pages/MyInstrumentsPage.tsx',
   'pages/MyPlaylistsPage.tsx',
   'pages/MySessionsPage.tsx',
+  'pages/MyTopicsPage.tsx',
+  'pages/ProfilePage.tsx',
+  'pages/RegisterPage.tsx',
+  'pages/ResetPasswordPage.tsx',
   'pages/Songs.tsx',
+  'pages/VerifyEmailPage.tsx',
 ];
 
 const PALETTE = /^(gray|slate|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|brand|primary)-\d+$|^(white|black)$/;

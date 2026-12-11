@@ -39,10 +39,7 @@ test('no field or label recipe is written by hand', () => {
 // assistive tech). A `label-base` label written at a call site is a hand-rolled field. Files
 // the migration (#273–#277) hasn't reached yet are listed; the list only shrinks: a listed
 // file that no longer needs its exemption fails too, so it gets removed.
-const LEGACY_FIELDS = [
-  'pages/LoginPage.tsx',
-  'pages/RegisterPage.tsx',
-];
+const LEGACY_FIELDS: string[] = [];
 
 export const handRolledField = (line: string) => /\blabel-base\b/.test(line);
 

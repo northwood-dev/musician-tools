@@ -9,12 +9,12 @@ function DevErrorDetails({ error }: { error: unknown }) {
   const message = error instanceof Error ? error.message : String(error);
   const stack = error instanceof Error ? error.stack : undefined;
   return (
-    <div className="pt-4 text-left">
-      <p className="font-mono text-sm text-red-700 dark:text-red-300 wrap-break-word">{message}</p>
+    <div className="pt-between-lg text-left">
+      <p className="font-mono text-sm text-danger wrap-break-word">{message}</p>
       {stack && (
-        <details className="mt-2">
-          <summary className="cursor-pointer text-sm text-gray-600 dark:text-gray-300">Stack trace</summary>
-          <pre className="mt-2 max-h-64 overflow-auto rounded-md bg-gray-100 dark:bg-gray-800 p-3 text-xs text-gray-800 dark:text-gray-200">{stack}</pre>
+        <details className="mt-between-sm">
+          <summary className="cursor-pointer text-sm text-text-muted">Stack trace</summary>
+          <pre className="mt-between-sm max-h-64 overflow-auto rounded-md bg-surface-muted p-inside-md text-xs text-text">{stack}</pre>
         </details>
       )}
     </div>
@@ -33,13 +33,13 @@ export function PageErrorScreen() {
   }, [error]);
 
   return (
-    <div className="flex-1 flex items-center justify-center px-6 py-16">
-      <div className="max-w-md w-full text-center space-y-4">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Something went wrong</h1>
-        <p className="text-gray-600 dark:text-gray-300">
+    <div className="flex-1 flex items-center justify-center px-gutter py-section">
+      <div className="max-w-md w-full text-center space-y-between-lg">
+        <h1 className="text-3xl font-bold text-text">Something went wrong</h1>
+        <p className="text-text-muted">
           This page hit an error. Reload it, or head back to your songlist.
         </p>
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+        <div className="flex flex-wrap items-center justify-center gap-between-md pt-between-sm">
           <button type="button" className="btn-primary" onClick={() => window.location.reload()}>
             Reload page
           </button>
@@ -64,9 +64,9 @@ export function AppErrorScreen() {
 
   return (
     <div className={`flex flex-col min-h-screen ${APP_BACKGROUND}`}>
-      <div className="flex items-center justify-center gap-3 pt-16">
-        <div className="w-10 h-10 rounded-xl bg-linear-to-br from-brand-500 to-purple-600 flex items-center justify-center">
-          <span className="text-white font-bold text-xl">♪</span>
+      <div className="flex items-center justify-center gap-between-md pt-section">
+        <div className="w-10 h-10 rounded-xl bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
+          <span className="text-text-on-accent font-bold text-xl">♪</span>
         </div>
         <span className="text-2xl font-bold text-gradient">Musician Tools</span>
       </div>

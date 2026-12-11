@@ -41,14 +41,14 @@ function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-6 py-12">
-      <div className="w-full max-w-md space-y-6">
+    <div className="min-h-screen flex items-center justify-center px-gutter py-section">
+      <div className="w-full max-w-md space-y-between-xl">
         <div className="text-center">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Choose a new password</h1>
+          <h1 className="text-3xl font-bold text-text">Choose a new password</h1>
         </div>
 
         {done ? (
-          <div className="space-y-4 text-center">
+          <div className="space-y-between-lg text-center">
             <Notice tone="success">
               Your password has been changed. For your security, your other sessions were signed out.
             </Notice>
@@ -61,7 +61,7 @@ function ResetPasswordPage() {
             <Link to="/forgot-password" className="font-medium underline">the reset page</Link>.
           </Notice>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-between-lg">
             <FormError message={error} attempt={attempt} />
             <input
               className="input-base"

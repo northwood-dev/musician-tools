@@ -146,6 +146,7 @@
   --accent-hover: light-dark(var(--palette-brand-600), var(--palette-brand-700));
   --accent-soft: light-dark(var(--palette-brand-100), color-mix(in srgb, var(--palette-brand-900) 40%, transparent)); /* a light accent background */
   --accent-text: light-dark(var(--palette-brand-600), var(--palette-brand-400)); /* links and accent text on a surface */
+  --accent-text-hover: light-dark(var(--palette-brand-700), var(--palette-brand-300)); /* a hovered link that changes colour */
   --accent-control: light-dark(var(--palette-brand-500), var(--palette-brand-400)); /* a focused field's border, a checked box */
   --accent-border: light-dark(var(--palette-brand-300), var(--palette-brand-600)); /* an accent outline: the dashed "Add entry" button */
   --accent-gradient-from: light-dark(var(--palette-brand-600), var(--palette-brand-400)); /* gradient text */
@@ -156,6 +157,15 @@
   --highlight-to: light-dark(var(--palette-sky-700), var(--palette-sky-700));
   --rating-on: light-dark(var(--palette-yellow-400), var(--palette-yellow-400)); /* a filled difficulty star, the same in both themes */
   --rating-off: light-dark(var(--palette-gray-300), var(--palette-gray-300)); /* an empty one */
+
+  /* Inverse: a dark band in both themes (the footer, a toast), and what sits on it */
+  --inverse: light-dark(var(--palette-gray-900), var(--palette-gray-950));
+  --inverse-to: light-dark(var(--palette-gray-800), var(--palette-gray-900)); /* the band's gradient end */
+  --inverse-border: light-dark(var(--palette-gray-700), var(--palette-gray-800));
+  --text-on-inverse: light-dark(var(--palette-white), var(--palette-white));
+  --text-on-inverse-muted: light-dark(var(--palette-gray-400), var(--palette-gray-400));
+  --accent-on-inverse: light-dark(var(--palette-brand-400), var(--palette-brand-400)); /* a link on the dark band */
+  --accent-on-inverse-hover: light-dark(var(--palette-brand-300), var(--palette-brand-300));
 
   /* The practice heatmap: a day's activity, from none (0) to the most (4), and today's marker.
      Non-punitive: an empty day is a neutral cell, activity ramps green and starts saturated so
@@ -243,6 +253,7 @@
   --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
   --color-accent-text: var(--accent-text);
+  --color-accent-text-hover: var(--accent-text-hover);
   --color-accent-control: var(--accent-control);
   --color-accent-border: var(--accent-border);
   --color-accent-gradient-from: var(--accent-gradient-from);
@@ -253,6 +264,13 @@
   --color-highlight-to: var(--highlight-to);
   --color-rating-on: var(--rating-on);
   --color-rating-off: var(--rating-off);
+  --color-inverse: var(--inverse);
+  --color-inverse-to: var(--inverse-to);
+  --color-inverse-border: var(--inverse-border);
+  --color-text-on-inverse: var(--text-on-inverse);
+  --color-text-on-inverse-muted: var(--text-on-inverse-muted);
+  --color-accent-on-inverse: var(--accent-on-inverse);
+  --color-accent-on-inverse-hover: var(--accent-on-inverse-hover);
   --color-heat-0: var(--heat-0);
   --color-heat-1: var(--heat-1);
   --color-heat-2: var(--heat-2);

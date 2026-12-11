@@ -36,11 +36,11 @@ function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-6 py-12">
-      <div className="w-full max-w-md space-y-6">
+    <div className="min-h-screen flex items-center justify-center px-gutter py-section">
+      <div className="w-full max-w-md space-y-between-xl">
         <div className="text-center">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Reset your password</h1>
-          <p className="text-gray-600 dark:text-gray-300 mt-2">We&apos;ll email you a link to choose a new one.</p>
+          <h1 className="text-3xl font-bold text-text">Reset your password</h1>
+          <p className="text-text-muted mt-between-sm">We&apos;ll email you a link to choose a new one.</p>
         </div>
 
         {submitted ? (
@@ -48,7 +48,7 @@ function ForgotPasswordPage() {
             If an account matches that email, we just sent a reset link. Check your inbox (and spam).
           </Notice>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-between-lg">
             <FormError message={error} rateLimited={rateLimited} />
             <input
               className="input-base"
@@ -65,8 +65,8 @@ function ForgotPasswordPage() {
           </form>
         )}
 
-        <div className="text-center text-sm text-gray-600 dark:text-gray-400">
-          <Link to="/login" className="text-brand-600 dark:text-brand-400 font-medium hover:text-brand-700 dark:hover:text-brand-300">
+        <div className="text-center text-sm text-text-muted">
+          <Link to="/login" className="text-accent-text font-medium hover:text-accent-text-hover">
             Back to sign in
           </Link>
         </div>

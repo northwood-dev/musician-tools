@@ -17,9 +17,9 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
   // NaN slipping through would otherwise render "Page 1 of NaN" with Next enabled.
   if (!(totalPages > 1)) return null;
   return (
-    <div className="flex items-center justify-center gap-4 mt-4">
+    <div className="flex items-center justify-center gap-between-lg mt-between-lg">
       <button type="button" className="btn-secondary" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>Previous</button>
-      <span className="text-sm text-gray-500 dark:text-gray-400">Page {page} of {totalPages}</span>
+      <span className="text-sm text-text-subtle">Page {page} of {totalPages}</span>
       <button type="button" className="btn-secondary" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)}>Next</button>
     </div>
   );
