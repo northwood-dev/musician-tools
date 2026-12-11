@@ -2,6 +2,8 @@ import { NO_INSTRUMENT } from '../utils/songFilters';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Card } from './Card';
 import { Disclosure } from './Disclosure';
+import { Field } from './Field';
+import { SectionTitle } from './Section';
 import { CloseButton } from './CloseButton';
 import { Notice } from './Notice';
 import { Panel } from './Panel';
@@ -480,12 +482,12 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               <>
                 <div className="space-y-between-sm">
                   {props.languageFilterOptions.map(language => (
-                    <label key={language} className="flex items-center gap-between-sm text-sm cursor-pointer hover:bg-surface-hover p-inside-xs rounded motion-safe:transition">
+                    <label key={language} className="flex items-center gap-between-sm text-sm cursor-pointer hover:bg-surface-hover p-inside-xs rounded-sm motion-safe:transition">
                       <input
                         type="checkbox"
                         checked={props.languageFilters.has(language)}
                         onChange={() => props.toggleLanguageFilter(language)}
-                        className="w-4 h-4 rounded border-border-strong focus:ring-2 focus:ring-focus-ring accent-accent-control"
+                        className="w-4 h-4 rounded-sm border-border-strong focus:ring-2 focus:ring-focus-ring accent-accent-control"
                       />
                       <span className="text-text-muted">{language}</span>
                     </label>
@@ -640,30 +642,32 @@ export default function SongsSidebar(props: SongsSidebarProps) {
           >
             <div className={FILTER_LABEL}>Filter by BPM</div>
             <div className="grid grid-cols-2 gap-between-sm">
-              <div>
-                <label htmlFor="bpm-min" className="block mb-between-sm text-xs text-text-muted">Min</label>
-                <input
-                  id="bpm-min"
-                  type="number"
-                  min={1}
-                  placeholder="e.g. 90"
-                  className="input-base text-sm"
-                  value={props.bpmMinFilter}
-                  onChange={e => props.setBpmMinFilter(e.target.value)}
-                />
-              </div>
-              <div>
-                <label htmlFor="bpm-max" className="block mb-between-sm text-xs text-text-muted">Max</label>
-                <input
-                  id="bpm-max"
-                  type="number"
-                  min={1}
-                  placeholder="e.g. 140"
-                  className="input-base text-sm"
-                  value={props.bpmMaxFilter}
-                  onChange={e => props.setBpmMaxFilter(e.target.value)}
-                />
-              </div>
+              <Field label="Min" labelStyle="small" id="bpm-min">
+                {control => (
+                  <input
+                    {...control}
+                    type="number"
+                    min={1}
+                    placeholder="e.g. 90"
+                    className="input-base text-sm"
+                    value={props.bpmMinFilter}
+                    onChange={e => props.setBpmMinFilter(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field label="Max" labelStyle="small" id="bpm-max">
+                {control => (
+                  <input
+                    {...control}
+                    type="number"
+                    min={1}
+                    placeholder="e.g. 140"
+                    className="input-base text-sm"
+                    value={props.bpmMaxFilter}
+                    onChange={e => props.setBpmMaxFilter(e.target.value)}
+                  />
+                )}
+              </Field>
             </div>
           </FilterSection>
           ),
@@ -679,32 +683,34 @@ export default function SongsSidebar(props: SongsSidebarProps) {
           >
             <div className={FILTER_LABEL}>Filter by pitch standard (Hz)</div>
             <div className="grid grid-cols-2 gap-between-sm">
-              <div>
-                <label htmlFor="pitch-min" className="block mb-between-sm text-xs text-text-muted">Min</label>
-                <input
-                  id="pitch-min"
-                  type="number"
-                  min={400}
-                  max={500}
-                  placeholder="e.g. 440"
-                  className="input-base text-sm"
-                  value={props.pitchStandardMinFilter}
-                  onChange={e => props.setPitchStandardMinFilter(e.target.value)}
-                />
-              </div>
-              <div>
-                <label htmlFor="pitch-max" className="block mb-between-sm text-xs text-text-muted">Max</label>
-                <input
-                  id="pitch-max"
-                  type="number"
-                  min={400}
-                  max={500}
-                  placeholder="e.g. 452"
-                  className="input-base text-sm"
-                  value={props.pitchStandardMaxFilter}
-                  onChange={e => props.setPitchStandardMaxFilter(e.target.value)}
-                />
-              </div>
+              <Field label="Min" labelStyle="small" id="pitch-min">
+                {control => (
+                  <input
+                    {...control}
+                    type="number"
+                    min={400}
+                    max={500}
+                    placeholder="e.g. 440"
+                    className="input-base text-sm"
+                    value={props.pitchStandardMinFilter}
+                    onChange={e => props.setPitchStandardMinFilter(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field label="Max" labelStyle="small" id="pitch-max">
+                {control => (
+                  <input
+                    {...control}
+                    type="number"
+                    min={400}
+                    max={500}
+                    placeholder="e.g. 452"
+                    className="input-base text-sm"
+                    value={props.pitchStandardMaxFilter}
+                    onChange={e => props.setPitchStandardMaxFilter(e.target.value)}
+                  />
+                )}
+              </Field>
             </div>
           </FilterSection>
           ),
@@ -745,7 +751,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
             <div className="flex items-center gap-between-sm">
               {/* Redundant with the mobile "Filters" disclosure button; keep it only as the
                   static sidebar title on desktop (>= lg). */}
-              <h3 className="hidden lg:block text-sm font-semibold text-text">Filters</h3>
+              <SectionTitle level={3} size="sm" className="hidden lg:block">Filters</SectionTitle>
               {props.hasActiveFilters && (
                 <button
                   type="button"

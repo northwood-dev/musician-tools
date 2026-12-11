@@ -10,7 +10,7 @@ export default function HomePage() {
       <div className="max-w-2xl w-full text-center space-y-between-xl">
         {isAuthenticated && user ? (
           <div className="space-y-between-xl">
-            <h1 className="text-5xl font-bold text-gradient">Hello, {user.name}!</h1>
+            <h1 className="text-3xl font-semibold text-gradient">Hello, {user.name}!</h1>
             <p className="text-2xl text-text-muted">
               What will you practice today?
             </p>
@@ -18,11 +18,11 @@ export default function HomePage() {
         ) : (
           <div className="space-y-between-lg">
             <div className="flex justify-center">
-              <div className="w-20 h-20 rounded-2xl bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
-                <span className="text-text-on-accent font-bold text-4xl">♪</span>
+              <div className="w-20 h-20 rounded-lg bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
+                <span className="text-text-on-accent font-semibold text-3xl">♪</span>
               </div>
             </div>
-            <h1 className="text-5xl font-bold text-gradient">Musician Tools</h1>
+            <h1 className="text-3xl font-semibold text-gradient">Musician Tools</h1>
             <p className="text-xl text-text-muted">
               Practice management for musicians. Track your songs, tempos, keys, and progress.
             </p>

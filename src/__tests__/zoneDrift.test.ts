@@ -1,5 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'fs';
-import { join, relative } from 'path';
+import { classOffences, isArbitrary, parseClass, readSource, sourceFiles } from '../test/driftGuard';
 
 // The app-wide token drift guard (ADR 0001, #273–#278): every source file uses only tokens and
 // bricks. In its class names: no `dark:` (light and dark come with the tokens), no raw palette
@@ -11,50 +10,29 @@ import { join, relative } from 'path';
 // (min-[360px]:, has-[…]:) are not values: they stay. Tailwind's default palette is also gone
 // from the theme (tailwindTheme.test.ts), so a raw colour that slipped past would generate
 // nothing. It covers every .ts/.tsx file under src/ but the tests (a test may hold raw classes
-// on purpose, e.g. cn()'s merge tests).
-const SRC = join(__dirname, '..');
+// on purpose, e.g. cn()'s merge tests). Radii, shadows and type are held to the closed scales.
+// The helpers (files, tokenizer, regexes) are shared with the other guards: src/test/driftGuard.ts.
 
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap(name => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === '__tests__' || name === 'test' ? [] : sourceFiles(path);
-    return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
-  });
-}
-
-const PALETTE = /^(gray|slate|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|brand|primary)-\d+$|^(white|black)$/;
-const COLOUR = /^(bg|text|border(?:-[trblxy])?|ring|ring-offset|outline|from|via|to|fill|stroke|placeholder|accent|caret|decoration|divide)-(.+?)(\/\d+)?$/;
-// A utility whose value is arbitrary: `name-[…]`, Tailwind 4's `name-(--x)`, or an arbitrary
-// property `[prop:value]`.
-const ARBITRARY = /^-?[a-z][a-z0-9-]*-(\[|\(--)|^\[[a-z-]+:/;
-const SPACING = /^-?(p|px|py|pt|pr|pb|pl|ps|pe|m|mx|my|mt|mr|mb|ml|ms|me|gap|gap-x|gap-y|space-x|space-y)-([1-9]\d*(\.\d+)?|0\.\d+|px)$/;
-
-function lastPart(className: string): string {
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i < className.length; i++) {
-    if ('[('.includes(className[i])) depth += 1;
-    if ('])'.includes(className[i])) depth -= 1;
-    if (className[i] === ':' && depth === 0) start = i + 1;
-  }
-  return className.slice(start);
-}
+// A string literal (quotes or backticks, one line) whose words all look like classes: where a
+// bare `rounded` or `shadow` is a class, not a word of code or prose.
+const LITERAL = /(['"`])((?:(?!\1)[^\\\n])*)\1/g;
+const CLASS_LIKE = /^[a-z0-9!@:[\]()&>_./%#*-]+$/;
 
 export function offenders(source: string): string[] {
   const out: string[] = [];
   for (const raw of source.split(/[\s'"`{}()<>,;=]+/)) {
     if (!/^[!a-z@[-]/.test(raw) || !raw.includes('-')) continue;
-    const parts = raw.replace(/^!|!$/g, '').split(':');
-    const utility = parts.pop()!;
-    if (parts.includes('dark')) out.push(`${raw}: a dark: variant (light and dark come with the tokens)`);
-    const colour = COLOUR.exec(utility);
-    if (colour && PALETTE.test(colour[2])) out.push(`${raw}: a raw palette colour (use a semantic token)`);
-    if (SPACING.test(utility)) out.push(`${raw}: a spacing off the intent scale (inside-*, between-*, section, gutter)`);
+    out.push(...classOffences(raw, 'default-steps'));
   }
-  // Arbitrary values hold brackets, parentheses and commas: split on blanks and quotes only, and
-  // take the utility after the last variant (a `:` outside brackets: has-[>a:hover]:p-0).
+  // Arbitrary values hold brackets, parentheses and commas: split on blanks and quotes only.
   for (const raw of source.split(/[\s'"`]+/)) {
-    if (ARBITRARY.test(lastPart(raw.replace(/^!|!$/g, '')))) out.push(`${raw}: an arbitrary value (name it in the theme, tokens.css)`);
+    if (isArbitrary(raw)) out.push(`${raw}: an arbitrary value (name it in the theme, tokens.css)`);
+  }
+  // The one-word classes off a closed scale: a bare `rounded` or `shadow`, in a class string.
+  for (const [, , literal] of source.matchAll(LITERAL)) {
+    const words = literal.trim().split(/\s+/);
+    if (!words.every(word => CLASS_LIKE.test(word))) continue;
+    for (const raw of words) if (/^(rounded|shadow)$/.test(parseClass(raw).utility)) out.push(...classOffences(raw, 'default-steps'));
   }
   return out;
 }
@@ -74,7 +52,18 @@ test('the guard catches what it should (probe)', () => {
   expect(offenders("navigate('/my-heatmap'); const to = 'to-do'; className=\"w-4 h-10 max-w-3xl text-sm\"")).toEqual([]);
 });
 
-const FILES = sourceFiles(SRC).map(file => relative(SRC, file)).sort();
+test('the guard holds the closed scales: radius, shadow, type (probe)', () => {
+  expect(offenders('className="rounded-sm rounded-md rounded-lg rounded-full rounded-t-lg shadow-raised shadow-overlay shadow-none"')).toEqual([]);
+  expect(offenders('className="text-xs text-3xl text-2xs font-normal font-medium font-semibold"')).toEqual([]);
+  expect(offenders('className="rounded-xl rounded-2xl rounded-xs rounded-b-xl rounded-t"')).toHaveLength(5);
+  expect(offenders('className="shadow-xs shadow-sm hover:shadow-lg shadow-xl shadow-md"')).toHaveLength(5);
+  expect(offenders('className="font-bold font-extrabold font-light text-4xl sm:text-5xl"')).toHaveLength(5);
+  // A bare `rounded` or `shadow` in a class string; the same word in code or prose is not a class.
+  expect(offenders('className="w-4 rounded bg-control"; const c = cn(\'p-0\', \'hover:shadow\');')).toHaveLength(2);
+  expect(offenders('const rounded = Math.round(x); // a radius and a shadow from the tokens')).toEqual([]);
+});
+
+const FILES = sourceFiles();
 
 test('the guard covers the source tree (sanity)', () => {
   expect(FILES).toEqual(expect.arrayContaining(['App.tsx', 'components/Notice.tsx', 'pages/Songs.tsx', 'styles/Tokens.stories.tsx']));
@@ -82,5 +71,5 @@ test('the guard covers the source tree (sanity)', () => {
 });
 
 test.each(FILES)('%s uses only tokens', (file) => {
-  expect(offenders(readFileSync(join(SRC, file), 'utf8'))).toEqual([]);
+  expect(offenders(readSource(file))).toEqual([]);
 });

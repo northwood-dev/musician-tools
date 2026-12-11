@@ -211,7 +211,7 @@ function MyPlaylistsPage() {
               <Card padding="none" className="overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-surface-muted text-text hover:bg-control shadow-xs">
+                    <thead className="bg-surface-muted text-text hover:bg-control">
                       <tr>
                         <th className="text-left p-inside-sm border-b border-border uppercase text-xs font-semibold tracking-wide">Name</th>
                         <th className="text-left p-inside-sm border-b border-border uppercase text-xs font-semibold tracking-wide">Description</th>
@@ -324,13 +324,13 @@ function MyPlaylistsPage() {
                         const bDisplay = songLabel(b).toLowerCase();
                         return aDisplay.localeCompare(bDisplay);
                       }).map(song => (
-                        <label key={song.uid} className="flex items-center gap-between-sm p-inside-sm hover:bg-surface-hover rounded cursor-pointer">
+                        <label key={song.uid} className="flex items-center gap-between-sm p-inside-sm hover:bg-surface-hover rounded-sm cursor-pointer">
                           <input
                             type="checkbox"
                             checked={(form.songUids || []).includes(song.uid)}
                             onChange={() => handleToggleSong(song.uid)}
                             disabled={loading}
-                            className="h-4 w-4 rounded border border-border-strong accent-accent-control"
+                            className="h-4 w-4 rounded-sm border border-border-strong accent-accent-control"
                           />
                           <span className="text-sm text-text">{songLabel(song)}</span>
                         </label>

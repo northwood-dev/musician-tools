@@ -25,6 +25,7 @@ export const Levels: Story = {
     <div className="flex flex-col gap-between-md">
       <SectionTitle>Level 2: a page section</SectionTitle>
       <SectionTitle level={3}>Level 3: a group inside a section</SectionTitle>
+      <SectionTitle size="sm">Small: a block inside a form or a sidebar</SectionTitle>
     </div>
   ),
 };

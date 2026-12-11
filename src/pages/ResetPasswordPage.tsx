@@ -44,7 +44,7 @@ function ResetPasswordPage() {
     <div className="min-h-screen flex items-center justify-center px-gutter py-section">
       <div className="w-full max-w-md space-y-between-xl">
         <div className="text-center">
-          <h1 className="text-3xl font-bold text-text">Choose a new password</h1>
+          <h1 className="text-3xl font-semibold text-text">Choose a new password</h1>
         </div>
 
         {done ? (

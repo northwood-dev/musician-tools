@@ -80,12 +80,12 @@ function LoginPage() {
         {/* Logo & Header */}
         <div className="text-center space-y-between-lg">
           <Link to="/" className="flex justify-center">
-            <div className="w-16 h-16 rounded-2xl bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
-              <span className="text-text-on-accent font-bold text-2xl">♪</span>
+            <div className="w-16 h-16 rounded-lg bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
+              <span className="text-text-on-accent font-semibold text-2xl">♪</span>
             </div>
           </Link>
           <div>
-            <h1 className="text-3xl font-bold text-text">Welcome back</h1>
+            <h1 className="text-3xl font-semibold text-text">Welcome back</h1>
             <p className="text-text-muted mt-between-sm">Sign in to your Musician Tools account</p>
           </div>
         </div>

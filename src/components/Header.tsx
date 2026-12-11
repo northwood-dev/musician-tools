@@ -76,7 +76,7 @@ function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-40 glass-effect border-b border-border shadow-xs">
+    <header className="sticky top-0 z-40 glass-effect border-b border-border">
       <div className="max-w-7xl mx-auto px-gutter">
         <div className="flex items-center justify-between h-header">
           {/* Left: hamburger (mobile, authenticated) + logo */}
@@ -95,11 +95,11 @@ function Header() {
             )}
             <Link to="/" className="flex items-center gap-between-sm group">
               <div className="w-8 h-8 rounded-lg bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
-                <span className="text-text-on-accent font-bold text-lg">♪</span>
+                <span className="text-text-on-accent font-semibold text-lg">♪</span>
               </div>
               {/* Keep the title visible down to ~360px (all common phones); only the
                   very narrowest screens fall back to the ♪ icon alone */}
-              <span className="text-xl font-bold text-gradient hidden min-[360px]:block whitespace-nowrap">
+              <span className="text-xl font-semibold text-gradient hidden min-[360px]:block whitespace-nowrap">
                 Musician Tools
               </span>
             </Link>

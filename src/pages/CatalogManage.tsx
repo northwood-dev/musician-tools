@@ -511,7 +511,7 @@ export default function CatalogManage() {
                           key={c.uid}
                           type="button"
                           aria-pressed={pickedCollection === c.uid}
-                          className={cn('w-full flex items-center justify-between gap-between-sm text-left p-inside-sm rounded min-h-tap-target', pickedCollection === c.uid ? 'bg-accent-soft' : 'hover:bg-surface-hover')}
+                          className={cn('w-full flex items-center justify-between gap-between-sm text-left p-inside-sm rounded-sm min-h-tap-target', pickedCollection === c.uid ? 'bg-accent-soft' : 'hover:bg-surface-hover')}
                           onClick={() => setPickedCollection(c.uid)}
                         >
                           <span className="text-sm text-text truncate">{c.name}</span>

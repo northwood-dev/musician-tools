@@ -6,7 +6,7 @@ import { CloseButton } from './CloseButton';
 import { ToggleChip } from './Chip';
 import { LastPlayedValue } from './LastPlayedValue';
 import { Disclosure } from './Disclosure';
-import { Field } from './Field';
+import { Field, FieldError } from './Field';
 import { cn } from '../utils/cn';
 
 // The caption over a group of controls (stars, chips, link fields): not a field's label.
@@ -339,7 +339,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
                   </button>
                 </div>
                 {linkErrors[instrumentType] && (
-                  <p role="alert" className="text-sm text-danger">{linkErrors[instrumentType]}</p>
+                  <FieldError>{linkErrors[instrumentType]}</FieldError>
                 )}
                 <p className="text-xs text-text-subtle">Add resources for this instrument (videos, tabs, lessons).</p>
               </div>

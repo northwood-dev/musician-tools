@@ -7,21 +7,26 @@ import { cn } from '../utils/cn';
 // a section's elements are one `between-md` gap apart. The container that stacks sections
 // spaces them with `gap-section`, a spacing that follows the screen.
 
+// size  md  the section title (text-lg at level 2, text-base at level 3)
+//       sm  a small title for a block inside a form, a sidebar or a page aside (text-sm)
 const title = cva('font-semibold text-text', {
   variants: {
-    level: {
-      2: 'text-lg',
-      3: 'text-base',
-    },
+    level: { 2: '', 3: '' },
+    size: { md: '', sm: 'text-sm' },
   },
-  defaultVariants: { level: 2 },
+  compoundVariants: [
+    { size: 'md', level: 2, class: 'text-lg' },
+    { size: 'md', level: 3, class: 'text-base' },
+  ],
+  defaultVariants: { level: 2, size: 'md' },
 });
 
 type Level = 2 | 3;
+type Size = 'md' | 'sm';
 
-export function SectionTitle({ level = 2, className, children, ...rest }: HTMLAttributes<HTMLHeadingElement> & { level?: Level }) {
+export function SectionTitle({ level = 2, size = 'md', className, children, ...rest }: HTMLAttributes<HTMLHeadingElement> & { level?: Level; size?: Size }) {
   const Heading = level === 3 ? 'h3' : 'h2';
-  return <Heading className={cn(title({ level }), className)} {...rest}>{children}</Heading>;
+  return <Heading className={cn(title({ level, size }), className)} {...rest}>{children}</Heading>;
 }
 
 type SectionProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {

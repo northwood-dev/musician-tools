@@ -13,7 +13,7 @@ import { cn } from '../utils/cn';
 //     uses `backdrop-filter`, which makes it a containing block — a `position: sticky`
 //     child would then stick to the card (which scrolls away) instead of the viewport.
 const SHELL =
-  'sticky top-16 z-20 mb-between-lg px-inside-lg py-inside-md rounded-lg bg-surface-raised/90 backdrop-blur-sm border border-border shadow-xs flex items-center justify-between gap-between-md';
+  'sticky top-16 z-20 mb-between-lg px-inside-lg py-inside-md rounded-lg bg-surface-raised/90 backdrop-blur-sm border border-border shadow-raised flex items-center justify-between gap-between-md';
 
 export function StickyActionBar({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn(SHELL, className)}>{children}</div>;

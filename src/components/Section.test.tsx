@@ -19,6 +19,15 @@ describe('SectionTitle', () => {
     expect(screen.getByRole('heading')).toHaveClass('text-base', 'font-semibold', 'text-text');
   });
 
+  test('a small title, for a block inside a form or a sidebar, at either level', () => {
+    const { rerender } = render(<SectionTitle size="sm">From the Catalog</SectionTitle>);
+    expect(screen.getByRole('heading', { level: 2 })).toHaveClass('text-sm', 'font-semibold', 'text-text');
+    expect(screen.getByRole('heading')).not.toHaveClass('text-lg');
+    rerender(<SectionTitle level={3} size="sm">Filters</SectionTitle>);
+    expect(screen.getByRole('heading', { level: 3 })).toHaveClass('text-sm');
+    expect(screen.getByRole('heading')).not.toHaveClass('text-base');
+  });
+
   test('keeps an id for a link to it', () => {
     render(<SectionTitle id="email-title">Email</SectionTitle>);
     expect(screen.getByRole('heading')).toHaveAttribute('id', 'email-title');

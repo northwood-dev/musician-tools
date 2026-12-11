@@ -40,7 +40,7 @@ export function SessionEntryLine({ item, liveNames }: { item: SessionItem; liveN
       {isOrphan ? (
         <span
           title="This item was deleted"
-          className="ml-between-sm rounded px-inside-sm py-inside-xs text-xs text-text-subtle bg-control"
+          className="ml-between-sm rounded-sm px-inside-sm py-inside-xs text-xs text-text-subtle bg-control"
         >
           deleted
         </span>

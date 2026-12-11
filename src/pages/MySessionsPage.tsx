@@ -20,6 +20,7 @@ import { Toast } from '../components/Toast';
 import { Page } from '../components/Page';
 import { songLabel } from '../utils/songLabel';
 import { Card } from '../components/Card';
+import { Field } from '../components/Field';
 import { SectionTitle } from '../components/Section';
 import { cn } from '../utils/cn';
 
@@ -182,7 +183,7 @@ function EntryRefPicker({
           id={listId}
           role="listbox"
           aria-label={`Entry ${index + 1} suggestions`}
-          className="absolute z-20 top-full left-0 right-0 mt-between-xs max-h-64 overflow-y-auto rounded-md border border-border-strong bg-surface-sunken shadow-lg"
+          className="absolute z-20 top-full left-0 right-0 mt-between-xs max-h-64 overflow-y-auto rounded-md border border-border-strong bg-surface-sunken shadow-overlay"
         >
           {groups.map(group => (
             <div role="group" aria-label={group.label} key={group.label}>
@@ -766,41 +767,39 @@ function MySessionsPage() {
           )}
 
           <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-between-sm">
-            <div className="flex flex-col gap-between-xs">
-              <label htmlFor="session-date" className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-                Date
-              </label>
-              <input
-                id="session-date"
-                type="date"
-                value={date}
-                min="1900-01-01"
-                max={today}
-                onChange={e => setDate(e.target.value)}
-                className="input-base text-sm"
-                disabled={loading}
-              />
-            </div>
-            <div className="flex flex-col gap-between-xs">
-              <label htmlFor="session-instrument" className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-                Instrument
-              </label>
-              <select
-                id="session-instrument"
-                value={instrumentType}
-                onChange={e => {
-                  instrumentTouchedRef.current = true;
-                  setInstrumentType(e.target.value);
-                }}
-                className="input-base text-sm"
-                disabled={loading}
-              >
-                <option value="">Select instrument</option>
-                {instrumentTypeOptions.map(opt => (
-                  <option key={opt} value={opt}>{opt}</option>
-                ))}
-              </select>
-            </div>
+            <Field label="Date" labelStyle="caps" id="session-date">
+              {control => (
+                <input
+                  {...control}
+                  type="date"
+                  value={date}
+                  min="1900-01-01"
+                  max={today}
+                  onChange={e => setDate(e.target.value)}
+                  className="input-base text-sm"
+                  disabled={loading}
+                />
+              )}
+            </Field>
+            <Field label="Instrument" labelStyle="caps" id="session-instrument">
+              {control => (
+                <select
+                  {...control}
+                  value={instrumentType}
+                  onChange={e => {
+                    instrumentTouchedRef.current = true;
+                    setInstrumentType(e.target.value);
+                  }}
+                  className="input-base text-sm"
+                  disabled={loading}
+                >
+                  <option value="">Select instrument</option>
+                  {instrumentTypeOptions.map(opt => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </select>
+              )}
+            </Field>
             <div className="flex flex-col gap-between-xs">
               {/* Epic 8: the total is no longer entered — it's the read-only sum
                   of the entries' minutes, recomputed live as entries change. */}
@@ -823,21 +822,20 @@ function MySessionsPage() {
                 You already have a {existingSessionForPick.instrumentType} session that day — these entries will be added to it.
               </p>
             )}
-            <div className="flex flex-col gap-between-xs md:col-span-3">
-              <label htmlFor="session-note" className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-                Note
-              </label>
-              <textarea
-                id="session-note"
-                placeholder="How did it go? (optional)"
-                value={note}
-                onChange={e => setNote(e.target.value)}
-                className="input-base text-sm"
-                rows={2}
-                maxLength={5000}
-                disabled={loading}
-              />
-            </div>
+            <Field label="Note" labelStyle="caps" id="session-note" className="md:col-span-3">
+              {control => (
+                <textarea
+                  {...control}
+                  placeholder="How did it go? (optional)"
+                  value={note}
+                  onChange={e => setNote(e.target.value)}
+                  className="input-base text-sm"
+                  rows={2}
+                  maxLength={5000}
+                  disabled={loading}
+                />
+              )}
+            </Field>
 
             <fieldset className="md:col-span-3 space-y-between-sm mt-between-xl">
               {/* block (not float): the legend takes its own line so the first

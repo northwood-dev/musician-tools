@@ -4,6 +4,7 @@ import { PlaylistsLoadMessage, type PlaylistsLoadStatus } from '../components/Pl
 import { usePlaylistMembership, withMember } from '../hooks/usePlaylistMembership';
 import { useArtistAliases } from '../hooks/useArtistAliases';
 import { Link, useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { SectionTitle } from '../components/Section';
 import { SongForm } from '../components/SongForm';
 import SongsList from '../components/SongsList';
 import { songService, SongConflictError, type CreateSongDTO, type UpdateSongDTO, type Song, SongsGoneError } from '../services/songService';
@@ -2382,7 +2383,7 @@ function Songs() {
             onAutoFillMetadata={handleLookupMetadata}
             playlistSlot={editingUid ? (
               <div className="mt-between-xl space-y-between-md">
-                <h2 className="text-sm font-semibold tracking-wide text-text">Add to playlists</h2>
+                <SectionTitle size="sm">Add to playlists</SectionTitle>
                 {/* Story 10.2: the combobox always renders (even with no playlists yet)
                     so a new playlist can be created on the fly by typing a name. */}
                 <div>
@@ -2411,7 +2412,7 @@ function Songs() {
                         {...comboboxInputAria('song-playlists-list', playlistSearchOpen, selectedPlaylistIndex)}
                       />
                       {playlistSearchOpen && (
-                          <div ref={playlistListRef} id="song-playlists-list" role="listbox" className="absolute top-full left-0 right-0 z-50 mt-between-xs rounded-md border border-border-strong bg-surface-sunken shadow-lg max-h-32 overflow-y-auto">
+                          <div ref={playlistListRef} id="song-playlists-list" role="listbox" className="absolute top-full left-0 right-0 z-50 mt-between-xs rounded-md border border-border-strong bg-surface-sunken shadow-overlay max-h-32 overflow-y-auto">
                             {filteredPlaylists.map((playlist, index) => (
                                 <button
                                   key={playlist.uid}

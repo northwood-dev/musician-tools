@@ -21,7 +21,7 @@ export function KeyboardShortcutsHelp({ open, onClose }: { open: boolean; onClos
           {SHORTCUTS.map(s => (
             <tr key={s.keys} className="border-t border-border-subtle">
               <td className="py-inside-sm pr-inside-md w-12">
-                <kbd className="rounded border border-border-strong bg-surface-hover px-inside-sm py-inside-xs font-mono text-xs">{s.keys}</kbd>
+                <kbd className="rounded-sm border border-border-strong bg-surface-hover px-inside-sm py-inside-xs font-mono text-xs">{s.keys}</kbd>
               </td>
               <td className="py-inside-sm">{s.action}</td>
               <td className="py-inside-sm text-right text-text-subtle">{s.where}</td>

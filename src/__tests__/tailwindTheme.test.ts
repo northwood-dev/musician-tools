@@ -83,3 +83,17 @@ test('the former arbitrary values are named theme entries', () => {
   expect(vars).toMatch(/--text-2xs:\s*0\.625rem/);
   expect(vars).toMatch(/--grid-template-columns-short-long-action:\s*1fr 2fr auto/);
 });
+
+test('the radius and shadow scales are closed: only our steps generate (#267)', () => {
+  for (const off of ['rounded', 'shadow', 'rounded-xs', 'rounded-xl', 'rounded-2xl', 'rounded-t-xl', 'shadow-2xs', 'shadow-xs', 'shadow-sm', 'shadow-md', 'shadow-lg', 'shadow-xl']) {
+    expect([off, rule(off)]).toEqual([off, null]);
+  }
+  expect(rule('rounded-sm')).toContain('var(--radius-sm)');
+  expect(rule('rounded-md')).toContain('var(--radius-md)');
+  expect(rule('rounded-lg')).toContain('var(--radius-lg)');
+  expect(rule('rounded-full')).not.toBeNull();
+  expect(rule('rounded-none')).not.toBeNull();
+  expect(rule('shadow-raised')).toContain('0 4px 12px -2px');
+  expect(rule('shadow-overlay')).toContain('0 10px 15px -3px');
+  expect(rule('shadow-none')).not.toBeNull();
+});

@@ -35,7 +35,7 @@ export function PageErrorScreen() {
   return (
     <div className="flex-1 flex items-center justify-center px-gutter py-section">
       <div className="max-w-md w-full text-center space-y-between-lg">
-        <h1 className="text-3xl font-bold text-text">Something went wrong</h1>
+        <h1 className="text-3xl font-semibold text-text">Something went wrong</h1>
         <p className="text-text-muted">
           This page hit an error. Reload it, or head back to your songlist.
         </p>
@@ -65,10 +65,10 @@ export function AppErrorScreen() {
   return (
     <div className={`flex flex-col min-h-screen ${APP_BACKGROUND}`}>
       <div className="flex items-center justify-center gap-between-md pt-section">
-        <div className="w-10 h-10 rounded-xl bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
-          <span className="text-text-on-accent font-bold text-xl">♪</span>
+        <div className="w-10 h-10 rounded-lg bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
+          <span className="text-text-on-accent font-semibold text-xl">♪</span>
         </div>
-        <span className="text-2xl font-bold text-gradient">Musician Tools</span>
+        <span className="text-2xl font-semibold text-gradient">Musician Tools</span>
       </div>
       <PageErrorScreen />
     </div>

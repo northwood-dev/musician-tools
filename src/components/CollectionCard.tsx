@@ -12,7 +12,7 @@ export type CollectionCardData = {
 
 export default function CollectionCard({ collection }: { collection: CollectionCardData }) {
   return (
-    <div className="relative overflow-hidden rounded-lg bg-linear-to-br from-highlight-from to-highlight-to min-h-22 shadow-xs">
+    <div className="relative overflow-hidden rounded-lg bg-linear-to-br from-highlight-from to-highlight-to min-h-22 shadow-raised">
       {/* Scrim for text contrast over the gradient (both themes). */}
       <div className="absolute inset-0 bg-scrim" aria-hidden="true" />
       <div className="relative p-inside-lg flex h-full flex-col justify-between">

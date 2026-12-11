@@ -30,6 +30,6 @@ test('the bubble carries the shared bottom-centre styling', () => {
   const bubble = screen.getByText('Saved');
   expect(bubble).toHaveClass(
     'fixed', 'bottom-6', 'left-1/2', '-translate-x-1/2',
-    'bg-inverse', 'text-text-on-inverse', 'text-sm', 'px-inside-lg', 'py-inside-sm', 'rounded-lg', 'shadow-lg', 'z-50'
+    'bg-inverse', 'text-text-on-inverse', 'text-sm', 'px-inside-lg', 'py-inside-sm', 'rounded-lg', 'shadow-overlay', 'z-50'
   );
 });

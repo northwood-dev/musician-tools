@@ -7,6 +7,7 @@ import { useInlineRowSave } from '../hooks/useInlineRowSave';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Page } from '../components/Page';
 import { Card } from '../components/Card';
+import { Field } from '../components/Field';
 import { EmptyState } from '../components/EmptyState';
 import { ListSkeleton } from '../components/ListSkeleton';
 import { LoadFailed } from '../components/LoadFailed';
@@ -145,34 +146,32 @@ function MyTopicsPage() {
 
         <Card className="space-y-between-lg">
           <form onSubmit={handleAdd} className="grid grid-cols-1 md:grid-cols-3 gap-between-sm">
-            <div className="flex flex-col gap-between-xs">
-              <label htmlFor="topic-name" className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-                Name
-              </label>
-              <input
-                id="topic-name"
-                placeholder="e.g. Pentatonic scale"
-                value={name}
-                onChange={e => setName(e.target.value)}
-                className="input-base text-sm"
-                maxLength={255}
-                disabled={loading}
-              />
-            </div>
-            <div className="flex flex-col gap-between-xs">
-              <label htmlFor="topic-category" className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-                Category
-              </label>
-              <input
-                id="topic-category"
-                placeholder="e.g. Technique (optional)"
-                value={category}
-                onChange={e => setCategory(e.target.value)}
-                className="input-base text-sm"
-                maxLength={255}
-                disabled={loading}
-              />
-            </div>
+            <Field label="Name" labelStyle="caps" id="topic-name">
+              {control => (
+                <input
+                  {...control}
+                  placeholder="e.g. Pentatonic scale"
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  className="input-base text-sm"
+                  maxLength={255}
+                  disabled={loading}
+                />
+              )}
+            </Field>
+            <Field label="Category" labelStyle="caps" id="topic-category">
+              {control => (
+                <input
+                  {...control}
+                  placeholder="e.g. Technique (optional)"
+                  value={category}
+                  onChange={e => setCategory(e.target.value)}
+                  className="input-base text-sm"
+                  maxLength={255}
+                  disabled={loading}
+                />
+              )}
+            </Field>
             <div className="flex flex-col justify-end">
               <button
                 type="submit"
@@ -193,7 +192,7 @@ function MyTopicsPage() {
             <Card padding="none" className="overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-surface-muted text-text hover:bg-control shadow-xs">
+                  <thead className="bg-surface-muted text-text hover:bg-control">
                     <tr>
                       <th className="text-left p-inside-sm border-b border-border uppercase text-xs font-semibold tracking-wide">Name</th>
                       <th className="text-left p-inside-sm border-b border-border uppercase text-xs font-semibold tracking-wide">Category</th>

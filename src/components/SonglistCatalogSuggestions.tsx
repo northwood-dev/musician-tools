@@ -5,6 +5,7 @@ import type { Song } from '../services/songService';
 import { useAddAsInstrument } from '../hooks/useAddAsInstrument';
 import AddAsInstrumentSelect from './AddAsInstrumentSelect';
 import CatalogAddButton from './CatalogAddButton';
+import { SectionTitle } from './Section';
 import { SongName } from './SongName';
 import { cn } from '../utils/cn';
 
@@ -47,7 +48,7 @@ export default function SonglistCatalogSuggestions({
 
   return (
     <section aria-labelledby={headingId} className="mt-between-lg border-t border-border pt-inside-lg text-left">
-      <h2 id={headingId} className="text-sm font-semibold text-text mb-between-md">From the Catalog</h2>
+      <SectionTitle id={headingId} size="sm" className="mb-between-md">From the Catalog</SectionTitle>
       {/* One live region, mounted with the block: only its text changes, so screen readers
           announce it reliably (the Toast's rule). The page's toast announces an add. */}
       <p aria-live="polite" className={cn('text-sm text-text-muted', state.status === 'done' && state.items.length > 0 && 'sr-only')}>

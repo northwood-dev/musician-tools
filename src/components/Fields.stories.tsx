@@ -19,6 +19,11 @@ export const States: Story = {
       </Field>
       <Field label="Disabled">{c => <input {...c} className="input-base" defaultValue="Saving…" disabled />}</Field>
       <Field label="Notes" help="Only you see them.">{c => <textarea {...c} className="input-base" rows={3} />}</Field>
+      <Field label="Date" labelStyle="caps">{c => <input {...c} type="date" className="input-base text-sm" />}</Field>
+      <Field label="Min" labelStyle="small">{c => <input {...c} type="number" className="input-base text-sm" placeholder="e.g. 90" />}</Field>
+      <Field label="Add as" layout="inline">
+        {c => <div className="w-full sm:w-56"><select {...c} className="input-base text-sm"><option>Guitar</option></select></div>}
+      </Field>
       <Field label="Search the Catalog" labelHidden>
         {c => <input {...c} className="input-base" placeholder="Search by artist or title" />}
       </Field>

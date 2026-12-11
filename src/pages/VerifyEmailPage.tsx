@@ -83,7 +83,7 @@ function VerifyEmailPage() {
         )}
         {status === 'success' && (
           <>
-            <h1 className="text-2xl font-bold text-text">
+            <h1 className="text-2xl font-semibold text-text">
               {changeMode ? 'Email updated ✓' : 'Email confirmed ✓'}
             </h1>
             <p className="text-text-muted">
@@ -94,7 +94,7 @@ function VerifyEmailPage() {
         )}
         {status === 'already-verified' && (
           <>
-            <h1 className="text-2xl font-bold text-text">
+            <h1 className="text-2xl font-semibold text-text">
               {changeMode ? 'Email already updated ✓' : 'Email already verified ✓'}
             </h1>
             <p className="text-text-muted">
@@ -107,7 +107,7 @@ function VerifyEmailPage() {
         )}
         {status === 'error' && (
           <>
-            <h1 className="text-2xl font-bold text-text">Link invalid or expired</h1>
+            <h1 className="text-2xl font-semibold text-text">Link invalid or expired</h1>
             <p className="text-text-muted">
               This verification link can&apos;t be used. If you&apos;re signed in, request a new one from the banner; otherwise{' '}
               <Link to="/login" className="text-accent-text font-medium hover:underline">sign in</Link>.

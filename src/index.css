@@ -10,8 +10,6 @@
 @source not "./__tests__";
 @source not "./test";
 
-@custom-variant dark (&:is(.dark *));
-
 /* A bare `border` (no colour class) takes the border token, as Tailwind 3 gave it gray-200;
    Tailwind 4's default is currentcolor. In dark mode it used to stay gray-200 too (a light line
    on a dark surface); the token gives the dark border instead (#278). */
@@ -32,14 +30,11 @@
 }
 
 /* Component Styles: plain classes in the components layer, as in Tailwind 3, so source order
-   decides between them (card-base after glass-effect) and utilities still override them (#268). */
+   decides between them (btn-sm after the button variants) and utilities still override them
+   (#268). A card is the <Card> brick, not a class here. */
 @layer components {
   .glass-effect {
     @apply backdrop-blur-xl bg-glass border border-glass-border;
-  }
-
-  .card-base {
-    @apply rounded-lg bg-surface-raised shadow-raised border border-border-subtle;
   }
 
   .btn-primary {
@@ -127,7 +122,7 @@
   }
 
   h1 {
-    @apply text-3xl sm:text-4xl font-semibold text-text tracking-tight;
+    @apply text-3xl font-semibold text-text tracking-tight;
   }
 
   h2 {

@@ -3,7 +3,7 @@ import type React from 'react';
 import { CATALOG_PLATFORMS, isPlatformLink, linkName, songlistLinkError, type CatalogPlatform, type StreamingLink } from '../utils/streamingLinks';
 import { Chip } from './Chip';
 import { CloseButton } from './CloseButton';
-import { Field } from './Field';
+import { Field, FieldError } from './Field';
 
 type Props = {
   links: StreamingLink[];
@@ -111,7 +111,7 @@ function SonglistLinks({ links, onChange, disabled = false }: Omit<Props, 'mode'
           {shown.map((link) => (
             <Chip key={`streaming-link-${link.url}-${link.label ?? ''}-${link.source ?? ''}`}>
               {link.source === 'catalog' && (
-                <span className="rounded bg-accent px-inside-sm text-2xs font-medium uppercase tracking-wide text-text-on-accent" title="Official link from the Catalog">Catalog</span>
+                <span className="rounded-sm bg-accent px-inside-sm text-2xs font-medium uppercase tracking-wide text-text-on-accent" title="Official link from the Catalog">Catalog</span>
               )}
               <a href={link.url} target="_blank" rel="noopener noreferrer" className="hover:underline truncate max-w-xs" title={link.url}>
                 {linkName(link)}
@@ -157,7 +157,7 @@ function SonglistLinks({ links, onChange, disabled = false }: Omit<Props, 'mode'
           Add link
         </button>
       </div>
-      {error && <p role="alert" className="mt-between-xs text-sm text-danger">{error}</p>}
+      {error && <FieldError className="mt-between-xs">{error}</FieldError>}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { catalogService } from '../services/catalogService';
 import type { CatalogCollection } from '../services/catalogService';
 import CollectionCard from './CollectionCard';
+import { SectionTitle } from './Section';
 
 // Story 20.4: preview of up to 3 curated Collections, shown under the empty-Songlist
 // CTA (story 19.4 crochet). Self-contained (own fetch) so the giant Songs.tsx doesn't
@@ -26,7 +27,7 @@ export default function EmptySonglistCollections() {
 
   return (
     <div className="mt-section text-left">
-      <h2 className="text-sm font-medium text-text-muted mb-between-md text-center">Or start from a collection</h2>
+      <SectionTitle size="sm" className="mb-between-md text-center">Or start from a collection</SectionTitle>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-between-md">
         {shown.map(c => <CollectionCard key={c.uid} collection={c} />)}
       </div>

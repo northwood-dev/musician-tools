@@ -45,6 +45,7 @@
   - **The default spacing scale is kept, for sizes.** In Tailwind 4 one `--spacing` base drives padding, margin and gap but also sizes (`w-4`, `h-10`, `size-*`, inset, translate); removing it would break every size. So `p-5` still exists in the CSS, and the app-wide drift guard (`zoneDrift.test.ts`) holds padding, margin and gap to the intent scale instead.
   - Arbitrary values `[...]` (and `name-(--x)`) are refused by the same guard; arbitrary variants (`min-[360px]:`, `has-[…]:`) are not values and stay. The legitimate values became theme entries: `tap-target`, `max-height-table-pane`, `width-dialog-sm` / `-md`, `text-2xs`, `grid-template-columns-short-long-action`.
   - The unused `shadow-card` / `shadow-elevated` theme entries were removed.
+  - The radius and shadow scales are closed (code review of #267): the theme resets `--radius-*` and `--shadow-*` before its own steps, so only `rounded-sm` / `-md` / `-lg` / `-full` and `shadow-raised` / `-overlay` generate; `zoneDrift.test.ts` also refuses Tailwind's other radius, shadow, weight (`font-bold`) and size (`text-4xl`+) steps.
 - **Look unchanged in phase A:**
   - Token values reproduce today's look, including Tailwind 3's palette.
   - Spacing snaps to the nearest step of the scale, so small shifts are expected and checked with before / after captures.
