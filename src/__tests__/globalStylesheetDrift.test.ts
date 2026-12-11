@@ -41,6 +41,13 @@ test('the shared buttons are pills', () => {
   }
 });
 
+// #285 — a field has the card's radius (Calm · Airy: rounded-lg, like the prototype's B2);
+// a raised-fields pass had dropped it to rounded-md.
+test('a field is rounded like a card', () => {
+  const rule = /\.input-base\s*\{[^}]*@apply([^;]*);/.exec(CSS);
+  expect(rule?.[1].split(/\s+/)).toContain('rounded-lg');
+});
+
 // #285 — the native select arrow sat against the edge and the native checkbox ignored the
 // theme (grey in dark). Both are drawn by our CSS, on tokens.
 const block = (selector: RegExp) => {

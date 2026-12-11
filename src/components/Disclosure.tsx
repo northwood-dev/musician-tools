@@ -32,7 +32,7 @@ export function Disclosure({
   return (
     <div className={className}>
       {/* The row lights up when its title or arrow is hovered, not its `aside` controls. */}
-      <div className={cn('flex items-center h-11 text-sm font-semibold text-text has-[>[data-toggle]:hover]:bg-surface-hover motion-safe:transition-colors', open ? 'rounded-t-md' : 'rounded-md')}>
+      <div className={cn('flex items-center h-11 text-sm font-semibold text-text has-[>[data-toggle]:hover]:bg-surface-hover motion-safe:transition-colors', open ? 'rounded-t-lg' : 'rounded-lg')}>
         {lead && <div className="flex items-center pl-inside-xs font-normal">{lead}</div>}
         <button
           type="button"

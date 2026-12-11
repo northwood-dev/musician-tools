@@ -253,7 +253,7 @@ function MyTopicsPage() {
                                 renamed or deleted (the backend blocks it too) —
                                 show a discreet badge instead of the actions. */}
                             {item.isSystem ? (
-                              <span className="inline-flex items-center rounded-md px-inside-sm py-inside-xs text-xs font-medium text-text-subtle bg-surface-muted">
+                              <span className="inline-flex items-center rounded-full px-inside-sm py-inside-xs text-xs font-medium text-text-subtle bg-surface-muted">
                                 System
                               </span>
                             ) : (

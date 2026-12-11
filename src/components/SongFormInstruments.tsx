@@ -3,7 +3,7 @@ import type { SongPlay } from '../services/songPlayService';
 import { instrumentTechniquesMap, instrumentTuningsMap } from '../constants/instrumentTypes';
 import { instrumentLinkError } from '../utils/streamingLinks';
 import { CloseButton } from './CloseButton';
-import { ToggleChip } from './Chip';
+import { Chip, ToggleChip } from './Chip';
 import { LastPlayedValue } from './LastPlayedValue';
 import { Disclosure } from './Disclosure';
 import { Field, FieldError } from './Field';
@@ -273,10 +273,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
               {(instrumentLinks?.[instrumentType]?.length ?? 0) > 0 && (
                 <div className="flex flex-wrap gap-between-sm mb-between-sm">
                   {(instrumentLinks?.[instrumentType] || []).map((link, idx) => (
-                    <div
-                      key={`${link.url}-${idx}`}
-                      className="inline-flex items-center gap-between-sm rounded-md bg-surface-muted px-inside-md py-inside-xs text-sm text-text"
-                    >
+                    <Chip key={`${link.url}-${idx}`} className="text-text">
                       <a
                         href={link.url}
                         target="_blank"
@@ -292,7 +289,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
                             onSetInstrumentLinksForInstrument(instrumentType, nextLinks);
                           }
                         }} disabled={loading} />
-                    </div>
+                    </Chip>
                   ))}
                 </div>
               )}

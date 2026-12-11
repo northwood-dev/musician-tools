@@ -348,7 +348,7 @@ export default function SongsList(props: SongsListProps) {
                               type="checkbox"
                               checked={props.bulkPlaylistSelection.has(pl.uid)}
                               onChange={() => props.toggleBulkPlaylistSelection(pl.uid)}
-                              className="rounded-sm border-border-strong accent-accent-control"
+                              className="cursor-pointer"
                             />
                             <span className="text-sm text-text">{pl.name}</span>
                             <span className="text-xs text-text-subtle">{(pl.songUids || []).length}</span>

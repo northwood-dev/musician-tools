@@ -396,6 +396,8 @@
   --radius-sm: 0.625rem;
   --radius-md: 1rem;
   --radius-lg: 1.5rem;
+  /* A heatmap day (12 px): the small radius would make it a dot; it stays a small square. */
+  --radius-cell: 0.1875rem;
 
   /* A card or panel resting on the page; a dialog or menu above everything */
   --shadow-*: initial;

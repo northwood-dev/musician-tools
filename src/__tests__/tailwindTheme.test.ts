@@ -91,6 +91,7 @@ test('the radius and shadow scales are closed: only our steps generate (#267)', 
   expect(rule('rounded-sm')).toContain('var(--radius-sm)');
   expect(rule('rounded-md')).toContain('var(--radius-md)');
   expect(rule('rounded-lg')).toContain('var(--radius-lg)');
+  expect(rule('rounded-cell')).toContain('var(--radius-cell)');
   expect(rule('rounded-full')).not.toBeNull();
   expect(rule('rounded-none')).not.toBeNull();
   // The shadow's value is the token's (#282: the Calm · Airy values), not a fixed literal here.

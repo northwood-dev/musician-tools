@@ -488,7 +488,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                         type="checkbox"
                         checked={props.languageFilters.has(language)}
                         onChange={() => props.toggleLanguageFilter(language)}
-                        className="w-4 h-4 rounded-sm border-border-strong focus:ring-2 focus:ring-focus-ring accent-accent-control"
+                        className="cursor-pointer"
                       />
                       <span className="text-text-muted">{language}</span>
                     </label>

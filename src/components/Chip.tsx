@@ -89,7 +89,7 @@ export function Chip({ children, className = '' }: { children: ReactNode; classN
 
 export function Tag({ children, title }: { children: ReactNode; title?: string }) {
   return (
-    <span className="inline-flex items-center rounded-sm px-inside-sm py-inside-xs text-xs font-medium bg-warning-soft text-warning-soft-text" title={title}>
+    <span className="inline-flex items-center rounded-full px-inside-sm py-inside-xs text-xs font-medium bg-warning-soft text-warning-soft-text" title={title}>
       {children}
     </span>
   );

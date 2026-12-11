@@ -393,7 +393,7 @@ function MyHeatmapPage() {
                                 // Clicking the selected day again closes the panel
                                 setSelectedDate(prev => (prev === date ? null : date));
                               }}
-                              className={cn('w-3 h-3 rounded-sm cursor-pointer', LEVEL_CLASSES[levelFor(date)], date === selectedDate && 'ring-2 ring-accent-control', date === todayStr && 'outline-solid outline-1 outline-heat-today')}
+                              className={cn('w-3 h-3 rounded-cell cursor-pointer', LEVEL_CLASSES[levelFor(date)], date === selectedDate && 'ring-2 ring-accent-control', date === todayStr && 'outline-solid outline-1 outline-heat-today')}
                             />
                           );
                         })}
@@ -407,7 +407,7 @@ function MyHeatmapPage() {
                   {/* Activity levels only — the empty-day gray was mistaken
                       for the lowest level (northwood field feedback) */}
                   {LEVEL_CLASSES.slice(1).map((cls, level) => (
-                    <div key={level} className={cn('w-3 h-3 rounded-sm', cls)} />
+                    <div key={level} className={cn('w-3 h-3 rounded-cell', cls)} />
                   ))}
                   <span>More</span>
                 </div>
