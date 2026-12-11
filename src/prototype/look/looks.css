@@ -1,0 +1,165 @@
+/* PROTOTYPE — phase B look (#267). Throwaway: lives on the prototype/phase-b-look branch only,
+   never merged. It overrides the token VALUES on <html> from data attributes set by the
+   floating LookSwitcher: data-look (A brutal, B calm, C hybrid, off = today), data-accent,
+   data-title-font, data-mono-font. Light and dark both: the .dark class still sets the scheme,
+   and light-dark() picks the value. Raw colours are fine here: it's a sketch. */
+
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/jetbrains-mono';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+/* ---------- Accents (any look) ---------- */
+html[data-accent] {
+  --accent: var(--proto-accent);
+  --accent-hover: color-mix(in oklab, var(--proto-accent) 82%, black);
+  --accent-soft: light-dark(color-mix(in oklab, var(--proto-accent) 14%, white), color-mix(in oklab, var(--proto-accent) 22%, transparent));
+  --accent-text: light-dark(color-mix(in oklab, var(--proto-accent) 80%, black), color-mix(in oklab, var(--proto-accent) 70%, white));
+  --accent-control: var(--proto-accent);
+  --focus-ring: color-mix(in oklab, var(--proto-accent) 45%, transparent);
+  --text-on-accent: var(--proto-on-accent);
+  --text-on-accent-control: var(--proto-on-accent);
+  --accent-gradient-from: var(--accent-text);
+  --accent-gradient-to: var(--accent-text);
+  --brand-mark-from: var(--proto-accent);
+  --brand-mark-to: color-mix(in oklab, var(--proto-accent) 70%, black);
+}
+html[data-accent='brand'] { --proto-accent: #4f6cff; --proto-on-accent: #fff; }
+html[data-accent='pink']  { --proto-accent: #f472b6; --proto-on-accent: #18181b; }
+html[data-accent='amber'] { --proto-accent: #f59e0b; --proto-on-accent: #18181b; }
+
+/* ---------- Fonts (any look) ---------- */
+html[data-title-font='space'] { --proto-display: 'Space Grotesk Variable', system-ui, sans-serif; }
+html[data-title-font='bricolage'] { --proto-display: 'Bricolage Grotesque Variable', system-ui, sans-serif; }
+html[data-title-font] :is(h1, h2, h3, header a[href='/']) {
+  font-family: var(--proto-display, inherit);
+  letter-spacing: -0.02em;
+}
+html[data-mono-font='jetbrains'] { --proto-mono: 'JetBrains Mono Variable', ui-monospace, monospace; }
+html[data-mono-font='plex'] { --proto-mono: 'IBM Plex Mono', ui-monospace, monospace; }
+/* Musical values: the Catalog's key and time signature cells, number fields (BPM, duration). */
+html[data-mono-font] :is([data-music], input[type='number'], input[inputmode='numeric']) {
+  font-family: var(--proto-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- A. Brutal: flat panels, a frank 2px edge, hard offset shadows, pastel tiles ---------- */
+html[data-look='A'] {
+  --surface: light-dark(#f4f3ee, #111214);
+  --surface-raised: light-dark(#ffffff, #1b1c20);
+  --surface-sunken: light-dark(#ffffff, #121316);
+  --surface-overlay: light-dark(#ffffff, #1b1c20);
+  --surface-muted: light-dark(#ecebe4, #222328);
+  --surface-hover: light-dark(#ecebe4, #26272d);
+  --glass: light-dark(color-mix(in srgb, #f4f3ee 88%, transparent), color-mix(in srgb, #111214 88%, transparent));
+  --glass-border: light-dark(#18181b, #d4d4d8);
+  --backdrop-from: var(--surface);
+  --backdrop-via: var(--surface);
+  --backdrop-to: var(--surface);
+  --text: light-dark(#18181b, #f4f4f5);
+  --text-muted: light-dark(#3f3f46, #c4c4cc);
+  --text-subtle: light-dark(#71717a, #8b8b94);
+  --border: light-dark(#18181b, #d4d4d8);
+  --border-subtle: light-dark(#18181b, #a1a1aa);
+  --border-strong: light-dark(#18181b, #d4d4d8);
+  --control: light-dark(#ecebe4, #26272d);
+  --control-hover: light-dark(#e0dfd6, #303138);
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.625rem;
+  --shadow-raised: none;
+  --shadow-overlay: 6px 6px 0 0 light-dark(#18181b, #000);
+  --proto-hard: 4px 4px 0 0 light-dark(#18181b, #000);
+}
+/* The frank edge: cards and panels get a 2px border. */
+html[data-look='A'] :is(.bg-surface-raised.border, .bg-surface-overlay.border, .glass-effect) { border-width: 2px; }
+/* Hard shadows where they mean something: the main action and the collection tiles. */
+html[data-look='A'] :is(.btn-primary, .btn-danger) { box-shadow: var(--proto-hard); border: 2px solid light-dark(#18181b, #000); }
+html[data-look='A'] :is(.btn-primary, .btn-danger):active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 0 light-dark(#18181b, #000); }
+html[data-look='A'] .bg-linear-to-br.from-highlight-from {
+  background: var(--proto-tile, #fbcfe8);
+  box-shadow: var(--proto-hard);
+  border: 2px solid light-dark(#18181b, #000);
+  --text-on-accent: #18181b;
+}
+html[data-look='A'] .bg-linear-to-br.from-highlight-from .bg-scrim { display: none; }
+
+/* Pastel tiles for the filter chips (genres, keys…): a soft colour each, cycling. */
+html:is([data-look='A'], [data-look='C']) [role='group'] > button[aria-pressed] { border-width: 2px; }
+html:is([data-look='A'], [data-look='C']) [role='group'] > button[aria-pressed]:nth-of-type(4n+1) { --proto-pastel: #fecdd3; }
+html:is([data-look='A'], [data-look='C']) [role='group'] > button[aria-pressed]:nth-of-type(4n+2) { --proto-pastel: #fef08a; }
+html:is([data-look='A'], [data-look='C']) [role='group'] > button[aria-pressed]:nth-of-type(4n+3) { --proto-pastel: #bbf7d0; }
+html:is([data-look='A'], [data-look='C']) [role='group'] > button[aria-pressed]:nth-of-type(4n+4) { --proto-pastel: #bfdbfe; }
+html:is([data-look='A'], [data-look='C']) [role='group'] > button[aria-pressed='true'] {
+  background: var(--proto-pastel);
+  color: #18181b;
+  border-color: #18181b;
+}
+
+/* ---------- B. Calm: soft surfaces, big radii, soft shadows, one accent ---------- */
+html[data-look='B'] {
+  --surface: light-dark(#f8fafc, #0b1120);
+  --surface-raised: light-dark(#ffffff, #131c2e);
+  --surface-sunken: light-dark(#f8fafc, #0f1726);
+  --surface-overlay: light-dark(#ffffff, #172136);
+  --surface-muted: light-dark(#f1f5f9, #18233a);
+  --surface-hover: light-dark(#f1f5f9, #1c2842);
+  --glass: light-dark(color-mix(in srgb, #ffffff 80%, transparent), color-mix(in srgb, #0b1120 80%, transparent));
+  --glass-border: light-dark(#e2e8f0, #1e293b);
+  --backdrop-from: var(--surface);
+  --backdrop-via: var(--surface);
+  --backdrop-to: var(--surface);
+  --text: light-dark(#0f172a, #e2e8f0);
+  --text-muted: light-dark(#475569, #94a3b8);
+  --text-subtle: light-dark(#64748b, #64748b);
+  --border: light-dark(#e2e8f0, #1e293b);
+  --border-subtle: light-dark(#eef2f6, #1a2437);
+  --border-strong: light-dark(#cbd5e1, #334155);
+  --control: light-dark(#f1f5f9, #1c2842);
+  --control-hover: light-dark(#e2e8f0, #243251);
+  --radius-sm: 0.5rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.25rem;
+  --shadow-raised: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.18);
+  --shadow-overlay: 0 20px 48px -12px rgb(15 23 42 / 0.35);
+}
+html[data-look='B'] :is(.btn-primary, .btn-secondary, .btn-danger) { border-radius: 9999px; }
+
+/* ---------- C. Hybrid: B's calm base, A's signatures only where they count ---------- */
+html[data-look='C'] {
+  --surface: light-dark(#f7f7f5, #101114);
+  --surface-raised: light-dark(#ffffff, #18191d);
+  --surface-sunken: light-dark(#ffffff, #141518);
+  --surface-overlay: light-dark(#ffffff, #1d1e23);
+  --surface-muted: light-dark(#f0efeb, #1f2025);
+  --surface-hover: light-dark(#efeee9, #23242a);
+  --glass: light-dark(color-mix(in srgb, #ffffff 85%, transparent), color-mix(in srgb, #101114 85%, transparent));
+  --glass-border: light-dark(#e7e5e0, #2a2b31);
+  --backdrop-from: var(--surface);
+  --backdrop-via: var(--surface);
+  --backdrop-to: var(--surface);
+  --text: light-dark(#17181c, #f2f2f3);
+  --text-muted: light-dark(#4b4d55, #a7a8b0);
+  --text-subtle: light-dark(#75777f, #7c7e86);
+  --border: light-dark(#e3e1dc, #2c2d33);
+  --border-subtle: light-dark(#ebe9e4, #26272c);
+  --border-strong: light-dark(#cfccc5, #3a3b42);
+  --control: light-dark(#f0efeb, #23242a);
+  --control-hover: light-dark(#e6e4de, #2c2d34);
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.05), 0 6px 18px -10px rgb(0 0 0 / 0.2);
+  --shadow-overlay: 0 16px 40px -12px rgb(0 0 0 / 0.35);
+  --proto-hard: 3px 3px 0 0 light-dark(#17181c, #000);
+}
+html[data-look='C'] .btn-primary { box-shadow: var(--proto-hard); border: 2px solid light-dark(#17181c, #000); }
+html[data-look='C'] .btn-primary:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 0 light-dark(#17181c, #000); }
+html[data-look='C'] .bg-linear-to-br.from-highlight-from {
+  background: var(--proto-tile, #fde68a);
+  box-shadow: var(--proto-hard);
+  border: 2px solid light-dark(#17181c, #000);
+  --text-on-accent: #17181c;
+}
+html[data-look='C'] .bg-linear-to-br.from-highlight-from .bg-scrim { display: none; }

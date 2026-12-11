@@ -92,9 +92,9 @@ export default function CatalogList({
                   {entry.title}
                 </Link>
               </td>
-              <td className="px-inside-md py-inside-sm text-text-muted whitespace-nowrap">{entry.key || '—'}</td>
+              <td data-music className="px-inside-md py-inside-sm text-text-muted whitespace-nowrap">{entry.key || '—'}</td>
               <td className="px-inside-md py-inside-sm text-text-muted whitespace-nowrap">{entry.mode || '—'}</td>
-              <td className="px-inside-md py-inside-sm text-text-muted whitespace-nowrap text-right">{entry.timeSignature || '—'}</td>
+              <td data-music className="px-inside-md py-inside-sm text-text-muted whitespace-nowrap text-right">{entry.timeSignature || '—'}</td>
               {/* Action cell: sibling of the title link; stops propagation so clicking
                   Add doesn't also trigger the row's navigate-to-detail. */}
               <td className="px-inside-md py-inside-sm whitespace-nowrap text-right" onClick={e => e.stopPropagation()}>

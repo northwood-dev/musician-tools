@@ -7,6 +7,9 @@ import Footer from './components/Footer';
 import { KeyboardShortcutsHelp } from './components/KeyboardShortcutsHelp';
 import { useKeyboardShortcut } from './hooks/useKeyboardShortcut';
 import { APP_BACKGROUND } from './constants/appBackground';
+// PROTOTYPE (phase B look, #267): throwaway branch only, never merged.
+import { LookSwitcher } from './prototype/look/LookSwitcher';
+import { isDevBuild } from './utils/buildMode';
 
 // Story 18.1 — root layout element of the data-router: the app chrome
 // (header / verify-email banner / footer) around the routed page rendered in the
@@ -36,6 +39,7 @@ export function RootLayout() {
         <Outlet />
       </main>
       <Footer onShowShortcuts={isAuthenticated ? () => setShortcutsHelpOpen(true) : undefined} />
+      {isDevBuild && <LookSwitcher />}
       {isAuthenticated && <KeyboardShortcutsHelp open={shortcutsHelpOpen} onClose={() => setShortcutsHelpOpen(false)} />}
     </div>
   );
