@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Page, PageTitle } from './Page';
+import { Card } from './Card';
 
 // The page block (#155): three named widths, the page's one main title, an optional
 // description and actions.
@@ -11,7 +12,7 @@ const meta = {
     title: 'Songlist',
     description: 'Manage your songs, filters, and playlists.',
     actions: <button type="button" className="btn-primary">Add a song</button>,
-    children: <div className="card-base glass-effect p-4 text-sm text-gray-600 dark:text-gray-300">Page content</div>,
+    children: <Card className="text-sm text-text-muted">Page content</Card>,
   },
 } satisfies Meta<typeof Page>;
 

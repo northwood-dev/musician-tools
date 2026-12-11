@@ -6,6 +6,7 @@ import { TOPIC_EDIT_PARAM } from '../utils/liveNames';
 import { useInlineRowSave } from '../hooks/useInlineRowSave';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Page } from '../components/Page';
+import { Card } from '../components/Card';
 import { EmptyState } from '../components/EmptyState';
 import { ListSkeleton } from '../components/ListSkeleton';
 import { LoadFailed } from '../components/LoadFailed';
@@ -142,7 +143,7 @@ function MyTopicsPage() {
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
       <Page width="wide" title="My topics" className="space-y-6">
 
-        <div className="card-base glass-effect p-4 sm:p-5 space-y-4">
+        <Card className="space-y-4">
           <form onSubmit={handleAdd} className="grid grid-cols-1 md:grid-cols-3 gap-2">
             <div className="flex flex-col gap-1">
               <label htmlFor="topic-name" className="text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400">
@@ -189,7 +190,7 @@ function MyTopicsPage() {
           ) : loadFailed ? null : list.length === 0 ? (
             <EmptyState>No topics saved yet.</EmptyState>
           ) : (
-            <div className="card-base overflow-hidden">
+            <Card padding="none" className="overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 dark:bg-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-xs">
@@ -285,9 +286,9 @@ function MyTopicsPage() {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </Card>
           )}
-        </div>
+        </Card>
       </Page>
     </div>
   );

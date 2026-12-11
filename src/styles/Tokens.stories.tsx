@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import sheet from './tokens.css?raw';
+import { SectionTitle } from '../components/Section';
 
 // #269 — the living documentation of the design tokens (ADR 0001). Everything is read from
 // tokens.css itself, so this page can't drift from it. Colours are shown light AND dark side
@@ -31,7 +32,7 @@ const GROUPS: [string, (name: string) => boolean][] = [
 ];
 
 function Heading({ children }: { children: ReactNode }) {
-  return <h2 className="mt-8 mb-3 text-lg font-semibold text-text first:mt-0">{children}</h2>;
+  return <SectionTitle className="mt-section mb-between-md first:mt-0">{children}</SectionTitle>;
 }
 
 function Swatch({ name, scheme }: { name: string; scheme: 'light' | 'dark' }) {
