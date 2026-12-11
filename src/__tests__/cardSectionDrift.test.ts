@@ -7,17 +7,9 @@ import { join, relative } from 'path';
 // shrink: a listed file that no longer needs its exemption fails too, so it gets removed.
 const SRC = join(__dirname, '..');
 
-const LEGACY_CARDS = [
-  'pages/MyHeatmapPage.tsx',
-  'pages/MyInstrumentsPage.tsx',
-  'pages/MyPlaylistsPage.tsx',
-  'pages/MySessionsPage.tsx',
-];
+const LEGACY_CARDS: string[] = [];
 
-const LEGACY_TITLES = [
-  'pages/MyHeatmapPage.tsx',
-  'pages/MySessionsPage.tsx',
-];
+const LEGACY_TITLES: string[] = [];
 
 // The bricks themselves, and the dialog's own title (a dialog title, not a section's).
 const OWNERS = ['components/Card.tsx', 'components/Section.tsx', 'components/Dialog.tsx'];

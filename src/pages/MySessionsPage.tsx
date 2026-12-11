@@ -19,6 +19,9 @@ import { LoadFailed } from '../components/LoadFailed';
 import { Toast } from '../components/Toast';
 import { Page } from '../components/Page';
 import { songLabel } from '../utils/songLabel';
+import { Card } from '../components/Card';
+import { SectionTitle } from '../components/Section';
+import { cn } from '../utils/cn';
 
 type EntryDraft = {
   key: number;
@@ -179,11 +182,11 @@ function EntryRefPicker({
           id={listId}
           role="listbox"
           aria-label={`Entry ${index + 1} suggestions`}
-          className="absolute z-20 top-full left-0 right-0 mt-1 max-h-64 overflow-y-auto rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 shadow-lg"
+          className="absolute z-20 top-full left-0 right-0 mt-between-xs max-h-64 overflow-y-auto rounded-md border border-border-strong bg-surface-sunken shadow-lg"
         >
           {groups.map(group => (
             <div role="group" aria-label={group.label} key={group.label}>
-              <div aria-hidden="true" className="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+              <div aria-hidden="true" className="px-inside-md pt-inside-sm pb-inside-xs text-xs font-semibold uppercase tracking-wide text-text-subtle">
                 {group.label}
               </div>
               {group.options.map(option => (
@@ -195,7 +198,7 @@ function EntryRefPicker({
                   // onMouseDown (not onClick): fire before the input's blur so the
                   // pick is not cancelled by the dropdown closing
                   onMouseDown={e => { e.preventDefault(); pick(option); }}
-                  className={`block w-full text-left px-3 py-2 text-sm text-gray-900 dark:text-gray-100 ${option.idx === active ? 'bg-brand-100 dark:bg-brand-900/40' : ''}`}
+                  className={cn('block w-full text-left px-inside-md py-inside-sm text-sm text-text', option.idx === active && 'bg-accent-soft')}
                 >
                   {option.label}
                 </button>
@@ -690,7 +693,7 @@ function MySessionsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-950 text-gray-900 dark:text-gray-100">
+    <div className="min-h-screen bg-app text-text">
       <ConfirmDialog
         isOpen={!!deleteSessionUid}
         title="Delete session"
@@ -718,7 +721,7 @@ function MySessionsPage() {
       {/* The shared toast keeps its live region mounted itself (#153). */}
       <Toast message={toastMessage} />
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
-      <Page width="wide" title="My sessions" className="space-y-6">
+      <Page width="wide" title="My sessions" className="space-y-between-xl">
         <LiveNotice
           tone="error"
           label="Songs and topics error"
@@ -734,16 +737,16 @@ function MySessionsPage() {
         {/* relative z-20: the entry picker dropdown overflows the card bottom —
             this lifts the whole form card above the History card so the dropdown
             is not painted under it */}
-        <div className="card-base glass-effect p-4 sm:p-5 space-y-4 relative z-20">
+        <Card className="space-y-between-lg relative z-20">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
+            <SectionTitle>
               {editingSessionUid ? 'Edit session' : 'New session'}
-            </h2>
+            </SectionTitle>
           </div>
           {editingSessionUid && (
-            <div className="flex items-center justify-between flex-wrap gap-2 rounded-lg bg-sky-50 dark:bg-sky-900/40 border border-sky-200 dark:border-sky-700/60 px-3 py-2">
-              <span className="text-sm text-gray-700 dark:text-gray-200">Editing session of {editingSessionLabel}</span>
-              <div className="flex gap-2">
+            <div className="flex items-center justify-between flex-wrap gap-between-sm rounded-lg bg-info-soft border border-info-soft-border px-inside-md py-inside-sm">
+              <span className="text-sm text-text-muted">Editing session of {editingSessionLabel}</span>
+              <div className="flex gap-between-sm">
                 <button type="button" className="btn-secondary btn-sm" onClick={resetForm} disabled={loading}>
                   Cancel edit
                 </button>
@@ -762,9 +765,9 @@ function MySessionsPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-2">
-            <div className="flex flex-col gap-1">
-              <label htmlFor="session-date" className="text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400">
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-between-sm">
+            <div className="flex flex-col gap-between-xs">
+              <label htmlFor="session-date" className="text-xs font-semibold uppercase tracking-wide text-text-muted">
                 Date
               </label>
               <input
@@ -778,8 +781,8 @@ function MySessionsPage() {
                 disabled={loading}
               />
             </div>
-            <div className="flex flex-col gap-1">
-              <label htmlFor="session-instrument" className="text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400">
+            <div className="flex flex-col gap-between-xs">
+              <label htmlFor="session-instrument" className="text-xs font-semibold uppercase tracking-wide text-text-muted">
                 Instrument
               </label>
               <select
@@ -798,15 +801,15 @@ function MySessionsPage() {
                 ))}
               </select>
             </div>
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-between-xs">
               {/* Epic 8: the total is no longer entered — it's the read-only sum
                   of the entries' minutes, recomputed live as entries change. */}
-              <span className="text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400">
+              <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
                 Total
               </span>
               <output
                 aria-label="Total minutes"
-                className="text-sm flex items-center min-h-10 text-gray-700 dark:text-gray-300"
+                className="text-sm flex items-center min-h-10 text-text-muted"
               >
                 {/* Neutral dash at 0 (no entries timed yet), matching the history
                     and heatmap which omit "· X min" when the sum is 0. */}
@@ -816,12 +819,12 @@ function MySessionsPage() {
             {existingSessionForPick && (
               // #5: one session per day and instrument — say so before the submit
               // rather than surprise the user with a merged session afterwards
-              <p role="note" className="md:col-span-3 text-sm text-brand-700 dark:text-brand-300">
+              <p role="note" className="md:col-span-3 text-sm text-accent-text">
                 You already have a {existingSessionForPick.instrumentType} session that day — these entries will be added to it.
               </p>
             )}
-            <div className="flex flex-col gap-1 md:col-span-3">
-              <label htmlFor="session-note" className="text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400">
+            <div className="flex flex-col gap-between-xs md:col-span-3">
+              <label htmlFor="session-note" className="text-xs font-semibold uppercase tracking-wide text-text-muted">
                 Note
               </label>
               <textarea
@@ -836,15 +839,15 @@ function MySessionsPage() {
               />
             </div>
 
-            <fieldset className="md:col-span-3 space-y-2 mt-12">
+            <fieldset className="md:col-span-3 space-y-between-sm mt-between-xl">
               {/* block (not float): the legend takes its own line so the first
                   entry row starts below "Entries", not beside it */}
-              <legend className="block w-full mb-2 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400">
+              <legend className="block w-full mb-between-sm text-xs font-semibold uppercase tracking-wide text-text-muted">
                 Entries
               </legend>
               {entries.map((entry, index) => {
                 return (
-                <div key={entry.key} className="flex flex-col sm:flex-row sm:items-center gap-2">
+                <div key={entry.key} className="flex flex-col sm:flex-row sm:items-center gap-between-sm">
                   <EntryRefPicker
                     index={index}
                     value={entry.ref}
@@ -905,7 +908,7 @@ function MySessionsPage() {
               })}
               <button
                 type="button"
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 border-dashed border-brand-300 text-brand-700 font-semibold hover:bg-brand-50 motion-safe:transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:border-brand-600 dark:text-brand-300 dark:hover:bg-brand-900/30"
+                className="w-full inline-flex items-center justify-center gap-between-sm px-inside-lg py-inside-md rounded-lg border-2 border-dashed border-accent-border text-accent-text font-semibold hover:bg-accent-soft motion-safe:transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 onClick={addEntry}
                 disabled={loading}
               >
@@ -915,7 +918,7 @@ function MySessionsPage() {
             </fieldset>
 
             {/* Primary action at the very bottom, below the entries — full width */}
-            <div className="md:col-span-3 pt-2">
+            <div className="md:col-span-3 pt-inside-sm">
               <button
                 type="submit"
                 className="btn-primary w-full justify-center"
@@ -925,20 +928,23 @@ function MySessionsPage() {
               </button>
             </div>
           </form>
-        </div>
+        </Card>
 
         {/* Hidden while editing: a list of other sessions under the edit form
             reads as confusing context (northwood field feedback, 3.2). The
             live region stays MOUNTED (sr-only) — unmounting a role="status"
-            silences in-flight announcements for assistive tech */}
-        <div className={editingSessionUid ? '' : 'card-base glass-effect p-4 sm:p-5 space-y-4'}>
+            silences in-flight announcements for assistive tech. Always the same
+            element (a Card), so the live region is never remounted: while
+            editing, `contents` drops the card's own box (border, surface,
+            padding) and leaves only its children */}
+        <Card className={cn(editingSessionUid ? 'contents' : 'space-y-between-lg')}>
           {!editingSessionUid && (
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">History</h2>
+            <SectionTitle>History</SectionTitle>
           )}
           <div
             role="status"
             aria-label="History status"
-            className={editingSessionUid ? 'sr-only' : 'text-sm text-gray-600 dark:text-gray-400'}
+            className={editingSessionUid ? 'sr-only' : 'text-sm text-text-muted'}
           >
             {sessionsFailed
               ? null // the LoadFailed region below speaks for a failed history
@@ -950,7 +956,7 @@ function MySessionsPage() {
           </div>
           <LoadFailed failed={sessionsFailed && !editingSessionUid} onRetry={loadSessions}>Couldn't load your sessions.</LoadFailed>
           {!editingSessionUid && !sessionsFailed && sessions !== null && sessions.length > 0 && (
-            <ul aria-label="Session history" className="space-y-5">
+            <ul aria-label="Session history" className="space-y-between-lg">
               {groupSessionsByDay(sessions).map(day => (
                 <SessionDayGroup
                   key={day.date}
@@ -982,7 +988,7 @@ function MySessionsPage() {
               ))}
             </ul>
           )}
-        </div>
+        </Card>
       </Page>
     </div>
   );

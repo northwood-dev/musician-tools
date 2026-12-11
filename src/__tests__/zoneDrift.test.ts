@@ -30,6 +30,7 @@ export const MIGRATED: string[] = [
   'components/LastPlayedValue.tsx',
   'components/MergeSuggestionDialog.tsx',
   'components/SelectionCheckbox.tsx',
+  'components/SessionHistoryCard.tsx',
   'components/SongForm.tsx',
   'components/SongFormInstruments.tsx',
   'components/SongName.stories.tsx',
@@ -47,6 +48,10 @@ export const MIGRATED: string[] = [
   'pages/CatalogEntry.tsx',
   'pages/CatalogManage.tsx',
   'pages/CatalogSuggestions.tsx',
+  'pages/MyHeatmapPage.tsx',
+  'pages/MyInstrumentsPage.tsx',
+  'pages/MyPlaylistsPage.tsx',
+  'pages/MySessionsPage.tsx',
   'pages/Songs.tsx',
 ];
 

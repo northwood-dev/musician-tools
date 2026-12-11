@@ -147,6 +147,7 @@
   --accent-soft: light-dark(var(--palette-brand-100), color-mix(in srgb, var(--palette-brand-900) 40%, transparent)); /* a light accent background */
   --accent-text: light-dark(var(--palette-brand-600), var(--palette-brand-400)); /* links and accent text on a surface */
   --accent-control: light-dark(var(--palette-brand-500), var(--palette-brand-400)); /* a focused field's border, a checked box */
+  --accent-border: light-dark(var(--palette-brand-300), var(--palette-brand-600)); /* an accent outline: the dashed "Add entry" button */
   --accent-gradient-from: light-dark(var(--palette-brand-600), var(--palette-brand-400)); /* gradient text */
   --accent-gradient-to: light-dark(var(--palette-purple-600), var(--palette-purple-400));
   --brand-mark-from: light-dark(var(--palette-brand-500), var(--palette-brand-500)); /* the app's logo tile, the same in both themes */
@@ -155,6 +156,16 @@
   --highlight-to: light-dark(var(--palette-sky-700), var(--palette-sky-700));
   --rating-on: light-dark(var(--palette-yellow-400), var(--palette-yellow-400)); /* a filled difficulty star, the same in both themes */
   --rating-off: light-dark(var(--palette-gray-300), var(--palette-gray-300)); /* an empty one */
+
+  /* The practice heatmap: a day's activity, from none (0) to the most (4), and today's marker.
+     Non-punitive: an empty day is a neutral cell, activity ramps green and starts saturated so
+     level 1 reads as green in both themes. */
+  --heat-0: light-dark(var(--palette-gray-200), var(--palette-gray-700));
+  --heat-1: light-dark(var(--palette-green-400), var(--palette-green-700));
+  --heat-2: light-dark(var(--palette-green-500), var(--palette-green-600));
+  --heat-3: light-dark(var(--palette-green-600), var(--palette-green-500));
+  --heat-4: light-dark(var(--palette-green-800), var(--palette-green-300));
+  --heat-today: light-dark(var(--palette-gray-400), var(--palette-gray-500));
 
   /* Statuses: the colour itself (text, icons), a solid fill, and the soft box of a Notice */
   --danger: light-dark(var(--palette-red-600), var(--palette-red-400));
@@ -233,6 +244,7 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-text: var(--accent-text);
   --color-accent-control: var(--accent-control);
+  --color-accent-border: var(--accent-border);
   --color-accent-gradient-from: var(--accent-gradient-from);
   --color-accent-gradient-to: var(--accent-gradient-to);
   --color-brand-mark-from: var(--brand-mark-from);
@@ -241,6 +253,12 @@
   --color-highlight-to: var(--highlight-to);
   --color-rating-on: var(--rating-on);
   --color-rating-off: var(--rating-off);
+  --color-heat-0: var(--heat-0);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
+  --color-heat-today: var(--heat-today);
   --color-danger: var(--danger);
   --color-danger-solid: var(--danger-solid);
   --color-danger-solid-hover: var(--danger-solid-hover);

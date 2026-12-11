@@ -10,6 +10,7 @@ import { Page } from '../components/Page';
 import { EmptyState } from '../components/EmptyState';
 import { ListSkeleton } from '../components/ListSkeleton';
 import { LoadFailed } from '../components/LoadFailed';
+import { Card } from '../components/Card';
 
 type InstrumentRowForm = { name: string; type: string; brand: string; model: string };
 
@@ -103,7 +104,7 @@ function MyInstrumentsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-950 text-gray-900 dark:text-gray-100">
+    <div className="min-h-screen bg-app text-text">
       <ConfirmDialog
         isOpen={!!deleteUid}
         title="Delete instrument"
@@ -115,10 +116,10 @@ function MyInstrumentsPage() {
         onCancel={() => setDeleteUid(null)}
       />
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
-      <Page width="wide" title="My instruments" className="space-y-6">
+      <Page width="wide" title="My instruments" className="space-y-between-xl">
 
-        <div className="card-base glass-effect p-4 sm:p-5 space-y-4">
-          <form onSubmit={handleAdd} className="grid grid-cols-1 md:grid-cols-5 gap-2">
+        <Card className="space-y-between-lg">
+          <form onSubmit={handleAdd} className="grid grid-cols-1 md:grid-cols-5 gap-between-sm">
             <select
               value={type}
               onChange={e => setType(e.target.value)}
@@ -167,23 +168,23 @@ function MyInstrumentsPage() {
           ) : loadFailed ? null : list.length === 0 ? (
             <EmptyState>No instruments saved yet.</EmptyState>
           ) : (
-            <div className="card-base overflow-hidden">
+            <Card padding="none" className="overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-gray-50 dark:bg-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-xs">
+                  <thead className="bg-surface-muted text-text hover:bg-control shadow-xs">
                     <tr>
-                      <th className="text-left p-2 border-b dark:border-gray-700 uppercase text-xs font-semibold tracking-wide">Type</th>
-                      <th className="text-left p-2 border-b dark:border-gray-700 uppercase text-xs font-semibold tracking-wide">Name</th>
-                      <th className="text-left p-2 border-b dark:border-gray-700 uppercase text-xs font-semibold tracking-wide">Brand</th>
-                      <th className="text-left p-2 border-b dark:border-gray-700 uppercase text-xs font-semibold tracking-wide">Model</th>
-                      <th className="text-right p-2 border-b dark:border-gray-700 uppercase text-xs font-semibold tracking-wide">Actions</th>
+                      <th className="text-left p-inside-sm border-b border-border uppercase text-xs font-semibold tracking-wide">Type</th>
+                      <th className="text-left p-inside-sm border-b border-border uppercase text-xs font-semibold tracking-wide">Name</th>
+                      <th className="text-left p-inside-sm border-b border-border uppercase text-xs font-semibold tracking-wide">Brand</th>
+                      <th className="text-left p-inside-sm border-b border-border uppercase text-xs font-semibold tracking-wide">Model</th>
+                      <th className="text-right p-inside-sm border-b border-border uppercase text-xs font-semibold tracking-wide">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {list.map(item => (
                       row.editingUid === item.uid ? (
-                        <tr key={item.uid} className="bg-sky-50 dark:bg-sky-900/40 border border-sky-200 dark:border-sky-700/60">
-                          <td className="p-2 align-top">
+                        <tr key={item.uid} className="bg-info-soft border border-info-soft-border">
+                          <td className="p-inside-sm align-top">
                             <select
                               value={row.form.type}
                               onChange={e => row.setField('type', e.target.value)}
@@ -196,7 +197,7 @@ function MyInstrumentsPage() {
                               ))}
                             </select>
                           </td>
-                          <td className="p-2 align-top">
+                          <td className="p-inside-sm align-top">
                             <input
                               value={row.form.name}
                               onChange={e => row.setField('name', e.target.value)}
@@ -204,7 +205,7 @@ function MyInstrumentsPage() {
                               disabled={loading || row.savingRow}
                             />
                           </td>
-                          <td className="p-2 align-top">
+                          <td className="p-inside-sm align-top">
                             <input
                               value={row.form.brand}
                               onChange={e => row.setField('brand', e.target.value)}
@@ -212,7 +213,7 @@ function MyInstrumentsPage() {
                               disabled={loading || row.savingRow}
                             />
                           </td>
-                          <td className="p-2 align-top">
+                          <td className="p-inside-sm align-top">
                             <input
                               value={row.form.model}
                               onChange={e => row.setField('model', e.target.value)}
@@ -220,8 +221,8 @@ function MyInstrumentsPage() {
                               disabled={loading || row.savingRow}
                             />
                           </td>
-                          <td className="p-2 align-top text-right">
-                            <div className="flex justify-end gap-2">
+                          <td className="p-inside-sm align-top text-right">
+                            <div className="flex justify-end gap-between-sm">
                               <button
                                 type="button"
                                 className="btn-secondary btn-sm"
@@ -242,13 +243,13 @@ function MyInstrumentsPage() {
                           </td>
                         </tr>
                       ) : (
-                        <tr key={item.uid} className="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700">
-                          <td className="p-2 align-middle">{item.type || '-'}</td>
-                          <td className="p-2 align-middle">{item.name}</td>
-                          <td className="p-2 align-middle">{item.brand || '-'}</td>
-                          <td className="p-2 align-middle">{item.model || '-'}</td>
-                          <td className="p-2 align-middle text-right">
-                            <div className="flex justify-end gap-2">
+                        <tr key={item.uid} className="border-b border-border hover:bg-surface-hover">
+                          <td className="p-inside-sm align-middle">{item.type || '-'}</td>
+                          <td className="p-inside-sm align-middle">{item.name}</td>
+                          <td className="p-inside-sm align-middle">{item.brand || '-'}</td>
+                          <td className="p-inside-sm align-middle">{item.model || '-'}</td>
+                          <td className="p-inside-sm align-middle text-right">
+                            <div className="flex justify-end gap-between-sm">
                               <button
                                 type="button"
                                 className="btn-secondary btn-sm"
@@ -273,9 +274,9 @@ function MyInstrumentsPage() {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </Card>
           )}
-        </div>
+        </Card>
       </Page>
     </div>
   );

@@ -48,7 +48,7 @@ test('#5: an orphan entry keeps its label, greyed, with a "deleted" badge and no
     { uid: 'i1', sessionUid: 's1', songUid: null, topicUid: null, label: 'Autumn Leaves', minutes: 10 },
   ]));
 
-  expect(screen.getByText('Autumn Leaves')).toHaveClass('text-gray-400');
+  expect(screen.getByText('Autumn Leaves')).toHaveClass('text-text-placeholder');
   expect(screen.queryByRole('link')).not.toBeInTheDocument();
   expect(screen.getByText('deleted')).toHaveAttribute('title', 'This item was deleted');
 });
@@ -60,7 +60,7 @@ test('#5: song and topic entries that still exist carry no "deleted" badge', () 
   ]));
 
   expect(screen.queryByText('deleted')).not.toBeInTheDocument();
-  expect(screen.getByText('Pentatonic scale')).not.toHaveClass('text-gray-400');
+  expect(screen.getByText('Pentatonic scale')).not.toHaveClass('text-text-placeholder');
 });
 
 test('#13: an entry whose song still exists shows the live artist and title, not the snapshot', () => {
@@ -76,7 +76,7 @@ test('#13: an entry whose song still exists shows the live artist and title, not
   expect(screen.getByRole('link', { name: "Guns N' Roses — Sweet Child O' Mine" })).toHaveAttribute('href', '/songs/song-1');
   expect(screen.queryByText('Sweet Child')).not.toBeInTheDocument();
   // Orphan: no live song left, the snapshot label stays, greyed, badged.
-  expect(screen.getByText('Autumn Leaves')).toHaveClass('text-gray-400');
+  expect(screen.getByText('Autumn Leaves')).toHaveClass('text-text-placeholder');
   expect(screen.getByText('deleted')).toBeInTheDocument();
 });
 
@@ -93,7 +93,7 @@ test('#16: an entry whose topic still exists shows its live name, linked; an orp
   expect(screen.getByRole('link', { name: 'Pentatonic scale' })).toHaveAttribute('href', '/my-topics?edit=t1');
   expect(screen.queryByText('Penta')).not.toBeInTheDocument();
   // Orphan: snapshot name, greyed, badged, no link.
-  expect(screen.getByText('Arpeggios')).toHaveClass('text-gray-400');
+  expect(screen.getByText('Arpeggios')).toHaveClass('text-text-placeholder');
   expect(screen.getByRole('link', { name: 'Pentatonic scale' })).not.toHaveTextContent('Arpeggios');
   expect(screen.getAllByRole('link')).toHaveLength(1);
 });

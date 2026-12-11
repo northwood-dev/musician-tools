@@ -41,7 +41,6 @@ test('no field or label recipe is written by hand', () => {
 // file that no longer needs its exemption fails too, so it gets removed.
 const LEGACY_FIELDS = [
   'pages/LoginPage.tsx',
-  'pages/MyPlaylistsPage.tsx',
   'pages/RegisterPage.tsx',
 ];
 
