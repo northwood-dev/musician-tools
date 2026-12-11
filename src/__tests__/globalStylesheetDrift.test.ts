@@ -40,3 +40,38 @@ test('the shared buttons are pills', () => {
     expect([name, rule?.[1].split(/\s+/).includes('rounded-full')]).toEqual([name, true]);
   }
 });
+
+// #285 — the native select arrow sat against the edge and the native checkbox ignored the
+// theme (grey in dark). Both are drawn by our CSS, on tokens.
+const block = (selector: RegExp) => {
+  const m = selector.exec(CSS);
+  if (!m) return '';
+  let depth = 0;
+  for (let i = m.index + m[0].length - 1; i < CSS.length; i++) {
+    if (CSS[i] === '{') depth += 1;
+    if (CSS[i] === '}' && --depth === 0) return CSS.slice(m.index, i);
+  }
+  return '';
+};
+
+test('a select field draws its own chevron, inset like the text', () => {
+  const rule = block(/select\.input-base\s*\{/);
+  expect(rule).toMatch(/appearance:\s*none/);
+  expect(rule).toMatch(/padding-right:/);
+  expect(rule).toMatch(/var\(--text-subtle\)/);
+});
+
+test('a checkbox is drawn on the tokens: field surface, strong edge, accent when checked', () => {
+  const rule = block(/input\[type='checkbox'\]\s*\{/);
+  expect(rule).toMatch(/appearance:\s*none/);
+  expect(rule).toMatch(/var\(--surface-sunken\)/);
+  expect(rule).toMatch(/var\(--border-strong\)/);
+  expect(block(/input\[type='checkbox'\]:checked[^{]*\{/)).toMatch(/var\(--accent-control\)/);
+});
+
+test('a radio is drawn on the tokens too: a round field, the accent with a dot when checked', () => {
+  const rule = block(/input\[type='radio'\]\s*\{/);
+  expect(rule).toMatch(/appearance:\s*none/);
+  expect(rule).toMatch(/var\(--surface-sunken\)/);
+  expect(block(/input\[type='radio'\]:checked[^{]*\{/)).toMatch(/var\(--accent-control\)/);
+});
