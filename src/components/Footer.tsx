@@ -8,7 +8,7 @@ function Footer({ onShowShortcuts }: { onShowShortcuts?: () => void } = {}) {
       <div className="max-w-7xl mx-auto px-gutter py-section">
         <div className="flex flex-col items-center text-center space-y-between-lg">
           <div className="flex items-center gap-between-md">
-            <div className="w-10 h-10 rounded-lg bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center shadow-overlay">
+            <div className="w-10 h-10 rounded-sm bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center shadow-overlay">
               <span className="text-text-on-accent font-semibold text-xl">♪</span>
             </div>
             <div className="text-left">

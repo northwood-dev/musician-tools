@@ -196,11 +196,11 @@
   --rating-off: light-dark(var(--palette-gray-300), var(--palette-gray-300)); /* an empty one */
 
   /* Inverse: a dark band in both themes (the footer, a toast), and what sits on it */
-  --inverse: light-dark(var(--palette-gray-900), var(--palette-gray-950));
-  --inverse-to: light-dark(var(--palette-gray-800), var(--palette-gray-900)); /* the band's gradient end */
-  --inverse-border: light-dark(var(--palette-gray-700), var(--palette-gray-800));
+  --inverse: light-dark(var(--palette-slate-900), var(--palette-slate-950));
+  --inverse-to: light-dark(var(--palette-slate-800), var(--palette-slate-900)); /* the band's gradient end */
+  --inverse-border: light-dark(var(--palette-slate-700), var(--palette-slate-800));
   --text-on-inverse: light-dark(var(--palette-white), var(--palette-white));
-  --text-on-inverse-muted: light-dark(var(--palette-gray-400), var(--palette-gray-400));
+  --text-on-inverse-muted: light-dark(var(--palette-slate-400), var(--palette-slate-400));
   --accent-on-inverse: light-dark(var(--palette-brand-400), var(--palette-brand-400)); /* a link on the dark band */
   --accent-on-inverse-hover: light-dark(var(--palette-brand-300), var(--palette-brand-300));
 

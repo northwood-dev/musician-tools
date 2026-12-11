@@ -28,6 +28,7 @@ const PATTERNS: [string, RegExp][] = [
   ['Lines', /^--(border|focus)/],
   ['Accent', /^--accent/],
   ['Statuses', /^--(danger|warning|success|info)/],
+  ['Filter pastels', /^--pastel/],
 ];
 const GROUPS: [string, (name: string) => boolean][] = [
   ...PATTERNS.map(([group, pattern]): [string, (name: string) => boolean] => [group, name => pattern.test(name)]),

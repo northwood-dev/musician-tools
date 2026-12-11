@@ -49,4 +49,15 @@
 - **Look unchanged in phase A:**
   - Token values reproduce today's look, including Tailwind 3's palette.
   - Spacing snaps to the nearest step of the scale, so small shifts are expected and checked with before / after captures.
-  - The new look (phase B) is a later decision.
+  - The new look came in phase B.
+- **Phase B, the Calm · Airy look (#280):**
+  - It was chosen on a prototype running on the real pages (branch `prototype/phase-b-look`). Brutal, Hybrid and three Calm+ variants were tried; the calm, airy direction won.
+  - Values only:
+    - a slate-blue palette with a plain backdrop;
+    - radii 10 / 16 / 24 px, pill buttons, very soft shadows;
+    - Airy intent spacings (inside-lg 20 px, inside-xl 32 px, between-md 14 px, between-lg 20 px);
+    - the system font (no web font).
+  - Two brick changes:
+    - `Card tone="inset"`, for a card inside a card;
+    - active filter chips in four pastels, each chosen from the filter's value by a stable hash.
+  - The brand mark stays a rounded square (`rounded-sm`).

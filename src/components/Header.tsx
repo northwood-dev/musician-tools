@@ -94,7 +94,7 @@ function Header() {
               </button>
             )}
             <Link to="/" className="flex items-center gap-between-sm group">
-              <div className="w-8 h-8 rounded-lg bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
+              <div className="w-8 h-8 rounded-sm bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
                 <span className="text-text-on-accent font-semibold text-lg">♪</span>
               </div>
               {/* Keep the title visible down to ~360px (all common phones); only the

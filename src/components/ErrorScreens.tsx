@@ -65,7 +65,7 @@ export function AppErrorScreen() {
   return (
     <div className={`flex flex-col min-h-screen ${APP_BACKGROUND}`}>
       <div className="flex items-center justify-center gap-between-md pt-section">
-        <div className="w-10 h-10 rounded-lg bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
+        <div className="w-10 h-10 rounded-sm bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
           <span className="text-text-on-accent font-semibold text-xl">♪</span>
         </div>
         <span className="text-2xl font-semibold text-gradient">Musician Tools</span>
