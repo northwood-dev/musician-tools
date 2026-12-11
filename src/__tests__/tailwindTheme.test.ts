@@ -93,7 +93,8 @@ test('the radius and shadow scales are closed: only our steps generate (#267)', 
   expect(rule('rounded-lg')).toContain('var(--radius-lg)');
   expect(rule('rounded-full')).not.toBeNull();
   expect(rule('rounded-none')).not.toBeNull();
-  expect(rule('shadow-raised')).toContain('0 4px 12px -2px');
-  expect(rule('shadow-overlay')).toContain('0 10px 15px -3px');
+  // The shadow's value is the token's (#282: the Calm · Airy values), not a fixed literal here.
+  expect(rule('shadow-raised')).toContain('0 12px 32px -16px');
+  expect(rule('shadow-overlay')).toContain('0 24px 56px -16px');
   expect(rule('shadow-none')).not.toBeNull();
 });

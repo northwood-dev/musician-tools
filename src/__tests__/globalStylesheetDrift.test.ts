@@ -32,3 +32,11 @@ test('the guard catches what it should (probe)', () => {
 test('the global stylesheet is built on tokens: no dark:, no raw colour, no off-scale spacing, radius, shadow or type', () => {
   expect(offenders(CSS)).toEqual([]);
 });
+
+// #282 — phase B: the shared buttons are pills (fully rounded), the Calm · Airy shape.
+test('the shared buttons are pills', () => {
+  for (const name of ['btn-primary', 'btn-secondary', 'btn-danger']) {
+    const rule = new RegExp(`\\.${name}\\s*\\{[^}]*@apply([^;]*);`).exec(CSS);
+    expect([name, rule?.[1].split(/\s+/).includes('rounded-full')]).toEqual([name, true]);
+  }
+});

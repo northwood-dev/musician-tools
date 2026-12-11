@@ -338,13 +338,13 @@
   --spacing-inside-xs: 0.25rem;
   --spacing-inside-sm: 0.5rem;
   --spacing-inside-md: 0.75rem;
-  --spacing-inside-lg: 1rem;
-  --spacing-inside-xl: 1.5rem;
+  --spacing-inside-lg: 1.25rem;
+  --spacing-inside-xl: 2rem;
 
   --spacing-between-xs: 0.25rem;
   --spacing-between-sm: 0.5rem;
-  --spacing-between-md: 0.75rem;
-  --spacing-between-lg: 1rem;
+  --spacing-between-md: 0.875rem;
+  --spacing-between-lg: 1.25rem;
   --spacing-between-xl: 1.5rem;
 
   /* The smallest comfortable touch target (WCAG 2.5.5) */
@@ -369,12 +369,12 @@
      shadow-lg, or a bare `rounded` or `shadow`, generate nothing (rounded-full, rounded-none
      and shadow-none are not theme steps: they stay). zoneDrift refuses them in the source too. */
   --radius-*: initial;
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
+  --radius-sm: 0.625rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
 
   /* A card or panel resting on the page; a dialog or menu above everything */
   --shadow-*: initial;
-  --shadow-raised: 0 4px 12px -2px rgb(0 0 0 / 0.08);
-  --shadow-overlay: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-raised: 0 1px 2px rgb(15 23 42 / 0.03), 0 12px 32px -16px rgb(15 23 42 / 0.16);
+  --shadow-overlay: 0 24px 56px -16px rgb(15 23 42 / 0.3);
 }
