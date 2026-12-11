@@ -79,11 +79,11 @@ function MergeForm({ line, notice, busy, onCancel, onMerge }: {
 
   return (
     <form
-      className="space-y-4"
+      className="flex flex-col gap-between-lg"
       onSubmit={(e) => { e.preventDefault(); if (allDecided && !busy) onMerge(decisions); }}
     >
       {notice && <Notice tone="warning">{notice}</Notice>}
-      <p className="text-sm text-gray-600 dark:text-gray-300">
+      <p className="text-sm text-text-muted">
         Decide each value that differs. Accepting one corrects the Catalog entry; then the suggesters&apos; songs are tied to it.
         Suggesters who left a value empty will be offered the Catalog&apos;s value.
       </p>
@@ -95,16 +95,16 @@ function MergeForm({ line, notice, busy, onCancel, onMerge }: {
         const current = decisions[difference.field];
         const choose = (decision: MergeDecision) => setDecisions(prev => ({ ...prev, [difference.field]: decision }));
         return (
-          <fieldset key={difference.field} className="rounded-md border border-gray-200 dark:border-gray-700 p-3">
-            <legend className="px-1 text-sm font-medium text-gray-900 dark:text-gray-100">{label}</legend>
-            <p className="text-sm text-gray-600 dark:text-gray-300 mb-2">Catalog: {show(difference.field, difference.catalog)}</p>
-            <div className="space-y-1">
+          <fieldset key={difference.field} className="rounded-md border border-border p-inside-md">
+            <legend className="px-inside-xs text-sm font-medium text-text">{label}</legend>
+            <p className="text-sm text-text-muted mb-between-sm">Catalog: {show(difference.field, difference.catalog)}</p>
+            <div className="flex flex-col gap-between-xs">
               {others.map(option => (
-                <label key={JSON.stringify(option.value)} className="flex items-center gap-2 text-sm min-h-[44px] cursor-pointer">
+                <label key={JSON.stringify(option.value)} className="flex items-center gap-between-sm text-sm min-h-tap-target cursor-pointer">
                   <input
                     type="radio"
                     name={name}
-                    className="h-4 w-4 accent-brand-500 dark:accent-brand-400"
+                    className="h-4 w-4 accent-accent-control"
                     checked={typeof current === 'object' && same(current.accept, option.value)}
                     onChange={() => choose({ accept: option.value })}
                     disabled={busy}
@@ -112,11 +112,11 @@ function MergeForm({ line, notice, busy, onCancel, onMerge }: {
                   Accept {show(difference.field, option.value)} ({usersLabel(option.users)})
                 </label>
               ))}
-              <label className="flex items-center gap-2 text-sm min-h-[44px] cursor-pointer">
+              <label className="flex items-center gap-between-sm text-sm min-h-tap-target cursor-pointer">
                 <input
                   type="radio"
                   name={name}
-                  className="h-4 w-4 accent-brand-500 dark:accent-brand-400"
+                  className="h-4 w-4 accent-accent-control"
                   checked={current === 'reject'}
                   onChange={() => choose('reject')}
                   disabled={busy}
@@ -127,11 +127,11 @@ function MergeForm({ line, notice, busy, onCancel, onMerge }: {
           </fieldset>
         );
       })}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-between-sm">
         <Link to={`/catalog/admin/${line.catalog?.uid}`} className="btn-link">Edit the Catalog entry</Link>
-        <div className="flex gap-2">
-          <button type="button" className="btn-secondary btn-sm min-h-[44px]" onClick={onCancel} disabled={busy}>Cancel</button>
-          <button type="submit" className="btn-primary btn-sm min-h-[44px]" disabled={!allDecided || busy}>
+        <div className="flex gap-between-sm">
+          <button type="button" className="btn-secondary btn-sm min-h-tap-target" onClick={onCancel} disabled={busy}>Cancel</button>
+          <button type="submit" className="btn-primary btn-sm min-h-tap-target" disabled={!allDecided || busy}>
             {busy ? 'Merging…' : 'Merge'}
           </button>
         </div>

@@ -10,9 +10,6 @@ const SRC = join(__dirname, '..');
 const LEGACY_CARDS = [
   'components/BulkActionBar.tsx',
   'components/SongsList.tsx',
-  'pages/CatalogAdmin.tsx',
-  'pages/CatalogArtistAliases.tsx',
-  'pages/CatalogEntry.tsx',
   'pages/MyHeatmapPage.tsx',
   'pages/MyInstrumentsPage.tsx',
   'pages/MyPlaylistsPage.tsx',
@@ -21,9 +18,6 @@ const LEGACY_CARDS = [
 ];
 
 const LEGACY_TITLES = [
-  'pages/Catalog.tsx',
-  'pages/CatalogCollectionCompose.tsx',
-  'pages/CatalogManage.tsx',
   'pages/MyHeatmapPage.tsx',
   'pages/MySessionsPage.tsx',
 ];

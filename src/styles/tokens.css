@@ -117,6 +117,9 @@
   --control: light-dark(var(--palette-gray-100), var(--palette-gray-700)); /* a secondary button */
   --control-hover: light-dark(var(--palette-gray-200), var(--palette-gray-600));
   --surface-hover: light-dark(var(--palette-gray-50), var(--palette-gray-700)); /* a hovered row or header on a raised surface */
+  --selected: light-dark(var(--palette-blue-50), color-mix(in srgb, var(--palette-blue-900) 40%, transparent)); /* a selected table row */
+  --selected-hover: light-dark(var(--palette-blue-100), color-mix(in srgb, var(--palette-blue-900) 60%, transparent));
+  --scrim: light-dark(color-mix(in srgb, var(--palette-black) 20%, transparent), color-mix(in srgb, var(--palette-black) 20%, transparent)); /* darkens a picture or gradient under light text */
 
   /* The app backdrop: a diagonal gradient through three colours */
   --backdrop-from: light-dark(var(--palette-gray-50), var(--palette-gray-900));
@@ -146,6 +149,8 @@
   --accent-gradient-to: light-dark(var(--palette-purple-600), var(--palette-purple-400));
   --brand-mark-from: light-dark(var(--palette-brand-500), var(--palette-brand-500)); /* the app's logo tile, the same in both themes */
   --brand-mark-to: light-dark(var(--palette-purple-600), var(--palette-purple-600));
+  --highlight-from: light-dark(var(--palette-brand-600), var(--palette-brand-600)); /* a featured tile's gradient (a curated collection), the same in both themes */
+  --highlight-to: light-dark(var(--palette-sky-700), var(--palette-sky-700));
 
   /* Statuses: the colour itself (text, icons), a solid fill, and the soft box of a Notice */
   --danger: light-dark(var(--palette-red-600), var(--palette-red-400));
@@ -161,7 +166,9 @@
   --warning-soft-text: light-dark(var(--palette-amber-900), var(--palette-amber-200));
 
   --success: light-dark(var(--palette-green-600), var(--palette-green-400));
+  --success-solid: light-dark(var(--palette-green-500), var(--palette-green-500));
   --success-soft: light-dark(var(--palette-green-50), color-mix(in srgb, var(--palette-green-900) 40%, transparent));
+  --success-soft-hover: light-dark(var(--palette-green-200), color-mix(in srgb, var(--palette-green-900) 60%, transparent));
   --success-soft-border: light-dark(var(--palette-green-200), var(--palette-green-800));
   --success-soft-text: light-dark(var(--palette-green-800), var(--palette-green-200));
 
@@ -202,6 +209,9 @@
   --color-control: var(--control);
   --color-control-hover: var(--control-hover);
   --color-surface-hover: var(--surface-hover);
+  --color-selected: var(--selected);
+  --color-selected-hover: var(--selected-hover);
+  --color-scrim: var(--scrim);
   --color-backdrop-from: var(--backdrop-from);
   --color-backdrop-via: var(--backdrop-via);
   --color-backdrop-to: var(--backdrop-to);
@@ -223,6 +233,8 @@
   --color-accent-gradient-to: var(--accent-gradient-to);
   --color-brand-mark-from: var(--brand-mark-from);
   --color-brand-mark-to: var(--brand-mark-to);
+  --color-highlight-from: var(--highlight-from);
+  --color-highlight-to: var(--highlight-to);
   --color-danger: var(--danger);
   --color-danger-solid: var(--danger-solid);
   --color-danger-solid-hover: var(--danger-solid-hover);
@@ -234,7 +246,9 @@
   --color-warning-soft-border: var(--warning-soft-border);
   --color-warning-soft-text: var(--warning-soft-text);
   --color-success: var(--success);
+  --color-success-solid: var(--success-solid);
   --color-success-soft: var(--success-soft);
+  --color-success-soft-hover: var(--success-soft-hover);
   --color-success-soft-border: var(--success-soft-border);
   --color-success-soft-text: var(--success-soft-text);
   --color-info: var(--info);

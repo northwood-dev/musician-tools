@@ -9,6 +9,7 @@ import { CATALOG_ENTRY_GONE_MESSAGE } from '../constants/catalogMessages';
 import AddAsInstrumentSelect from '../components/AddAsInstrumentSelect';
 import { useAddAsInstrument } from '../hooks/useAddAsInstrument';
 import { Page, PageTitle } from '../components/Page';
+import { Card } from '../components/Card';
 
 // Read-only detail of a Catalog entry (story 19.3). Intrinsic fields only (DL-17) +
 // clickable streaming links. A deep-link to a removed/unknown entry shows a calm
@@ -21,8 +22,8 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
   if (value === null || value === undefined || value === '') return null;
   return (
     <div>
-      <div className="text-xs uppercase tracking-wide text-gray-400">{label}</div>
-      <div className="text-gray-900 dark:text-gray-100">{value}</div>
+      <div className="text-xs uppercase tracking-wide text-text-subtle">{label}</div>
+      <div className="text-text">{value}</div>
     </div>
   );
 }
@@ -66,8 +67,8 @@ export default function CatalogEntry() {
   if (notFound) {
     return (
       <Page width="content" title="Catalog entry not found">
-        <p className="text-gray-600 dark:text-gray-300">{CATALOG_ENTRY_GONE_MESSAGE}</p>
-        <Link to="/catalog" className="btn-secondary mt-4">Browse the Catalog</Link>
+        <p className="text-text-muted">{CATALOG_ENTRY_GONE_MESSAGE}</p>
+        <Link to="/catalog" className="btn-secondary mt-between-lg">Browse the Catalog</Link>
       </Page>
     );
   }
@@ -75,8 +76,8 @@ export default function CatalogEntry() {
   if (error || !entry) {
     return (
       <Page width="content" title="Something went wrong">
-        <p className="text-gray-600 dark:text-gray-300">The entry could not be loaded. Please try again in a moment.</p>
-        <Link to="/catalog" className="btn-secondary mt-4">Browse the Catalog</Link>
+        <p className="text-text-muted">The entry could not be loaded. Please try again in a moment.</p>
+        <Link to="/catalog" className="btn-secondary mt-between-lg">Browse the Catalog</Link>
       </Page>
     );
   }
@@ -86,15 +87,15 @@ export default function CatalogEntry() {
   return (
     <Page width="content">
       {/* Artist-led header (DL-18). */}
-      <p className="text-sm text-gray-500 dark:text-gray-400">{entry.artist || '—'}</p>
-      <PageTitle className="mb-4">{entry.title}</PageTitle>
+      <p className="text-sm text-text-subtle">{entry.artist || '—'}</p>
+      <PageTitle className="mb-between-lg">{entry.title}</PageTitle>
 
-      <div className="mb-6 space-y-3">
+      <div className="mb-between-xl flex flex-col gap-between-md">
         <AddAsInstrumentSelect addAs={addAs} />
         <CatalogAddButton entry={entry} existingSong={findExisting(entry)} addAs={addAs} onAdded={addToCache} />
       </div>
 
-      <div className="card-base p-4 sm:p-6 grid grid-cols-2 sm:grid-cols-3 gap-4">
+      <Card className="sm:p-inside-xl grid grid-cols-2 sm:grid-cols-3 gap-between-lg">
         <Field label="Key" value={entry.key} />
         <Field label="BPM" value={entry.bpm ?? undefined} />
         <Field label="Mode" value={entry.mode} />
@@ -104,12 +105,12 @@ export default function CatalogEntry() {
         <Field label="Language" value={asList(entry.language)} />
         <Field label="Album" value={entry.album} />
         <Field label="Pitch standard" value={entry.pitchStandard ?? undefined} />
-      </div>
+      </Card>
 
       {links.length > 0 && (
-        <div className="mt-6">
-          <div className="text-xs uppercase tracking-wide text-gray-400 mb-2">Listen</div>
-          <div className="flex flex-wrap gap-2">
+        <div className="mt-between-xl">
+          <div className="text-xs uppercase tracking-wide text-text-subtle mb-between-sm">Listen</div>
+          <div className="flex flex-wrap gap-between-sm">
             {links.map(link => (
               <a
                 key={link.url}
@@ -125,7 +126,7 @@ export default function CatalogEntry() {
         </div>
       )}
 
-      <Link to="/catalog" className="inline-block mt-8 text-sm text-brand-600 dark:text-brand-400 hover:underline">← Browse the Catalog</Link>
+      <Link to="/catalog" className="inline-block mt-between-xl text-sm text-accent-text hover:underline">← Browse the Catalog</Link>
     </Page>
   );
 }

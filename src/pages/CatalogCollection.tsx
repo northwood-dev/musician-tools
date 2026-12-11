@@ -17,6 +17,7 @@ import { Notice } from '../components/Notice';
 import { Page, PageTitle } from '../components/Page';
 import { EmptyState } from '../components/EmptyState';
 import { songLabel } from '../utils/songLabel';
+import { cn } from '../utils/cn';
 
 // Story 20.4: user-facing detail of a curated Collection. Shows its members and lets
 // the user import the WHOLE collection into their Songlist in one action (a mirror
@@ -132,10 +133,10 @@ export default function CatalogCollection() {
   if (notFound || error || !collection) {
     return (
       <Page width="content" title={notFound ? 'Collection not found' : 'Something went wrong'}>
-        <p className="text-gray-600 dark:text-gray-300">
+        <p className="text-text-muted">
           {notFound ? 'This collection no longer exists.' : 'The collection could not be loaded. Please try again in a moment.'}
         </p>
-        <Link to="/catalog" className="btn-secondary mt-4">Browse the Catalog</Link>
+        <Link to="/catalog" className="btn-secondary mt-between-lg">Browse the Catalog</Link>
       </Page>
     );
   }
@@ -155,11 +156,11 @@ export default function CatalogCollection() {
         </>
       )}
     >
-      <div className="mb-3 space-y-3">
+      <div className="mb-between-md flex flex-col gap-between-md">
         <AddAsInstrumentSelect addAs={addAs} disabled={bulkAdd.running || importing} />
         <button
           type="button"
-          className="btn-primary min-h-[44px]"
+          className="btn-primary min-h-tap-target"
           onClick={() => { if (addAs.requireChoice()) setConfirmOpen(true); }}
           disabled={importing || count === 0 || bulkAdd.running || confirmAddOpen}
         >
@@ -169,13 +170,13 @@ export default function CatalogCollection() {
 
       {/* Persistent inline result — stays visible after the import (not a fleeting toast). */}
       {result && (
-        <Notice key={result.isError ? 'error' : 'success'} tone={result.isError ? 'error' : 'success'} className="mb-6">
+        <Notice key={result.isError ? 'error' : 'success'} tone={result.isError ? 'error' : 'success'} className="mb-between-xl">
           {!result.isError && <span aria-hidden="true">✓ </span>}
           {result.message}
         </Notice>
       )}
 
-      <BulkActionBar count={selection.size} noun="song" nounPlural="songs" className="mb-4">
+      <BulkActionBar count={selection.size} noun="song" nounPlural="songs" className="mb-between-lg">
         <button
           type="button"
           className="btn-primary btn-sm"
@@ -202,18 +203,18 @@ export default function CatalogCollection() {
           message={describeAddRecap(bulkAdd.recap)}
           negative={isAddRecapNegative(bulkAdd.recap)}
           onDismiss={() => bulkAdd.setRecap(null)}
-          className="mb-4"
+          className="mb-between-lg"
         />
       )}
 
       {count === 0 ? (
         <EmptyState>This collection is empty.</EmptyState>
       ) : (
-        <div className="overflow-auto rounded-lg border border-gray-200 dark:border-gray-700">
+        <div className="overflow-auto rounded-lg border border-border">
           <table className="min-w-full text-sm">
-            <thead className="bg-gray-50 dark:bg-gray-800">
-              <tr className="text-left text-gray-500 dark:text-gray-400">
-                <th scope="col" className={selectionCell('px-3 py-2 w-12 text-center')}>
+            <thead className="bg-surface-muted">
+              <tr className="text-left text-text-subtle">
+                <th scope="col" className={selectionCell('px-inside-md py-inside-sm w-12 text-center')}>
                   <SelectAllCheckbox
                     allSelected={selection.allDisplayedSelected(selectableUids)}
                     someSelected={selection.someDisplayedSelected(selectableUids)}
@@ -221,10 +222,10 @@ export default function CatalogCollection() {
                     disabled={bulkAdd.running}
                   />
                 </th>
-                <th scope="col" className="px-3 py-2 font-medium">Artist</th>
-                <th scope="col" className="px-3 py-2 font-medium">Title</th>
-                <th scope="col" className="px-3 py-2 font-medium">Key</th>
-                <th scope="col" className="px-3 py-2 font-medium text-right">BPM</th>
+                <th scope="col" className="px-inside-md py-inside-sm font-medium">Artist</th>
+                <th scope="col" className="px-inside-md py-inside-sm font-medium">Title</th>
+                <th scope="col" className="px-inside-md py-inside-sm font-medium">Key</th>
+                <th scope="col" className="px-inside-md py-inside-sm font-medium text-right">BPM</th>
               </tr>
             </thead>
             <tbody>
@@ -232,9 +233,9 @@ export default function CatalogCollection() {
                 // No row click: this view has no per-song destination.
                 <tr
                   key={entry.uid}
-                  className={`border-t border-gray-100 dark:border-gray-700 ${selection.isSelected(entry.uid) ? 'bg-blue-50 dark:bg-blue-900/40' : ''}`}
+                  className={cn('border-t border-border-subtle', selection.isSelected(entry.uid) && 'bg-selected')}
                 >
-                  <td className={selectionCell('px-3 py-2 w-12 text-center')}>
+                  <td className={selectionCell('px-inside-md py-inside-sm w-12 text-center')}>
                     <RowSelectionCheckbox
                       checked={selection.isSelected(entry.uid)}
                       onChange={() => userToggle(entry.uid)}
@@ -242,15 +243,15 @@ export default function CatalogCollection() {
                       disabled={bulkAdd.running || goneUids.has(entry.uid)}
                     />
                   </td>
-                  <td className="px-3 py-2 text-gray-900 dark:text-gray-100 whitespace-nowrap">{entry.artist || '—'}</td>
-                  <td className="px-3 py-2 font-medium text-gray-900 dark:text-gray-100">
+                  <td className="px-inside-md py-inside-sm text-text whitespace-nowrap">{entry.artist || '—'}</td>
+                  <td className="px-inside-md py-inside-sm font-medium text-text">
                     {entry.title}
                     {goneUids.has(entry.uid) && (
-                      <span role="status" className="block text-xs font-normal text-gray-500 dark:text-gray-400">{CATALOG_ENTRY_GONE_MESSAGE}</span>
+                      <span role="status" className="block text-xs font-normal text-text-subtle">{CATALOG_ENTRY_GONE_MESSAGE}</span>
                     )}
                   </td>
-                  <td className="px-3 py-2 text-gray-600 dark:text-gray-300 whitespace-nowrap">{entry.key || '—'}</td>
-                  <td className="px-3 py-2 text-gray-600 dark:text-gray-300 whitespace-nowrap text-right">{entry.bpm ?? '—'}</td>
+                  <td className="px-inside-md py-inside-sm text-text-muted whitespace-nowrap">{entry.key || '—'}</td>
+                  <td className="px-inside-md py-inside-sm text-text-muted whitespace-nowrap text-right">{entry.bpm ?? '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -258,7 +259,7 @@ export default function CatalogCollection() {
         </div>
       )}
 
-      <Link to="/catalog" className="inline-block mt-8 text-sm text-brand-600 dark:text-brand-400 hover:underline">← Browse the Catalog</Link>
+      <Link to="/catalog" className="inline-block mt-between-xl text-sm text-accent-text hover:underline">← Browse the Catalog</Link>
 
       <ConfirmDialog
         isOpen={confirmAddOpen}

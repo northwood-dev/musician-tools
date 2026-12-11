@@ -12,19 +12,19 @@ export type CollectionCardData = {
 
 export default function CollectionCard({ collection }: { collection: CollectionCardData }) {
   return (
-    <div className="relative overflow-hidden rounded-lg bg-linear-to-br from-brand-600 to-primary-700 min-h-[88px] shadow-xs">
+    <div className="relative overflow-hidden rounded-lg bg-linear-to-br from-highlight-from to-highlight-to min-h-[88px] shadow-xs">
       {/* Scrim for text contrast over the gradient (both themes). */}
-      <div className="absolute inset-0 bg-black/20" aria-hidden="true" />
-      <div className="relative p-4 flex h-full flex-col justify-between">
-        <h3 className="font-semibold text-white leading-tight line-clamp-2">{collection.name}</h3>
-        <p className="mt-2 text-xs text-white/80">
+      <div className="absolute inset-0 bg-scrim" aria-hidden="true" />
+      <div className="relative p-inside-lg flex h-full flex-col justify-between">
+        <h3 className="font-semibold text-text-on-accent leading-tight line-clamp-2">{collection.name}</h3>
+        <p className="mt-between-sm text-xs text-text-on-accent/80">
           {collection.songCount} {collection.songCount === 1 ? 'song' : 'songs'}
         </p>
       </div>
       {/* Stretched-link: covers the whole tile. */}
       <Link
         to={`/catalog/collections/${collection.uid}`}
-        className="absolute inset-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 rounded-lg"
+        className="absolute inset-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-text-on-accent/80 rounded-lg"
         aria-label={`Open the ${collection.name} collection`}
       />
     </div>

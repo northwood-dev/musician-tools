@@ -17,6 +17,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import AddAsInstrumentSelect from '../components/AddAsInstrumentSelect';
 import { useAddAsInstrument, describeAddAsChoice } from '../hooks/useAddAsInstrument';
 import { Page } from '../components/Page';
+import { SectionTitle } from '../components/Section';
 import { EmptyState } from '../components/EmptyState';
 import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 
@@ -186,7 +187,7 @@ export default function Catalog() {
   return (
     <Page width="wide" title="Catalog">
 
-      <AddAsInstrumentSelect addAs={addAs} disabled={bulkAdd.running} className="mb-4" />
+      <AddAsInstrumentSelect addAs={addAs} disabled={bulkAdd.running} className="mb-between-lg" />
 
       {/* Search is always above the list (DL-5). */}
       <input
@@ -200,7 +201,7 @@ export default function Catalog() {
         onChange={e => setSearchInput(e.target.value)}
       />
 
-      <div className="mt-4">
+      <div className="mt-between-lg">
         <CatalogFilters
           facets={facets}
           selected={{ genre: asArr(genre), key: asArr(key), mode: asArr(mode), timeSignature: asArr(timeSignature) }}
@@ -214,20 +215,20 @@ export default function Catalog() {
       {(() => {
         const railCollections = (!hasQuery && collections) ? collections.filter(c => c.songCount > 0) : [];
         return railCollections.length > 0 && (
-          <section className="mt-6" aria-labelledby="collections-rail-heading">
-            <h2 id="collections-rail-heading" className="text-lg font-medium text-gray-800 dark:text-gray-200 mb-2">Collections</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <section className="mt-between-xl" aria-labelledby="collections-rail-heading">
+            <SectionTitle id="collections-rail-heading" className="mb-between-sm">Collections</SectionTitle>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-between-md">
               {railCollections.map(c => <CollectionCard key={c.uid} collection={c} />)}
             </div>
           </section>
         );
       })()}
 
-      <div className="flex items-center justify-between mt-6 mb-2">
-        <h2 className="text-lg font-medium text-gray-800 dark:text-gray-200" aria-live="polite">
+      <div className="flex items-center justify-between mt-between-xl mb-between-sm">
+        <SectionTitle aria-live="polite">
           {/* #216: no count once the list failed — an old or zero total would be read out above the error */}
           {hasQuery ? (error ? 'Results' : `Results (${total})`) : 'All songs'}
-        </h2>
+        </SectionTitle>
         {hasQuery && (
           <button type="button" className="btn-secondary btn-sm" onClick={() => setSearchParams(new URLSearchParams())}>
             Clear filters
@@ -249,7 +250,7 @@ export default function Catalog() {
           a failed refetch) must not take away the recap of a batch that just wrote to
           the songlist, nor the Clear selection escape hatch for a selection that
           survives pagination. */}
-      <BulkActionBar count={selection.size} noun="song" nounPlural="songs" className="mb-4">
+      <BulkActionBar count={selection.size} noun="song" nounPlural="songs" className="mb-between-lg">
         <button
           type="button"
           className="btn-primary btn-sm"
@@ -274,7 +275,7 @@ export default function Catalog() {
           message={describeAddRecap(bulkAdd.recap)}
           negative={isAddRecapNegative(bulkAdd.recap)}
           onDismiss={() => bulkAdd.setRecap(null)}
-          className="mb-4"
+          className="mb-between-lg"
         />
       )}
 

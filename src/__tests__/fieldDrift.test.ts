@@ -41,14 +41,10 @@ test('no field or label recipe is written by hand', () => {
 // file that no longer needs its exemption fails too, so it gets removed.
 const LEGACY_FIELDS = [
   'components/AddAsInstrumentSelect.tsx',
-  'components/CatalogFilters.tsx',
   'components/SongForm.tsx',
   'components/SongFormInstruments.tsx',
   'components/SongsList.tsx',
   'components/StreamingLinksEditor.tsx',
-  'pages/CatalogAdmin.tsx',
-  'pages/CatalogArtistAliases.tsx',
-  'pages/CatalogCollectionCompose.tsx',
   'pages/LoginPage.tsx',
   'pages/MyPlaylistsPage.tsx',
   'pages/RegisterPage.tsx',
