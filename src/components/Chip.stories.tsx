@@ -10,22 +10,22 @@ type Story = StoryObj<typeof meta>;
 
 export const All: Story = {
   render: () => (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
+    <div className="space-y-between-lg">
+      <div className="flex flex-wrap gap-between-sm">
         <RemovableChip label="Rock" onRemove={fn()} />
         <RemovableChip label="Warmups" onRemove={fn()} dimmed ariaLabel="Warmups, being removed — click to keep" />
         <RemovableChip label="Jazz" onRemove={fn()} disabled />
         <RemovableChip label="Gig set" onRemove={fn()} busy />
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-between-sm">
         <ToggleChip pressed onToggle={fn()}>Rock</ToggleChip>
         <ToggleChip pressed={false} onToggle={fn()}>Reggae</ToggleChip>
         <ToggleChip pressed={false} onToggle={fn()} disabled>Disabled</ToggleChip>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-between-sm">
         <Chip>
           <a href="#yt" className="hover:underline">YouTube</a>
-          <CloseButton label="Remove YouTube link" onClick={fn()} tone="inherit" className="-my-1 -mr-2" />
+          <CloseButton label="Remove YouTube link" onClick={fn()} tone="inherit" className="-my-between-xs -mr-between-sm" />
         </Chip>
         <Tag>Draft</Tag>
         <button type="button" className="btn-secondary btn-sm" aria-label="Suggestions, 3 waiting">Suggestions<CountBadge count={3} /></button>

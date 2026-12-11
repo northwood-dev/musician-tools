@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
+import { cn } from '../utils/cn';
 import { CloseButton } from './CloseButton';
 import { defaultAnnounce } from './noticeAnnounce';
 
-// The message block of the design pass (#141, #153): one recipe per tone, dark mode
-// included, instead of the red / amber / green / grey boxes copied by hand page by page.
+// The message block of the design pass (#141, #153): one recipe per tone, from the status
+// tokens (light and dark come with them), instead of the red / amber / green / grey boxes copied by hand page by page.
 //
 //   error   red        announced at once (alert)
 //   warning amber      announced politely (status)
@@ -21,18 +22,19 @@ import { defaultAnnounce } from './noticeAnnounce';
 // `variant="strip"` is the full-width bar under the header (verify-email banner); the
 // default is a box. `action` sits on the right of the message (e.g. a Refresh button);
 // `onDismiss` adds a ✕ that always has a name; `bodyClassName` lays out the message part
-// (e.g. `space-y-2` for a title and a paragraph).
+// (e.g. `space-y-between-sm` for a title and a paragraph).
 export type NoticeTone = 'error' | 'warning' | 'info' | 'success';
 
 const TONE: Record<NoticeTone, string> = {
-  error: 'border-red-200 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-900/40 dark:text-red-200',
-  warning: 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-900/40 dark:text-amber-200',
-  info: 'border-gray-200 bg-gray-50 text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200',
-  success: 'border-green-200 bg-green-50 text-green-800 dark:border-green-800 dark:bg-green-900/40 dark:text-green-200',
+  error: 'border-danger-soft-border bg-danger-soft text-danger-soft-text',
+  warning: 'border-warning-soft-border bg-warning-soft text-warning-soft-text',
+  // Grey, not the sky info colour: a neutral box on the neutral tokens.
+  info: 'border-border bg-surface-muted text-text-muted',
+  success: 'border-success-soft-border bg-success-soft text-success-soft-text',
 };
 
 const SHAPE = {
-  box: 'rounded-lg border px-4 py-3',
+  box: 'rounded-lg border px-inside-lg py-inside-md',
   strip: 'border-b',
 };
 
@@ -62,22 +64,22 @@ export function Notice({
 }) {
   const body = (
     <>
-      <div className={`min-w-0 flex-1 ${bodyClassName}`}>{children}</div>
+      <div className={cn('min-w-0 flex-1', bodyClassName)}>{children}</div>
       {action && <div className="shrink-0">{action}</div>}
-      {onDismiss && <CloseButton label={dismissLabel} onClick={onDismiss} tone="inherit" className="-my-1" />}
+      {onDismiss && <CloseButton label={dismissLabel} onClick={onDismiss} tone="inherit" className="-my-between-xs" />}
     </>
   );
   return (
     <div
       role={announce === 'none' ? undefined : announce}
       aria-label={label}
-      className={`${SHAPE[variant]} ${TONE[tone]} text-sm ${className}`}
+      className={cn(SHAPE[variant], TONE[tone], 'text-sm', className)}
     >
       {variant === 'strip' ? (
-        <div className="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-1">{body}</div>
+        <div className="max-w-7xl mx-auto px-inside-lg py-inside-sm flex flex-wrap items-center gap-x-between-md gap-y-between-xs">{body}</div>
       ) : (
         // Centred next to an action button; top-aligned otherwise, for multi-line messages.
-        <div className={`flex flex-wrap justify-between gap-3 ${action ? 'items-center' : 'items-start'}`}>{body}</div>
+        <div className={cn('flex flex-wrap justify-between gap-between-md', action ? 'items-center' : 'items-start')}>{body}</div>
       )}
     </div>
   );

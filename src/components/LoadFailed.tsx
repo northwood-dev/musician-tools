@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from '../utils/cn';
 
 // The failed-load block of the design pass (#216): what a list says when it could not be
 // loaded — a centred line saying WHAT didn't load ("Couldn't load the Catalog."), announced
@@ -25,9 +26,9 @@ export function LoadFailed({
   return (
     <div role="alert" aria-label={label}>
       {failed && (
-        <div className={`px-4 py-10 text-center text-sm text-gray-600 dark:text-gray-300 ${className}`}>
+        <div className={cn('px-inside-lg py-inside-xl text-center text-sm text-text-muted', className)}>
           <p>{children}</p>
-          <button type="button" className="btn-secondary mt-3" onClick={onRetry}>Retry</button>
+          <button type="button" className="btn-secondary mt-between-md" onClick={onRetry}>Retry</button>
         </div>
       )}
     </div>

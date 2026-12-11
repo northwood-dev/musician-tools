@@ -8,7 +8,7 @@ function Opener({ label, children }: { label: string; children: (close: () => vo
   // Closed at first: the docs page shows every story at once, and open modals would stack.
   const [open, setOpen] = useState(false);
   return (
-    <div className="p-4">
+    <div className="p-inside-lg">
       <button type="button" className="btn-primary btn-sm" onClick={() => setOpen(true)}>{label}</button>
       {open && children(() => setOpen(false))}
     </div>
@@ -44,7 +44,7 @@ export const WithContent: Story = {
     <Opener label="Help">
       {close => (
         <Dialog open onClose={close} title="Keyboard shortcuts" size="md">
-          <p className="text-sm text-gray-700 dark:text-gray-300">Any content: a table, a form, a switch…</p>
+          <p className="text-sm text-text-muted">Any content: a table, a form, a switch…</p>
         </Dialog>
       )}
     </Opener>

@@ -122,6 +122,7 @@
   --selected: light-dark(var(--palette-blue-50), color-mix(in srgb, var(--palette-blue-900) 40%, transparent)); /* a selected table row */
   --selected-hover: light-dark(var(--palette-blue-100), color-mix(in srgb, var(--palette-blue-900) 60%, transparent));
   --scrim: light-dark(color-mix(in srgb, var(--palette-black) 20%, transparent), color-mix(in srgb, var(--palette-black) 20%, transparent)); /* darkens a picture or gradient under light text */
+  --scrim-modal: light-dark(color-mix(in srgb, var(--palette-black) 50%, transparent), color-mix(in srgb, var(--palette-black) 70%, transparent)); /* dims the page behind a modal window */
 
   /* The app backdrop: a diagonal gradient through three colours */
   --backdrop-from: light-dark(var(--palette-gray-50), var(--palette-gray-900));
@@ -134,6 +135,7 @@
   --text-subtle: light-dark(var(--palette-gray-500), var(--palette-gray-400)); /* hints, meta */
   --text-placeholder: light-dark(var(--palette-gray-400), var(--palette-gray-500));
   --text-on-accent: light-dark(var(--palette-white), var(--palette-white));
+  --text-on-accent-control: light-dark(var(--palette-white), var(--palette-gray-900)); /* text on an accent-control fill: a count badge */
 
   /* Lines */
   --border: light-dark(var(--palette-gray-200), var(--palette-gray-700));
@@ -237,6 +239,7 @@
   --color-selected: var(--selected);
   --color-selected-hover: var(--selected-hover);
   --color-scrim: var(--scrim);
+  --color-scrim-modal: var(--scrim-modal);
   --color-backdrop-from: var(--backdrop-from);
   --color-backdrop-via: var(--backdrop-via);
   --color-backdrop-to: var(--backdrop-to);
@@ -245,6 +248,7 @@
   --color-text-subtle: var(--text-subtle);
   --color-text-placeholder: var(--text-placeholder);
   --color-text-on-accent: var(--text-on-accent);
+  --color-text-on-accent-control: var(--text-on-accent-control);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-border-subtle: var(--border-subtle);

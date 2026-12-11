@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from '../utils/cn';
 
 // The page block of the design pass (#141, #155): the frame of every app page — its
 // width, its margins and its one main title (the page's level-1 heading). Six widths and
@@ -15,13 +16,13 @@ const WIDTH: Record<PageWidth, string> = {
   wide: 'max-w-7xl',
 };
 
-const PAGE_TITLE = 'text-2xl font-semibold text-gray-900 dark:text-gray-100';
+const PAGE_TITLE = 'text-2xl font-semibold text-text';
 
 // The main title on its own, for a page whose title is editable in place (a collection
 // being renamed): the page passes no `title` to <Page> and renders this where it needs it,
 // `sr-only` while the input stands in for it, so the page always keeps its one h1.
 export function PageTitle({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <h1 className={`${PAGE_TITLE} ${className}`}>{children}</h1>;
+  return <h1 className={cn(PAGE_TITLE, className)}>{children}</h1>;
 }
 
 export function Page({
@@ -40,14 +41,14 @@ export function Page({
   className?: string;
 }) {
   return (
-    <div className={`${WIDTH[width]} mx-auto px-4 sm:px-6 lg:px-8 py-8 ${className}`}>
+    <div className={cn(WIDTH[width], 'mx-auto px-gutter py-section', className)}>
       {title && (
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div className="mb-between-xl flex flex-wrap items-start justify-between gap-between-md">
           <div className="min-w-0">
             <PageTitle>{title}</PageTitle>
-            {description && <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{description}</p>}
+            {description && <p className="mt-between-xs text-sm text-text-muted">{description}</p>}
           </div>
-          {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+          {actions && <div className="flex shrink-0 flex-wrap items-center gap-between-sm">{actions}</div>}
         </div>
       )}
       {children}

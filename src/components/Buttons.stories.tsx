@@ -13,10 +13,10 @@ const VARIANTS = ['btn-primary', 'btn-secondary', 'btn-danger', 'btn-link'] as c
 
 export const Variants: Story = {
   render: () => (
-    <div className="space-y-4">
+    <div className="space-y-between-lg">
       {(['', 'btn-sm'] as const).map(size => (
-        <div key={size} className="flex flex-wrap items-center gap-3">
-          <span className="w-20 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">{size ? 'small' : 'default'}</span>
+        <div key={size} className="flex flex-wrap items-center gap-between-md">
+          <span className="w-20 text-xs uppercase tracking-wide text-text-subtle">{size ? 'small' : 'default'}</span>
           {VARIANTS.map(v => (
             <button key={v} type="button" className={`${v} ${v === 'btn-link' ? '' : size}`}>{v.replace('btn-', '')}</button>
           ))}
@@ -28,7 +28,7 @@ export const Variants: Story = {
 
 export const Disabled: Story = {
   render: () => (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-between-md">
       {VARIANTS.map(v => (
         <button key={v} type="button" className={v} disabled>{v.replace('btn-', '')}</button>
       ))}
@@ -38,7 +38,7 @@ export const Disabled: Story = {
 
 export const Close: Story = {
   render: () => (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-between-md">
       <CloseButton label="Close" onClick={fn()} />
       <CloseButton label="Close (disabled)" onClick={fn()} disabled />
     </div>

@@ -25,7 +25,7 @@ export const EditableTitle: Story = {
   args: { width: 'content', title: undefined, description: undefined, actions: undefined },
   render: (args) => (
     <Page {...args}>
-      <div className="flex items-baseline gap-3">
+      <div className="flex items-baseline gap-between-md">
         <PageTitle>Beginner classics</PageTitle>
         <button type="button" className="btn-link">Rename</button>
       </div>

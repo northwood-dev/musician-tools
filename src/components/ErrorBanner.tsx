@@ -6,7 +6,7 @@ import { Notice } from './Notice';
 export function ErrorBanner({ message, onDismiss }: { message: string | null; onDismiss: () => void }) {
   if (!message) return null;
   return (
-    <Notice tone="error" onDismiss={onDismiss} dismissLabel="Dismiss error" className="mx-4 my-4">
+    <Notice tone="error" onDismiss={onDismiss} dismissLabel="Dismiss error" className="m-between-lg">
       {message}
     </Notice>
   );

@@ -13,10 +13,10 @@ test('defaults to a full page of rows', () => {
 });
 
 test('placeholders are hidden from assistive tech, and outer spacing is composable', () => {
-  const { container } = render(<StrictMode><ListSkeleton rows={2} className="mt-4" /></StrictMode>);
+  const { container } = render(<StrictMode><ListSkeleton rows={2} className="mt-between-lg" /></StrictMode>);
   const wrapper = container.firstChild as HTMLElement;
   expect(wrapper).toHaveAttribute('aria-hidden', 'true');
-  expect(wrapper).toHaveClass('space-y-2', 'mt-4');
+  expect(wrapper).toHaveClass('space-y-between-sm', 'mt-between-lg');
 });
 
 test('the detail placeholder renders a title bar and a content block, also hidden', () => {

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 import { CloseButton } from './CloseButton';
+import { cn } from '../utils/cn';
 
 // The dialog block (#203): every modal window of the app (the confirmations, the
 // Keyboard shortcuts help) in one frame, on the browser's own modal <dialog>:
@@ -73,12 +74,12 @@ function OpenDialog({ onClose, title, size = 'sm', initialFocus, children }: Dia
         onClose();
       }}
       onCancel={e => { e.preventDefault(); onClose(); }}
-      className={`${WIDTH[size]} rounded-lg bg-white p-0 text-gray-800 shadow-lg backdrop:bg-black/50 dark:bg-gray-800 dark:text-gray-100 dark:backdrop:bg-black/70`}
+      className={cn(WIDTH[size], 'rounded-lg bg-surface-overlay p-0 text-text shadow-overlay backdrop:bg-scrim-modal')}
     >
-      <div className="p-6">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 id={titleId} className="text-lg font-semibold text-gray-900 dark:text-gray-100">{title}</h2>
-          <CloseButton label="Close" onClick={onClose} className="-my-1 -mr-2" />
+      <div className="p-inside-xl">
+        <div className="mb-between-md flex items-center justify-between gap-between-md">
+          <h2 id={titleId} className="text-lg font-semibold text-text">{title}</h2>
+          <CloseButton label="Close" onClick={onClose} className="-my-between-xs -mr-between-sm" />
         </div>
         {children}
       </div>

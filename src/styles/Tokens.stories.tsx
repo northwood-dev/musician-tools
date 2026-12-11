@@ -37,8 +37,8 @@ function Heading({ children }: { children: ReactNode }) {
 
 function Swatch({ name, scheme }: { name: string; scheme: 'light' | 'dark' }) {
   return (
-    <div style={{ colorScheme: scheme, background: 'var(--surface-raised)' }} className="flex items-center gap-2 rounded-md p-2">
-      <span className="h-8 w-8 shrink-0 rounded-md border border-black/10" style={{ background: `var(${name})` }} />
+    <div style={{ colorScheme: scheme, background: 'var(--surface-raised)' }} className="flex items-center gap-between-sm rounded-md p-inside-sm">
+      <span className="h-8 w-8 shrink-0 rounded-md border border-border" style={{ background: `var(${name})` }} />
       <code className="text-xs" style={{ color: 'var(--text)' }}>{name}</code>
     </div>
   );
@@ -50,9 +50,9 @@ function Colours() {
       {GROUPS.map(([group, belongs]) => (
         <section key={group}>
           <Heading>{group}</Heading>
-          <div className="grid grid-cols-2 gap-1 text-text-subtle text-xs mb-1"><span>Light</span><span>Dark</span></div>
+          <div className="grid grid-cols-2 gap-between-xs text-text-subtle text-xs mb-between-xs"><span>Light</span><span>Dark</span></div>
           {COLOURS.filter(belongs).map(n => (
-            <div key={n} className="grid grid-cols-2 gap-1 mb-1">
+            <div key={n} className="grid grid-cols-2 gap-between-xs mb-between-xs">
               <Swatch name={n} scheme="light" />
               <Swatch name={n} scheme="dark" />
             </div>
@@ -65,7 +65,7 @@ function Colours() {
 
 function Bar({ name }: { name: string }) {
   return (
-    <div className="flex items-center gap-3 mb-2">
+    <div className="flex items-center gap-between-md mb-between-sm">
       <code className="w-56 text-xs text-text-muted">{name}</code>
       <span className="h-4 rounded-sm bg-accent" style={{ width: `var(${name})` }} />
     </div>
@@ -76,7 +76,7 @@ function Spacing() {
   return (
     <>
       <Heading>Spacing by intent</Heading>
-      <p className="mb-3 text-sm text-text-muted">inside: padding within a component · between: the gap between its elements.</p>
+      <p className="mb-between-md text-sm text-text-muted">inside: padding within a component · between: the gap between its elements.</p>
       {INTENT.map(n => <Bar key={n} name={n} />)}
       <Heading>Layout (section and gutter follow the screen)</Heading>
       {LAYOUT.map(n => <Bar key={n} name={n} />)}
@@ -88,7 +88,7 @@ function Shapes() {
   return (
     <>
       <Heading>Radii</Heading>
-      <div className="flex gap-4">
+      <div className="flex gap-between-lg">
         {RADII.map(n => (
           <div key={n} className="text-center">
             <div className="h-16 w-16 border-2 border-border-strong bg-surface-raised" style={{ borderRadius: `var(${n})` }} />
@@ -97,7 +97,7 @@ function Shapes() {
         ))}
       </div>
       <Heading>Shadows</Heading>
-      <div className="flex gap-6">
+      <div className="flex gap-between-xl">
         {SHADOWS.map(n => (
           <div key={n} className="text-center">
             <div className="h-16 w-28 rounded-lg bg-surface-raised" style={{ boxShadow: `var(${n})` }} />
