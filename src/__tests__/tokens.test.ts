@@ -93,3 +93,9 @@ test('no component reads the private palette', () => {
   const readers = files(SRC).filter(f => relative(SRC, f) !== 'styles/tokens.css' && readFileSync(f, 'utf8').includes('--palette-'));
   expect(readers.map(f => relative(SRC, f))).toEqual([]);
 });
+
+// #281 — phase B: the backdrop is plain, its three stops are the page surface in both themes.
+test('the app backdrop is plain: its three stops are the page surface', () => {
+  const value = (name: string) => semantic.find(d => d.name === name)?.value;
+  for (const stop of ['--backdrop-from', '--backdrop-via', '--backdrop-to']) expect([stop, value(stop)]).toEqual([stop, value('--surface')]);
+});
