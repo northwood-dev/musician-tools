@@ -719,7 +719,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
       id="songs-sidebar"
       className={cn(
         !props.mobileFiltersOpen && 'hidden',
-        'lg:block w-full shrink-0 min-w-[48px] overflow-hidden motion-safe:transition-all motion-safe:duration-300 lg:sticky lg:top-24',
+        'lg:block w-full shrink-0 min-w-12 overflow-hidden motion-safe:transition-all motion-safe:duration-300 lg:sticky lg:top-24',
         props.sidebarExpanded ? 'lg:w-80' : 'lg:w-12',
       )}
       aria-hidden={false}

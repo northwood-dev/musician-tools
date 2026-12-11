@@ -5,7 +5,7 @@ import { join, relative } from 'path';
 // btn-danger / btn-link classes with the btn-sm size (index.css) and <CloseButton> for ✕.
 // Each recipe is caught in the raw classes it had before the tokens and in its token classes.
 // A hand-written button colour, or a size override on a btn-* class, fails here. Layout
-// classes (w-full, mt-3, justify-center, min-h-[44px]…) stay allowed at the call site.
+// classes (w-full, mt-3, justify-center, min-h-tap-target…) stay allowed at the call site.
 const SRC = join(__dirname, '..');
 
 // Each recipe is a set of patterns that must ALL be on one line, in any order; `unless`
@@ -13,7 +13,7 @@ const SRC = join(__dirname, '..');
 const RECIPES: { what: string; all: RegExp[]; unless?: RegExp }[] = [
   { what: 'a hand-written red (danger) button', all: [/\bbg-(red-(600|700)|danger-solid)\b/] },
   { what: 'a hand-written red outline button', all: [/\bborder-red-\d+\b/, /\btext-red-\d+\b/, /\bpx-\d/] },
-  { what: 'a hand-written solid brand button', all: [/\bbg-(brand-500|accent)(?![\w-])/, /\btext-(white|text-on-accent)(?![\w-])/], unless: /\brounded-full\b|text-\[10px\]/ },
+  { what: 'a hand-written solid brand button', all: [/\bbg-(brand-500|accent)(?![\w-])/, /\btext-(white|text-on-accent)(?![\w-])/], unless: /\brounded-full\b|\btext-2xs\b/ },
   { what: 'a hand-written outline button', all: [/\brounded-md\b/, /\bborder-(gray-(200|300)|border|border-strong)(?![\w-])/, /\bpx-(3|inside-md)\b/, /\bpy-(1(\.5)?|inside-(xs|sm))\b/] },
   { what: 'a size override on a btn-* class (use btn-sm)', all: [/\bbtn-(primary|secondary|danger|link)\b/, /(^|[\s'"`])(p[xy]?-(\d+(\.\d+)?|inside-\w+)|text-(xs|sm|base|lg))(?=[\s'"`]|$)/] },
 ];

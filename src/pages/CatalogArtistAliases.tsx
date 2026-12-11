@@ -103,7 +103,7 @@ export default function CatalogArtistAliases() {
       description="Typing an alias in full also searches for its artist, in the Catalog and in every Songlist. It never decides that two songs are the same."
     >
 
-      <Card as="form" onSubmit={handleAdd} noValidate className="mb-between-xl grid gap-between-md sm:grid-cols-[1fr_2fr_auto] sm:items-end">
+      <Card as="form" onSubmit={handleAdd} noValidate className="mb-between-xl grid gap-between-md sm:grid-cols-short-long-action sm:items-end">
         <Field label="Alias">
           {control => <input {...control} className="input-base" value={alias} maxLength={255} onChange={e => setAlias(e.target.value)} placeholder="RHCP" />}
         </Field>

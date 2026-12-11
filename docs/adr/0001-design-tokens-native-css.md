@@ -31,7 +31,7 @@
    - Variants use `cva` and `cn()` (clsx + tailwind-merge).
    - A Radix primitive is added only when a widget needs it.
 7. **Raw values can't come back.** Once every zone is migrated (#278):
-   - Tailwind's default palette and spacing scale are removed, so `gray-700` or `p-5` don't exist;
+   - Tailwind's default palette is removed, so `gray-700` doesn't exist; the spacing scale stays for sizes, and a guard keeps `p-5` out of padding, margin and gap (see Consequences);
    - arbitrary `[...]` values are refused;
    - the few legitimate ones become tokens (`tap-target`, the header height).
 
@@ -39,6 +39,12 @@
 
 - **Browser minimum:** Safari 16.4+, Chrome 111+, Firefox 128+, required by Tailwind 4 and `light-dark()`.
 - **Migration order** (#267): expand, then migrate zone by zone, then contract. While the migration runs, the old utilities still work; each migrated zone gets a drift guard.
+- **The contract (#278):**
+  - Tailwind's default palette is removed: the theme resets `--color-*` before the semantic colours, so `gray-700`, `white` or `brand-500` generate nothing. The Tailwind-3 palette copy and the `brand` / `primary` scales left the theme; the raw colours live only in the private palette.
+  - A bare `border` takes the `--border` token. In dark mode it used to stay gray-200 (a light line on a dark surface); it is now the token's dark value, gray-700.
+  - **The default spacing scale is kept, for sizes.** In Tailwind 4 one `--spacing` base drives padding, margin and gap but also sizes (`w-4`, `h-10`, `size-*`, inset, translate); removing it would break every size. So `p-5` still exists in the CSS, and the app-wide drift guard (`zoneDrift.test.ts`) holds padding, margin and gap to the intent scale instead.
+  - Arbitrary values `[...]` (and `name-(--x)`) are refused by the same guard; arbitrary variants (`min-[360px]:`, `has-[…]:`) are not values and stay. The legitimate values became theme entries: `tap-target`, `max-height-table-pane`, `width-dialog-sm` / `-md`, `text-2xs`, `grid-template-columns-short-long-action`.
+  - The unused `shadow-card` / `shadow-elevated` theme entries were removed.
 - **Look unchanged in phase A:**
   - Token values reproduce today's look, including Tailwind 3's palette.
   - Spacing snaps to the nearest step of the scale, so small shifts are expected and checked with before / after captures.

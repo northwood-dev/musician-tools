@@ -350,7 +350,7 @@ function MyHeatmapPage() {
                 <div className="flex gap-between-xs" aria-hidden="true">
                   <div className="w-8 shrink-0" />
                   {monthByWeek.map((label, weekIndex) => (
-                    <div key={weekIndex} className="w-3 text-[10px] text-text-subtle overflow-visible whitespace-nowrap">
+                    <div key={weekIndex} className="w-3 text-2xs text-text-subtle overflow-visible whitespace-nowrap">
                       {label ?? ''}
                     </div>
                   ))}
@@ -359,7 +359,7 @@ function MyHeatmapPage() {
                   {/* Weekday labels column */}
                   <div className="flex flex-col gap-between-xs w-8" aria-hidden="true">
                     {WEEKDAY_LABELS.map((label, dayIndex) => (
-                      <div key={dayIndex} className="h-3 text-[10px] leading-3 text-text-subtle">{label}</div>
+                      <div key={dayIndex} className="h-3 text-2xs leading-3 text-text-subtle">{label}</div>
                     ))}
                   </div>
                   {/* APG-conformant structure: each ARIA row IS a weekday row
@@ -402,7 +402,7 @@ function MyHeatmapPage() {
                   </div>
                 </div>
                 {/* Legend — a quiet scale, not a scoreboard */}
-                <div className="flex items-center gap-between-xs justify-end text-[10px] text-text-subtle" aria-hidden="true">
+                <div className="flex items-center gap-between-xs justify-end text-2xs text-text-subtle" aria-hidden="true">
                   <span>Less</span>
                   {/* Activity levels only — the empty-day gray was mistaken
                       for the lowest level (northwood field feedback) */}

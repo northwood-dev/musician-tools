@@ -619,7 +619,7 @@ export default function CatalogManage() {
               </div>
             ) : (
               <>
-                <div className="overflow-auto max-h-[65vh] rounded-lg border border-border">
+                <div className="overflow-auto max-h-table-pane rounded-lg border border-border">
                   <table className="min-w-full text-sm">
                     <thead className="sticky top-0 z-10 bg-surface-muted">
                       <tr className="text-left text-text-subtle">

@@ -27,6 +27,14 @@ describe('cn', () => {
     expect(cn('border-border', 'border-border-strong')).toBe('border-border-strong');
   });
 
+  it('knows the named sizes and layouts (#278)', () => {
+    expect(cn('w-full', 'w-dialog-sm')).toBe('w-dialog-sm');
+    expect(cn('w-dialog-sm', 'w-dialog-md')).toBe('w-dialog-md');
+    expect(cn('max-h-10', 'max-h-table-pane')).toBe('max-h-table-pane');
+    expect(cn('grid-cols-2', 'grid-cols-short-long-action')).toBe('grid-cols-short-long-action');
+    expect(cn('text-sm', 'text-2xs', 'text-text-subtle')).toBe('text-2xs text-text-subtle');
+  });
+
   it('knows the radii and shadows', () => {
     expect(cn('rounded-sm', 'rounded-lg')).toBe('rounded-lg');
     expect(cn('shadow-raised', 'shadow-overlay')).toBe('shadow-overlay');

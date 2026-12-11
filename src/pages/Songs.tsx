@@ -1963,7 +1963,7 @@ function Songs() {
         action={what && (
           // 44px: the touch target used across the app. Named for what it loads: the page may
           // hold other Retry buttons (the songs list, the playlists).
-          <button type="button" className="btn-secondary btn-sm min-h-[44px]" aria-label={`Retry loading ${what[1]}`} onClick={retry}>Retry</button>
+          <button type="button" className="btn-secondary btn-sm min-h-tap-target" aria-label={`Retry loading ${what[1]}`} onClick={retry}>Retry</button>
         )}
       >
         {what && `Couldn't load ${what[0]}.`}

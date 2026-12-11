@@ -16,6 +16,9 @@ const INTENT = names(/(--spacing-(?:inside|between)-[\w-]+)\s*:/g);
 const LAYOUT = ['--section', '--gutter', '--spacing-tap-target', '--spacing-header', '--spacing-header-offset'];
 const RADII = names(/(--radius-[\w-]+)\s*:/g);
 const SHADOWS = names(/(--shadow-[\w-]+)\s*:/g);
+// The named sizes, layouts and type sizes that replaced one-off arbitrary values (#278), with
+// their value as written.
+const NAMED = [...code.matchAll(/(--(?:(?:max-height|width|grid-template-columns)-[\w-]+|text-\d*xs))\s*:\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]);
 
 // The group a colour belongs to, from its name. A colour no group claims lands in Other, so
 // the page never hides a token.
@@ -80,6 +83,13 @@ function Spacing() {
       {INTENT.map(n => <Bar key={n} name={n} />)}
       <Heading>Layout (section and gutter follow the screen)</Heading>
       {LAYOUT.map(n => <Bar key={n} name={n} />)}
+      <Heading>Named sizes and layouts</Heading>
+      {NAMED.map(([n, value]) => (
+        <div key={n} className="flex items-center gap-between-md mb-between-sm">
+          <code className="w-56 text-xs text-text-muted">{n}</code>
+          <code className="text-xs text-text">{value}</code>
+        </div>
+      ))}
     </>
   );
 }

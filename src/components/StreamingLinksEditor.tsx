@@ -111,9 +111,9 @@ function SonglistLinks({ links, onChange, disabled = false }: Omit<Props, 'mode'
           {shown.map((link) => (
             <Chip key={`streaming-link-${link.url}-${link.label ?? ''}-${link.source ?? ''}`}>
               {link.source === 'catalog' && (
-                <span className="rounded bg-accent px-inside-sm text-[10px] font-medium uppercase tracking-wide text-text-on-accent" title="Official link from the Catalog">Catalog</span>
+                <span className="rounded bg-accent px-inside-sm text-2xs font-medium uppercase tracking-wide text-text-on-accent" title="Official link from the Catalog">Catalog</span>
               )}
-              <a href={link.url} target="_blank" rel="noopener noreferrer" className="hover:underline truncate max-w-[20rem]" title={link.url}>
+              <a href={link.url} target="_blank" rel="noopener noreferrer" className="hover:underline truncate max-w-xs" title={link.url}>
                 {linkName(link)}
               </a>
               <CloseButton

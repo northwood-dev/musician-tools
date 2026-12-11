@@ -224,8 +224,10 @@
 }
 
 /* Tailwind reads the semantic colours and the responsive spacings (bg-surface-raised,
-   text-text-muted, border-border, gap-section, px-gutter…). */
+   text-text-muted, border-border, gap-section, px-gutter…). Its default palette is reset first
+   (#278): bg-gray-700 or text-white generate nothing, only these colours exist. */
 @theme inline {
+  --color-*: initial;
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
   --color-surface-muted: var(--surface-muted);
@@ -329,6 +331,17 @@
   /* The sticky header's height, and the gap under it */
   --spacing-header: 4rem;
   --spacing-header-offset: 1rem;
+
+  /* Named sizes and layouts, where a one-off value used to be arbitrary (#278). Other sizes use
+     Tailwind's default spacing base (w-4, h-10) and containers (max-w-xs). */
+  --max-height-table-pane: 65vh; /* a table scrolling inside the page */
+  --width-dialog-sm: min(24rem, calc(100vw - 2rem)); /* a dialog, never wider than the screen minus a margin */
+  --width-dialog-md: min(28rem, calc(100vw - 2rem));
+  --grid-template-columns-short-long-action: 1fr 2fr auto; /* a form row: a short field, a long one, its button */
+
+  /* The smallest text, for dense labels (the heatmap's axes, a tiny badge). No line height of
+     its own: it keeps the inherited one. */
+  --text-2xs: 0.625rem;
 
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;

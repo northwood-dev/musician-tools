@@ -13,8 +13,8 @@ import { cn } from '../utils/cn';
 // shortcuts ignore it, #187). On open, focus goes to `initialFocus` (a confirmation passes its
 // Cancel) or the first control; on close it goes back to where it was.
 const WIDTH = {
-  sm: 'w-[min(24rem,calc(100vw-2rem))]',
-  md: 'w-[min(28rem,calc(100vw-2rem))]',
+  sm: 'w-dialog-sm',
+  md: 'w-dialog-md',
 };
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
