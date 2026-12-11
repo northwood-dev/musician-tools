@@ -18,6 +18,7 @@ import { Page, PageTitle } from '../components/Page';
 import { EmptyState } from '../components/EmptyState';
 import { songLabel } from '../utils/songLabel';
 import { cn } from '../utils/cn';
+import { Card } from '../components/Card';
 
 // Story 20.4: user-facing detail of a curated Collection. Shows its members and lets
 // the user import the WHOLE collection into their Songlist in one action (a mirror
@@ -210,7 +211,7 @@ export default function CatalogCollection() {
       {count === 0 ? (
         <EmptyState>This collection is empty.</EmptyState>
       ) : (
-        <div className="overflow-auto rounded-lg border border-border">
+        <Card padding="none" className="overflow-auto">
           <table className="min-w-full text-sm">
             <thead className="bg-surface-muted">
               <tr className="text-left text-text-subtle">
@@ -256,7 +257,7 @@ export default function CatalogCollection() {
               ))}
             </tbody>
           </table>
-        </div>
+        </Card>
       )}
 
       <Link to="/catalog" className="inline-block mt-between-xl text-sm text-accent-text hover:underline">← Browse the Catalog</Link>

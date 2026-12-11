@@ -19,6 +19,7 @@ import { Disclosure } from './Disclosure';
 import { songLabel } from '../utils/songLabel';
 import { Field } from './Field';
 import { cn } from '../utils/cn';
+import { Card } from './Card';
 
 // The caption over a group of controls (links, instruments): not a field's own label.
 const GROUP_CAPTION = 'block text-sm font-medium text-text-muted mb-between-sm';
@@ -265,12 +266,16 @@ export function SongForm(props: SongFormProps) {
           {metadataSource ? `Metadata found: ${metadataSource}` : 'Artist + title required'}
         </p>
       </div>
+      {/* A card inside the form's card (#285), like the Songlist sidebar's filter modules. No
+          overflow-hidden here: the Genres and Languages lists drop below their field and must
+          not be clipped at the card's edge. */}
+      <Card tone="nested" padding="none">
       <Disclosure
-        className="border border-border rounded-md divide-y divide-border"
+        className="divide-y divide-border-nested"
         title="Details"
         open={detailsAccordionOpen}
         onToggle={() => setDetailsAccordionOpen(!detailsAccordionOpen)}
-        bodyClassName="space-y-between-lg p-inside-md bg-surface-muted rounded-b-md"
+        bodyClassName="space-y-between-lg p-inside-md"
       >
         <Field label="Genres">
           {control => (<>
@@ -520,6 +525,7 @@ export function SongForm(props: SongFormProps) {
           </Field>
         </div>
       </Disclosure>
+      </Card>
       <StreamingLinksEditor
         links={form.streamingLinks || []}
         onChange={(links) => onSetStreamingLinks?.(links)}

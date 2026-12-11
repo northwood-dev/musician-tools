@@ -18,7 +18,9 @@ const ON = 'bg-accent text-text-on-accent hover:bg-accent-hover';
 // #284 — an active FILTER chip is pastel, its colour from its value (utils/pastel). Only filters
 // pass `pastel`; a song's own values (genres, languages, techniques) keep the accent.
 const onStyle = (pastel?: string) => (pastel ? cn(pastelFor(pastel), 'text-text-on-pastel hover:brightness-95') : ON);
-const OFF = 'border border-border-strong text-text-muted hover:bg-surface-hover';
+// Off, a toggle chip is a resting control (#285): the control surface, a ring (not a border, so
+// on and off chips are the same size) and a small shadow.
+const OFF = 'bg-control ring-1 ring-border-nested shadow-nested text-text-muted hover:bg-control-hover';
 const NEUTRAL = 'bg-surface-muted text-text-muted';
 
 export function RemovableChip({

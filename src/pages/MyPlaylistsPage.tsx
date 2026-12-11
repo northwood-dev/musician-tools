@@ -330,7 +330,7 @@ function MyPlaylistsPage() {
                             checked={(form.songUids || []).includes(song.uid)}
                             onChange={() => handleToggleSong(song.uid)}
                             disabled={loading}
-                            className="h-4 w-4 rounded-sm border border-border-strong accent-accent-control"
+                            className="h-4 w-4 accent-accent-control"
                           />
                           <span className="text-sm text-text">{songLabel(song)}</span>
                         </label>

@@ -28,6 +28,7 @@ import { Page, PageTitle } from '../components/Page';
 import { EmptyState } from '../components/EmptyState';
 import { Tag } from '../components/Chip';
 import { songLabel } from '../utils/songLabel';
+import { Card } from '../components/Card';
 
 // Curator Collection composer (story 20.2). Lives at /catalog/manage/collections/:uid:
 // rename / delete the Collection, see its member entries (Remove each), and Add entries
@@ -433,7 +434,7 @@ export default function CatalogCollectionCompose() {
           {collection.songs.length === 0 ? (
             <EmptyState>No entries yet — search above to add some.</EmptyState>
           ) : (
-            <div className="mt-between-sm overflow-auto rounded-lg border border-border">
+            <Card padding="none" className="mt-between-sm overflow-auto">
               <table className="min-w-full text-sm">
                 <thead className="bg-surface-muted">
                   <tr className="text-left text-text-subtle">
@@ -478,7 +479,7 @@ export default function CatalogCollectionCompose() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </Card>
           )}
         </>
       )}

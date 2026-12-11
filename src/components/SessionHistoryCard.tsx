@@ -5,6 +5,7 @@ import type { SessionDay } from '../utils/sessionDays';
 import { resolveEntry, type LiveNames } from '../utils/liveNames';
 import { SongInline } from './SongName';
 import { cn } from '../utils/cn';
+import { Card } from './Card';
 
 // One entry line of a session ("Artist — Title · played during N minutes · note").
 // Shared so the Sessions page and the Heatmap day-detail render entries identically.
@@ -98,7 +99,7 @@ export function SessionDayGroup({ day, liveNames, renderActions }: SessionDayGro
 export function SessionHistoryCard({ session, liveNames, showDate = true, actions }: SessionHistoryCardProps) {
   const totalMinutes = sumSessionMinutes(session);
   return (
-    <li className="rounded-lg border border-border p-inside-md space-y-between-sm">
+    <Card as="li" tone="nested" padding="none" className="p-inside-md space-y-between-sm">
       <div className="flex flex-wrap items-baseline gap-x-between-md gap-y-between-xs">
         {/* The DATEONLY string is displayed verbatim: new Date('YYYY-MM-DD') would
             parse as UTC midnight and shift the day in some timezones */}
@@ -124,6 +125,6 @@ export function SessionHistoryCard({ session, liveNames, showDate = true, action
           ))}
         </ul>
       )}
-    </li>
+    </Card>
   );
 }

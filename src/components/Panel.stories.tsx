@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Panel } from './Panel';
 import { useDismissablePanel } from '../hooks/useDismissablePanel';
+import { Card } from './Card';
 
 // The panel block (#156): the frame of the panels that open under a button, with the
 // shared hook (outside press and Escape close it).
@@ -62,7 +63,7 @@ function InlineDemo() {
   const [open, setOpen] = useState(true);
   const panel = useDismissablePanel({ open, onClose: () => setOpen(false) });
   return (
-    <div className="w-72 overflow-hidden rounded-lg border border-border p-inside-lg">
+    <Card className="w-72 overflow-hidden">
       <button ref={panel.buttonRef} type="button" className="btn-secondary btn-sm w-full" aria-expanded={open} aria-controls={panel.panelId} onClick={() => setOpen(o => !o)}>+ Add filter</button>
       {open && (
         <Panel panel={panel} size="sm" inline>
@@ -70,7 +71,7 @@ function InlineDemo() {
           <button type="button" className="block w-full px-inside-lg py-inside-sm text-left text-sm text-text-muted hover:bg-surface-hover">Mode filters</button>
         </Panel>
       )}
-    </div>
+    </Card>
   );
 }
 

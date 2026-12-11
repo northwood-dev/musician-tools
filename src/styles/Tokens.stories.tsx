@@ -42,7 +42,9 @@ function Heading({ children }: { children: ReactNode }) {
 function Swatch({ name, scheme }: { name: string; scheme: 'light' | 'dark' }) {
   return (
     <div style={{ colorScheme: scheme, background: 'var(--surface-raised)' }} className="flex items-center gap-between-sm rounded-md p-inside-sm">
-      <span className="h-8 w-8 shrink-0 rounded-md border border-border" style={{ background: `var(${name})` }} />
+      {/* Not a frame: the swatch has its own surface (the colour shown); the inset ring only
+          outlines it, so a colour close to the card's still reads. */}
+      <span className="h-8 w-8 shrink-0 rounded-md ring-1 ring-inset ring-border" style={{ background: `var(${name})` }} />
       <code className="text-xs" style={{ color: 'var(--text)' }}>{name}</code>
     </div>
   );

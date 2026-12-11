@@ -4,6 +4,7 @@ import { Dialog } from './Dialog';
 import { Notice } from './Notice';
 import type { CatalogSuggestionLine, MergeDecision, MergeDecisions, SuggestionDifference } from '../services/catalogService';
 import { formatSecondsToMmss } from '../utils/duration';
+import { Card } from './Card';
 
 // #237: "Merge into the Catalog entry" — the song is already published, and some suggested values
 // differ from the entry. Each differing field is decided: accept ONE suggested value (it corrects
@@ -95,7 +96,7 @@ function MergeForm({ line, notice, busy, onCancel, onMerge }: {
         const current = decisions[difference.field];
         const choose = (decision: MergeDecision) => setDecisions(prev => ({ ...prev, [difference.field]: decision }));
         return (
-          <fieldset key={difference.field} className="rounded-md border border-border p-inside-md">
+          <Card as="fieldset" key={difference.field} tone="nested" padding="none" className="p-inside-md">
             <legend className="px-inside-xs text-sm font-medium text-text">{label}</legend>
             <p className="text-sm text-text-muted mb-between-sm">Catalog: {show(difference.field, difference.catalog)}</p>
             <div className="flex flex-col gap-between-xs">
@@ -124,7 +125,7 @@ function MergeForm({ line, notice, busy, onCancel, onMerge }: {
                 Reject — keep {show(difference.field, difference.catalog)}{keptBy ? ` (${usersLabel(keptBy.users)})` : ''}
               </label>
             </div>
-          </fieldset>
+          </Card>
         );
       })}
       <div className="flex flex-wrap items-center justify-between gap-between-sm">

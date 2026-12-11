@@ -127,7 +127,7 @@ export default function CatalogArtistAliases() {
       )}
 
       {!loadFailed && aliases !== null && aliases.length > 0 && (
-        <div className="overflow-auto rounded-lg border border-border">
+        <Card padding="none" className="overflow-auto">
           <table className="min-w-full text-sm">
             <thead className="bg-surface-muted">
               <tr className="text-left text-text-subtle">
@@ -161,7 +161,7 @@ export default function CatalogArtistAliases() {
               ))}
             </tbody>
           </table>
-        </div>
+        </Card>
       )}
 
       <Link to="/catalog/manage" className="inline-block mt-between-xl text-sm text-accent-text hover:underline">← Manage the Catalog</Link>

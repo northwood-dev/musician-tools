@@ -13,6 +13,7 @@ import { Tag } from '../components/Chip';
 import { MergeSuggestionDialog } from '../components/MergeSuggestionDialog';
 import { SongName } from '../components/SongName';
 import { songLabel } from '../utils/songLabel';
+import { Card } from '../components/Card';
 
 // #190 / #212: the curators' queue of songs typed into Songlists and suggested to the Catalog.
 // One line per song (identical songs from several users grouped), shown with the latest
@@ -151,7 +152,7 @@ export default function CatalogSuggestions() {
         <EmptyState>No suggestions waiting.</EmptyState>
       )}
       {!loadFailed && suggestions !== null && suggestions.length > 0 && (
-        <div className="overflow-auto rounded-lg border border-border">
+        <Card padding="none" className="overflow-auto">
           <table className="min-w-full text-sm">
             <thead className="bg-surface-muted">
               <tr className="text-left text-text-subtle">
@@ -244,7 +245,7 @@ export default function CatalogSuggestions() {
               ))}
             </tbody>
           </table>
-        </div>
+        </Card>
       )}
       <MergeSuggestionDialog
         line={toMerge}

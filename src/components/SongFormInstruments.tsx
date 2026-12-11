@@ -8,6 +8,7 @@ import { LastPlayedValue } from './LastPlayedValue';
 import { Disclosure } from './Disclosure';
 import { Field, FieldError } from './Field';
 import { cn } from '../utils/cn';
+import { Card } from './Card';
 
 // The caption over a group of controls (stars, chips, link fields): not a field's label.
 const GROUP_CAPTION = 'block text-sm font-medium text-text-muted mb-between-sm';
@@ -106,9 +107,10 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
         const instrumentTechniques = getAvailableTechniques(instrumentType);
         
         return (
+          // A card inside the form's card (#285); the body shares its surface.
+          <Card key={instrumentType} tone="nested" padding="none" className="overflow-hidden">
           <Disclosure
-            key={instrumentType}
-            className="border border-border rounded-md overflow-hidden divide-y divide-border"
+            className="divide-y divide-border-nested"
             title={instrumentType}
             open={isExpanded}
             onToggle={() => {
@@ -120,7 +122,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
               }
               setExpandedInstruments(next);
             }}
-            bodyClassName="p-inside-md space-y-between-md bg-surface-muted"
+            bodyClassName="p-inside-md space-y-between-md"
             aside={<>
             {formatLastPlayed && (
               <span className="text-sm text-text-muted whitespace-nowrap">
@@ -345,6 +347,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
               </div>
             </div>
           </Disclosure>
+          </Card>
         );
       })}
     </div>
