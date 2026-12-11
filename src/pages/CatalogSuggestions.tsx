@@ -143,29 +143,29 @@ export default function CatalogSuggestions() {
       title="Suggestions"
       description="Songs typed into a Songlist and suggested to the Catalog by their owners. Identical songs are grouped; who suggested them is never shown. Review opens a draft you can correct: nothing is published until you click Publish. Merge combines a suggestion with the Catalog entry that already exists: you accept or reject each different value, then the suggesters' songs are tied to that entry."
     >
-      <LiveNotice tone="error" className="mb-4">{error}</LiveNotice>
-      <LiveNotice tone="success" className="mb-4">{doneMessage}</LiveNotice>
+      <LiveNotice tone="error" className="mb-between-lg">{error}</LiveNotice>
+      <LiveNotice tone="success" className="mb-between-lg">{doneMessage}</LiveNotice>
       <LoadFailed failed={loadFailed} onRetry={load}>Couldn't load the suggestions.</LoadFailed>
       {!loadFailed && suggestions === null && <ListSkeleton rows={6} />}
       {!loadFailed && suggestions?.length === 0 && (
         <EmptyState>No suggestions waiting.</EmptyState>
       )}
       {!loadFailed && suggestions !== null && suggestions.length > 0 && (
-        <div className="overflow-auto rounded-lg border border-gray-200 dark:border-gray-700">
+        <div className="overflow-auto rounded-lg border border-border">
           <table className="min-w-full text-sm">
-            <thead className="bg-gray-50 dark:bg-gray-800">
-              <tr className="text-left text-gray-500 dark:text-gray-400">
-                <th scope="col" className="px-3 py-2 font-medium">Song</th>
-                <th scope="col" className="px-3 py-2 font-medium">Key · BPM · Time</th>
-                <th scope="col" className="px-3 py-2 font-medium">Suggested by</th>
-                <th scope="col" className="px-3 py-2 font-medium">Status</th>
-                <th scope="col" className="px-3 py-2"><span className="sr-only">Actions</span></th>
+            <thead className="bg-surface-muted">
+              <tr className="text-left text-text-subtle">
+                <th scope="col" className="px-inside-md py-inside-sm font-medium">Song</th>
+                <th scope="col" className="px-inside-md py-inside-sm font-medium">Key · BPM · Time</th>
+                <th scope="col" className="px-inside-md py-inside-sm font-medium">Suggested by</th>
+                <th scope="col" className="px-inside-md py-inside-sm font-medium">Status</th>
+                <th scope="col" className="px-inside-md py-inside-sm"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               {suggestions.map(line => (
-                <tr key={line.id} className="border-t border-gray-100 dark:border-gray-700">
-                  <td className="px-3 py-2">
+                <tr key={line.id} className="border-t border-border-subtle">
+                  <td className="px-inside-md py-inside-sm">
                     {line.catalog ? (
                       <Link
                         to={line.catalog.published ? `/catalog/${line.catalog.uid}` : draftPath(line)}
@@ -186,57 +186,59 @@ export default function CatalogSuggestions() {
                       </button>
                     )}
                   </td>
-                  <td className="px-3 py-2 text-gray-600 dark:text-gray-300 whitespace-nowrap">{details(line.song)}</td>
-                  <td className="px-3 py-2 text-gray-600 dark:text-gray-300 whitespace-nowrap">
+                  <td className="px-inside-md py-inside-sm text-text-muted whitespace-nowrap">{details(line.song)}</td>
+                  <td className="px-inside-md py-inside-sm text-text-muted whitespace-nowrap">
                     {line.suggestedBy} {line.suggestedBy === 1 ? 'user' : 'users'}
                   </td>
-                  <td className="px-3 py-2 whitespace-nowrap text-gray-600 dark:text-gray-300">
+                  <td className="px-inside-md py-inside-sm whitespace-nowrap text-text-muted">
                     {!line.catalog && <Tag>New</Tag>}
                     {line.catalog?.published && <Tag>Already in the Catalog</Tag>}
                     {!!line.catalog?.differences?.length && <> <Tag>Differs from the Catalog</Tag></>}
                     {line.catalog && !line.catalog.published && <Tag>Draft in progress</Tag>}
                   </td>
-                  <td className="px-3 py-2 text-right whitespace-nowrap space-x-2">
-                    {!line.catalog && (
+                  <td className="px-inside-md py-inside-sm whitespace-nowrap">
+                    <div className="flex items-center justify-end gap-between-sm">
+                      {!line.catalog && (
+                        <button
+                          type="button"
+                          className="btn-primary btn-sm min-h-tap-target"
+                          aria-label={`Review ${songLabel(line.song)}`}
+                          onClick={() => handleReview(line)}
+                          disabled={busy}
+                        >
+                          Review
+                        </button>
+                      )}
+                      {line.catalog && !line.catalog.published && (
+                        <Link
+                          to={draftPath(line)}
+                          className="btn-primary btn-sm min-h-tap-target"
+                          aria-label={`Review ${songLabel(line.song)}`}
+                        >
+                          Review
+                        </Link>
+                      )}
+                      {line.catalog?.published && (
+                        <button
+                          type="button"
+                          className="btn-primary btn-sm min-h-tap-target"
+                          aria-label={`Merge ${songLabel(line.song)} into the Catalog entry`}
+                          onClick={() => handleMerge(line)}
+                          disabled={busy}
+                        >
+                          Merge
+                        </button>
+                      )}
                       <button
                         type="button"
-                        className="btn-primary btn-sm min-h-[44px]"
-                        aria-label={`Review ${songLabel(line.song)}`}
-                        onClick={() => handleReview(line)}
+                        className="btn-secondary btn-sm min-h-tap-target"
+                        aria-label={`Reject ${songLabel(line.song)}`}
+                        onClick={() => setToReject(line)}
                         disabled={busy}
                       >
-                        Review
+                        Reject
                       </button>
-                    )}
-                    {line.catalog && !line.catalog.published && (
-                      <Link
-                        to={draftPath(line)}
-                        className="btn-primary btn-sm min-h-[44px]"
-                        aria-label={`Review ${songLabel(line.song)}`}
-                      >
-                        Review
-                      </Link>
-                    )}
-                    {line.catalog?.published && (
-                      <button
-                        type="button"
-                        className="btn-primary btn-sm min-h-[44px]"
-                        aria-label={`Merge ${songLabel(line.song)} into the Catalog entry`}
-                        onClick={() => handleMerge(line)}
-                        disabled={busy}
-                      >
-                        Merge
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn-secondary btn-sm min-h-[44px]"
-                      aria-label={`Reject ${songLabel(line.song)}`}
-                      onClick={() => setToReject(line)}
-                      disabled={busy}
-                    >
-                      Reject
-                    </button>
+                    </div>
                   </td>
                 </tr>
               ))}

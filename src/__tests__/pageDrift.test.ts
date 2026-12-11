@@ -15,11 +15,22 @@ const appPages = [
   'components/SongsList.tsx', // the Songlist page's body
 ];
 
+// A page frame: a centred max width, or (since #277) <Page>'s token margins, gutter and section.
+function isOwnFrame(line: string): boolean {
+  return /\bmx-auto\b/.test(line) && (/\bmax-w-(md|lg|xl|[2-7]xl)\b/.test(line) || (/\bpx-gutter\b/.test(line) && /\bpy-section\b/.test(line)));
+}
+
+test('the frame rule catches a hand-written frame, raw or in tokens (probe)', () => {
+  expect(isOwnFrame('<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">')).toBe(true);
+  expect(isOwnFrame('<div className="mx-auto px-gutter py-section">')).toBe(true);
+  expect(isOwnFrame('<div className="mx-auto w-fit">')).toBe(false);
+});
+
 test.each(appPages)('%s takes its frame and main title from <Page>', (rel) => {
   const source = readFileSync(join(SRC, rel), 'utf8');
   const lines = source.split('\n');
   const ownTitles = lines.flatMap((l, i) => (/<h1\b/.test(l) ? [`${rel}:${i + 1}`] : []));
-  const ownFrames = lines.flatMap((l, i) => (/\bmax-w-(md|lg|xl|[2-7]xl)\b/.test(l) && /\bmx-auto\b/.test(l) ? [`${rel}:${i + 1}`] : []));
+  const ownFrames = lines.flatMap((l, i) => (isOwnFrame(l) ? [`${rel}:${i + 1}`] : []));
   const usesPage = /<Page\b/.test(source);
   expect({ ownTitles, ownFrames, usesPage }).toEqual({ ownTitles: [], ownFrames: [], usesPage: true });
 });

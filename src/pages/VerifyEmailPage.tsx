@@ -76,17 +76,17 @@ function VerifyEmailPage() {
   }, []);
 
   return (
-    <div className="flex-1 flex items-center justify-center px-6 py-12">
-      <div className="w-full max-w-md text-center space-y-4">
+    <div className="flex-1 flex items-center justify-center px-gutter py-section">
+      <div className="w-full max-w-md text-center space-y-between-lg">
         {status === 'verifying' && (
-          <p className="text-gray-600 dark:text-gray-300">Verifying your email…</p>
+          <p className="text-text-muted">Verifying your email…</p>
         )}
         {status === 'success' && (
           <>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+            <h1 className="text-2xl font-semibold text-text">
               {changeMode ? 'Email updated ✓' : 'Email confirmed ✓'}
             </h1>
-            <p className="text-gray-600 dark:text-gray-300">
+            <p className="text-text-muted">
               {changeMode ? 'Your account email address has been changed.' : 'Your email address is now verified.'}
             </p>
             <Link to="/songs" className="btn-primary inline-flex">Go to the app</Link>
@@ -94,10 +94,10 @@ function VerifyEmailPage() {
         )}
         {status === 'already-verified' && (
           <>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+            <h1 className="text-2xl font-semibold text-text">
               {changeMode ? 'Email already updated ✓' : 'Email already verified ✓'}
             </h1>
-            <p className="text-gray-600 dark:text-gray-300">
+            <p className="text-text-muted">
               {changeMode
                 ? 'Your account email address has already been changed — you can sign in.'
                 : 'Your email address is already verified — you can sign in.'}
@@ -107,10 +107,10 @@ function VerifyEmailPage() {
         )}
         {status === 'error' && (
           <>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Link invalid or expired</h1>
-            <p className="text-gray-600 dark:text-gray-300">
+            <h1 className="text-2xl font-semibold text-text">Link invalid or expired</h1>
+            <p className="text-text-muted">
               This verification link can&apos;t be used. If you&apos;re signed in, request a new one from the banner; otherwise{' '}
-              <Link to="/login" className="text-brand-600 dark:text-brand-400 font-medium hover:underline">sign in</Link>.
+              <Link to="/login" className="text-accent-text font-medium hover:underline">sign in</Link>.
             </p>
           </>
         )}

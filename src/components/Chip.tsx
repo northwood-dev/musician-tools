@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from 'react';
+import { cn } from '../utils/cn';
 
 // The chip block of the design pass (#141, #159): one shape for genres, languages,
 // playlists, aliases, links and tags, instead of the brand / grey / amber pills copied by
@@ -10,10 +11,10 @@ import type { ReactNode, Ref } from 'react';
 //   <Tag>            a small static label (e.g. "Draft").
 //   <CountBadge>     a small count on a button or link (e.g. Suggestions waiting). Decorative:
 //                    the control's own name carries the number for screen readers.
-const SHAPE = 'inline-flex max-w-full items-center gap-2 rounded-full px-3 py-1 text-sm motion-safe:transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
-const ON = 'bg-brand-500 text-white hover:bg-brand-600 dark:bg-brand-600 dark:hover:bg-brand-700';
-const OFF = 'border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700';
-const NEUTRAL = 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200';
+const SHAPE = 'inline-flex max-w-full items-center gap-between-sm rounded-full px-inside-md py-inside-xs text-sm motion-safe:transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+const ON = 'bg-accent text-text-on-accent hover:bg-accent-hover';
+const OFF = 'border border-border-strong text-text-muted hover:bg-surface-hover';
+const NEUTRAL = 'bg-control text-text-muted';
 
 export function RemovableChip({
   label,
@@ -42,7 +43,7 @@ export function RemovableChip({
     <button
       ref={ref}
       type="button"
-      className={`${SHAPE} ${ON} ${dimmed ? 'opacity-50' : ''}`}
+      className={cn(SHAPE, ON, dimmed && 'opacity-50')}
       onClick={onRemove}
       disabled={disabled}
       title={title ?? label}
@@ -50,7 +51,7 @@ export function RemovableChip({
       aria-busy={busy || undefined}
     >
       <span className="truncate">{label}</span>
-      {busy && <span aria-hidden="true" className="h-3 w-3 rounded-full border-2 border-white/40 border-t-white motion-safe:animate-spin" />}
+      {busy && <span aria-hidden="true" className="h-3 w-3 rounded-full border-2 border-text-on-accent/40 border-t-text-on-accent motion-safe:animate-spin" />}
       <span aria-hidden="true">✕</span>
     </button>
   );
@@ -64,19 +65,19 @@ export function ToggleChip({ pressed, onToggle, disabled, title, children }: {
   children: ReactNode;
 }) {
   return (
-    <button type="button" aria-pressed={pressed} className={`${SHAPE} ${pressed ? ON : OFF}`} onClick={onToggle} disabled={disabled} title={title}>
+    <button type="button" aria-pressed={pressed} className={cn(SHAPE, pressed ? ON : OFF)} onClick={onToggle} disabled={disabled} title={title}>
       {children}
     </button>
   );
 }
 
 export function Chip({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <span className={`${SHAPE} ${NEUTRAL} ${className}`}>{children}</span>;
+  return <span className={cn(SHAPE, NEUTRAL, className)}>{children}</span>;
 }
 
 export function Tag({ children, title }: { children: ReactNode; title?: string }) {
   return (
-    <span className="inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200" title={title}>
+    <span className="inline-flex items-center rounded-sm px-inside-sm py-inside-xs text-xs font-medium bg-warning-soft text-warning-soft-text" title={title}>
       {children}
     </span>
   );
@@ -84,7 +85,7 @@ export function Tag({ children, title }: { children: ReactNode; title?: string }
 
 export function CountBadge({ count }: { count: number }) {
   return (
-    <span aria-hidden="true" className="ml-1.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-brand-500 px-1.5 text-xs font-semibold text-white dark:bg-brand-400 dark:text-gray-900">
+    <span aria-hidden="true" className="ml-between-sm inline-flex min-w-5 items-center justify-center rounded-full bg-accent-control px-inside-sm text-xs font-semibold text-text-on-accent-control">
       {count}
     </span>
   );

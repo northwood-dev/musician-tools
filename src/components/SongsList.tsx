@@ -14,6 +14,9 @@ import { selectionCell } from '../utils/selectionCell';
 import { useDismissablePanel } from '../hooks/useDismissablePanel';
 import { CloseButton } from './CloseButton';
 import { Page } from './Page';
+import { Card } from './Card';
+import { Field } from './Field';
+import { cn } from '../utils/cn';
 import { Panel } from './Panel';
 import { EmptyState } from './EmptyState';
 import { ListSkeleton } from './ListSkeleton';
@@ -194,9 +197,8 @@ export default function SongsList(props: SongsListProps) {
           Add a song
         </button>
       )}
-      className="space-y-6"
     >
-      <div className="flex flex-col lg:flex-row gap-6 items-start">
+      <div className="flex flex-col lg:flex-row gap-between-xl items-start">
         <FiltersDisclosureButton
           open={props.mobileFiltersOpen}
           onToggle={() => props.setMobileFiltersOpen(!props.mobileFiltersOpen)}
@@ -283,30 +285,29 @@ export default function SongsList(props: SongsListProps) {
           sections={props.filterSections}
           layout={props.filterSectionsLayout}
         />
-        <div className="w-full lg:flex-1 min-w-0 space-y-4">
-          <div className="card-base glass-effect p-4 sm:p-5">
-            <div>
-              <label htmlFor="songs-search" className="label-base">
-                Search
-              </label>
-              <div className="relative">
-              <input
-                ref={searchInputRef}
-                aria-keyshortcuts="/"
-                id="songs-search"
-                type="text"
-                placeholder="Search by artist, title, or album…"
-                value={props.searchQuery}
-                onChange={e => props.setSearchQuery(e.target.value)}
-                className="input-base pr-10"
-              />
-              {props.searchQuery && (
-                <CloseButton label="Clear search" onClick={() => props.setSearchQuery('')} className="absolute right-1 top-1/2 -translate-y-1/2" />
+        <div className="w-full lg:flex-1 min-w-0 space-y-between-lg">
+          <Card>
+            <Field label="Search">
+              {control => (
+                <div className="relative">
+                  <input
+                    {...control}
+                    ref={searchInputRef}
+                    aria-keyshortcuts="/"
+                    type="text"
+                    placeholder="Search by artist, title, or album…"
+                    value={props.searchQuery}
+                    onChange={e => props.setSearchQuery(e.target.value)}
+                    className="input-base pr-tap-target"
+                  />
+                  {props.searchQuery && (
+                    <CloseButton label="Clear search" onClick={() => props.setSearchQuery('')} className="absolute right-1 top-1/2 -translate-y-1/2" />
+                  )}
+                </div>
               )}
-              </div>
-            </div>
+            </Field>
             <ActiveFilterChips chips={props.activeFilterChips} onRemove={props.onRemoveFilterChip} onClearAll={props.clearAllFilters} onEmptied={focusSearch} />
-          </div>
+          </Card>
           {props.partialLoadNotice}
           {/* Bulk actions: the shared bar (22.1) hides itself when nothing is selected. */}
           {/* #224: no bulk action on songs that didn't load (a selection kept from a visit). */}
@@ -327,34 +328,34 @@ export default function SongsList(props: SongsListProps) {
               {props.bulkPlaylistOpen && (
                 <Panel panel={playlistMenu} title="Select playlists" onClose={props.closeBulkPlaylistPicker} closeDisabled={props.loading}>
                   {props.playlists.length === 0 && props.playlistsLoadStatus !== 'loaded' ? (
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                    <p className="text-sm text-text-subtle">
                       <PlaylistsLoadMessage status={props.playlistsLoadStatus} onRetry={props.onRetryPlaylists} />
                     </p>
                   ) : props.playlists.length === 0 ? (
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                    <p className="text-sm text-text-subtle">
                       No playlists yet.{' '}
-                      <Link to="/my-playlists" className="text-brand-500 dark:text-brand-400 hover:text-brand-600 dark:hover:text-brand-300">Create one</Link>
+                      <Link to="/my-playlists" className="text-accent-text hover:underline">Create one</Link>
                     </p>
                   ) : (
                     <>
-                      <div className="max-h-48 overflow-y-auto space-y-1 mb-3">
+                      <div className="max-h-48 overflow-y-auto space-y-between-xs mb-between-md">
                         {props.playlists.map(pl => (
                           <label
                             key={pl.uid}
-                            className="flex items-center space-x-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 p-1 rounded"
+                            className="flex items-center gap-between-md cursor-pointer hover:bg-surface-hover p-inside-xs rounded-sm"
                           >
                             <input
                               type="checkbox"
                               checked={props.bulkPlaylistSelection.has(pl.uid)}
                               onChange={() => props.toggleBulkPlaylistSelection(pl.uid)}
-                              className="rounded border-gray-300 accent-brand-500 dark:accent-brand-400"
+                              className="rounded-sm border-border-strong accent-accent-control"
                             />
-                            <span className="text-sm text-gray-900 dark:text-gray-100">{pl.name}</span>
-                            <span className="text-xs text-gray-500 dark:text-gray-400">{(pl.songUids || []).length}</span>
+                            <span className="text-sm text-text">{pl.name}</span>
+                            <span className="text-xs text-text-subtle">{(pl.songUids || []).length}</span>
                           </label>
                         ))}
                       </div>
-                      <div className="flex justify-end gap-2">
+                      <div className="flex justify-end gap-between-sm">
                         <button
                           type="button"
                           className="btn-secondary btn-sm"
@@ -401,7 +402,7 @@ export default function SongsList(props: SongsListProps) {
           {props.loading ? (
             <ListSkeleton rows={6} label="Loading…" />
           ) : props.loadFailed ? null : props.filteredSongs.length === 0 ? (
-            <div className="card-base">
+            <Card padding="none">
               <EmptyState
                 action={props.activeFilterCount > 0 && (
                   <button type="button" className="btn-link" onClick={props.clearAllFilters}>Clear filters</button>
@@ -410,26 +411,26 @@ export default function SongsList(props: SongsListProps) {
                 {emptyListMessage(props.activeFilterCount > 0, props.searchQuery !== '')}
               </EmptyState>
               {props.songs.length > 0 && trimmedSearch.length >= 2 && (
-                <div className="px-4 pb-4">
+                <div className="px-inside-lg pb-inside-lg">
                   <SonglistCatalogSuggestions
                     search={trimmedSearch}
                     findExisting={entry => findExistingIn(props.songs, entry)}
                     onAdded={props.onAddedFromCatalog}
                     preferredInstrument={isRealInstrument(props.instrumentFilter) ? props.instrumentFilter : undefined}
                   />
-                  <button type="button" className="btn-link mt-4" onClick={() => props.onAddNewWithTitle(trimmedSearch)}>
+                  <button type="button" className="btn-link mt-between-lg" onClick={() => props.onAddNewWithTitle(trimmedSearch)}>
                     Add "{trimmedSearch}" as a new song
                   </button>
                 </div>
               )}
-            </div>
+            </Card>
           ) : (
-            <div className="card-base overflow-hidden">
+            <Card padding="none" className="overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-gray-50 dark:bg-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-sm">
+                  <thead className="bg-surface-muted text-text hover:bg-control">
                     <tr>
-                      <th className={selectionCell('text-center p-2 border-b dark:border-gray-700 w-12')}>
+                      <th className={selectionCell('text-center p-inside-sm border-b border-border w-12')}>
                         <SelectAllCheckbox
                           allSelected={props.allDisplayedSelected}
                           someSelected={props.someDisplayedSelected}
@@ -446,12 +447,12 @@ export default function SongsList(props: SongsListProps) {
                     {props.displayedSongs.map(song => (
                       <tr
                         key={song.uid}
-                        className={`border-b dark:border-gray-700 cursor-pointer ${props.selectedSongs.has(song.uid) ? 'bg-blue-50 hover:bg-blue-100 dark:bg-blue-900 dark:hover:bg-blue-800' : 'hover:bg-gray-50 dark:hover:bg-gray-700'}`}
+                        className={cn('border-b border-border cursor-pointer', props.selectedSongs.has(song.uid) ? 'bg-selected hover:bg-selected-hover' : 'hover:bg-surface-hover')}
                         // Row click opens the song (its edit form); selection is
                         // reserved to the checkbox, which stops propagation below
                         onClick={() => props.onEdit(song)}
                       >
-                        <td className={selectionCell('p-2 text-center w-12')}>
+                        <td className={selectionCell('p-inside-sm text-center w-12')}>
                           <RowSelectionCheckbox
                             checked={props.selectedSongs.has(song.uid)}
                             onChange={() => props.toggleSelectSong(song.uid)}
@@ -459,9 +460,9 @@ export default function SongsList(props: SongsListProps) {
                             disabled={props.loading}
                           />
                         </td>
-                        <td className="p-2 align-middle max-w-xs truncate" title={song.artist}>{song.artist}</td>
-                        <td className="p-2 align-middle max-w-sm truncate" title={song.title}>{song.title}</td>
-                        <td className="p-2 pr-4 align-middle text-right whitespace-nowrap w-px">
+                        <td className="p-inside-sm align-middle max-w-xs truncate" title={song.artist}>{song.artist}</td>
+                        <td className="p-inside-sm align-middle max-w-sm truncate" title={song.title}>{song.title}</td>
+                        <td className="p-inside-sm pr-inside-lg align-middle text-right whitespace-nowrap w-px">
                           {!props.instrumentFilter ? 'Select instrument'
                             : <LastPlayedValue unknown={props.unknownPlays.has(song.uid)} value={props.formatLastPlayed(props.getLastPlayedForSong(song.uid))} />}
                         </td>
@@ -470,7 +471,7 @@ export default function SongsList(props: SongsListProps) {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </Card>
           )}
         </div>
       </div>

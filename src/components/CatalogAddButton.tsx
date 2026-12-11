@@ -16,11 +16,11 @@ import { songLabel } from '../utils/songLabel';
 // link (never nested in an <a>) and keeps a ≥44px hit area. Outcomes are announced
 // via role="status" (aria-live).
 
-// Green states shaped like the site's buttons (rounded-lg px-4 py-2 font-medium),
+// Green states shaped like the site's buttons (rounded-lg, btn padding, font-medium),
 // NOT the rounded-full badge pill — consistent with btn-primary/btn-secondary. ≥44px.
-const HIT = 'min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-medium motion-safe:transition-colors';
-const ALREADY = `${HIT} bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/40 dark:text-green-300 dark:hover:bg-green-900/60`;
-const ADDED = `${HIT} bg-green-500 text-white`;
+const HIT = 'min-h-tap-target inline-flex items-center justify-center gap-between-sm px-inside-lg py-inside-sm rounded-lg font-medium motion-safe:transition-colors';
+const ALREADY = `${HIT} bg-success-soft text-success-soft-text hover:bg-success-soft-hover`;
+const ADDED = `${HIT} bg-success-solid text-text-on-accent`;
 
 export default function CatalogAddButton({
   entry,
@@ -118,11 +118,11 @@ export default function CatalogAddButton({
   }
 
   if (gone || knownGone) {
-    return <span role="status" className="text-xs text-gray-500 dark:text-gray-400">{CATALOG_ENTRY_GONE_MESSAGE}</span>;
+    return <span role="status" className="text-xs text-text-subtle">{CATALOG_ENTRY_GONE_MESSAGE}</span>;
   }
 
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex items-center gap-between-sm">
       <button
         type="button"
         className={`btn-primary ${HIT}`}
@@ -132,7 +132,7 @@ export default function CatalogAddButton({
       >
         {saving ? 'Adding…' : 'Add to my songlist'}
       </button>
-      {failed && <span role="status" aria-live="polite" className="text-xs text-gray-500 dark:text-gray-400">Couldn’t add — try again.</span>}
+      {failed && <span role="status" aria-live="polite" className="text-xs text-text-subtle">Couldn’t add — try again.</span>}
     </span>
   );
 }

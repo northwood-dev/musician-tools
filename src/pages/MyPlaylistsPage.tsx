@@ -13,6 +13,8 @@ import { EmptyState } from '../components/EmptyState';
 import { LoadFailed } from '../components/LoadFailed';
 import { ListSkeleton } from '../components/ListSkeleton';
 import { songLabel } from '../utils/songLabel';
+import { Card } from '../components/Card';
+import { Field } from '../components/Field';
 
 const initialPlaylist: CreatePlaylistDTO = {
   name: '',
@@ -155,7 +157,7 @@ function MyPlaylistsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-950 text-gray-900 dark:text-gray-100">
+    <div className="min-h-screen bg-app text-text">
       <ConfirmDialog
         isOpen={deleteDialogOpen}
         title="Delete playlist"
@@ -196,44 +198,44 @@ function MyPlaylistsPage() {
               Create playlist
             </button>
           )}
-          className="space-y-6"
+          className="space-y-between-xl"
         >
 
-          <div className="card-base glass-effect p-4 sm:p-5 space-y-4">
+          <Card className="space-y-between-lg">
             <LoadFailed failed={loadFailed} onRetry={loadPlaylists}>Couldn't load your playlists.</LoadFailed>
             {loading ? (
               <ListSkeleton rows={4} label="Loading…" />
             ) : loadFailed ? null : playlists.length === 0 ? (
               <EmptyState>No playlists yet. Create one to get started.</EmptyState>
             ) : (
-              <div className="card-base overflow-hidden">
+              <Card padding="none" className="overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-gray-50 dark:bg-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-sm">
+                    <thead className="bg-surface-muted text-text hover:bg-control">
                       <tr>
-                        <th className="text-left p-2 border-b dark:border-gray-700 uppercase text-xs font-semibold tracking-wide">Name</th>
-                        <th className="text-left p-2 border-b dark:border-gray-700 uppercase text-xs font-semibold tracking-wide">Description</th>
-                        <th className="text-left p-2 border-b dark:border-gray-700 uppercase text-xs font-semibold tracking-wide">Songs</th>
-                        <th className="text-left p-2 border-b dark:border-gray-700 uppercase text-xs font-semibold tracking-wide">Actions</th>
+                        <th className="text-left p-inside-sm border-b border-border uppercase text-xs font-semibold tracking-wide">Name</th>
+                        <th className="text-left p-inside-sm border-b border-border uppercase text-xs font-semibold tracking-wide">Description</th>
+                        <th className="text-left p-inside-sm border-b border-border uppercase text-xs font-semibold tracking-wide">Songs</th>
+                        <th className="text-left p-inside-sm border-b border-border uppercase text-xs font-semibold tracking-wide">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
                       {playlists.map(playlist => (
-                        <tr key={playlist.uid} className="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700">
-                          <td className="p-2 align-middle font-medium text-gray-900 dark:text-gray-100">{playlist.name}</td>
-                          <td className="p-2 align-middle max-w-md whitespace-pre-wrap text-gray-700 dark:text-gray-300">{playlist.description || '-'}</td>
-                          <td className="p-2 align-middle">
+                        <tr key={playlist.uid} className="border-b border-border hover:bg-surface-hover">
+                          <td className="p-inside-sm align-middle font-medium text-text">{playlist.name}</td>
+                          <td className="p-inside-sm align-middle max-w-md whitespace-pre-wrap text-text-muted">{playlist.description || '-'}</td>
+                          <td className="p-inside-sm align-middle">
                             {/* Defensive: a deleted song can linger as an orphan UID in
                                 songUids (no FK — see Story 5.6). Once the catalog is loaded,
                                 hide unresolved UIDs so a raw hash is never rendered (the
                                 backend now also strips them). Before load / on load failure,
                                 keep them: never blank out valid songs we just can't resolve. */}
                             {(playlist.songUids || []).filter(uid => !songsLoaded || songs.some(s => s.uid === uid)).map(uid => (
-                              <div key={uid} className="text-xs text-gray-700 dark:text-gray-300">{getSongTitle(uid)}</div>
+                              <div key={uid} className="text-xs text-text-muted">{getSongTitle(uid)}</div>
                             ))}
                           </td>
-                          <td className="p-2 align-middle">
-                            <div className="flex flex-wrap gap-2">
+                          <td className="p-inside-sm align-middle">
+                            <div className="flex flex-wrap gap-between-sm">
                               <button
                                 type="button"
                                 className="btn-secondary btn-sm"
@@ -257,83 +259,88 @@ function MyPlaylistsPage() {
                     </tbody>
                   </table>
                 </div>
-              </div>
+              </Card>
             )}
-          </div>
+          </Card>
         </Page>
       ) : (
         <Page width="content" title={editingUid ? 'Edit playlist' : 'Create playlist'}>
-          <div className="card-base glass-effect p-6 space-y-6">
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label htmlFor="playlist-name" className="label-base">Name</label>
-                <input
-                  id="playlist-name"
-                  className="input-base"
-                  name="name"
-                  value={form.name}
-                  onChange={handleChange}
-                  required
-                  disabled={loading}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="playlist-description" className="label-base">Description</label>
-                <textarea
-                  id="playlist-description"
-                  className="input-base"
-                  name="description"
-                  value={form.description || ''}
-                  onChange={handleChange}
-                  rows={4}
-                  disabled={loading}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="playlist-song-search" className="label-base mb-3">Songs</label>
-                <div className="relative mb-3">
+          <Card padding="lg" className="space-y-between-xl">
+            <form onSubmit={handleSubmit} className="space-y-between-lg">
+              <Field label="Name">
+                {control => (
                   <input
-                    id="playlist-song-search"
-                    type="text"
-                    placeholder="Search songs…"
-                    value={songSearch}
-                    onChange={(e) => setSongSearch(e.target.value)}
-                    className="input-base w-full pr-10"
+                    {...control}
+                    className="input-base"
+                    name="name"
+                    value={form.name}
+                    onChange={handleChange}
+                    required
                     disabled={loading}
                   />
-                  {songSearch && (
-                    <CloseButton label="Clear search" onClick={() => setSongSearch('')} disabled={loading} className="absolute right-1 top-1/2 -translate-y-1/2" />
+                )}
+              </Field>
+
+              <Field label="Description">
+                {control => (
+                  <textarea
+                    {...control}
+                    className="input-base"
+                    name="description"
+                    value={form.description || ''}
+                    onChange={handleChange}
+                    rows={4}
+                    disabled={loading}
+                  />
+                )}
+              </Field>
+
+              <div>
+                <Field label="Songs" className="mb-between-md">
+                  {control => (
+                    <div className="relative mt-between-xs">
+                      <input
+                        {...control}
+                        type="text"
+                        placeholder="Search songs…"
+                        value={songSearch}
+                        onChange={(e) => setSongSearch(e.target.value)}
+                        className="input-base w-full pr-tap-target"
+                        disabled={loading}
+                      />
+                      {songSearch && (
+                        <CloseButton label="Clear search" onClick={() => setSongSearch('')} disabled={loading} className="absolute right-1 top-1/2 -translate-y-1/2" />
+                      )}
+                    </div>
                   )}
-                </div>
-                <div className="card-base max-h-96 overflow-y-auto">
+                </Field>
+                <Card padding="none" className="max-h-96 overflow-y-auto">
                   {songs.length === 0 ? (
-                    <p className="p-3 text-sm text-gray-600 dark:text-gray-400">No songs available. Create songs first.</p>
+                    <p className="p-inside-md text-sm text-text-muted">No songs available. Create songs first.</p>
                   ) : (
-                    <div className="space-y-2 p-3">
+                    <div className="space-y-between-sm p-inside-md">
                       {songs.filter(songSearchMatcher(songSearch, artistAliases)).sort((a, b) => {
                         const aDisplay = songLabel(a).toLowerCase();
                         const bDisplay = songLabel(b).toLowerCase();
                         return aDisplay.localeCompare(bDisplay);
                       }).map(song => (
-                        <label key={song.uid} className="flex items-center gap-2 p-2 hover:bg-gray-50 dark:hover:bg-gray-700 rounded cursor-pointer">
+                        <label key={song.uid} className="flex items-center gap-between-sm p-inside-sm hover:bg-surface-hover rounded-sm cursor-pointer">
                           <input
                             type="checkbox"
                             checked={(form.songUids || []).includes(song.uid)}
                             onChange={() => handleToggleSong(song.uid)}
                             disabled={loading}
-                            className="h-4 w-4 rounded border border-gray-300 dark:border-gray-600 accent-brand-500 dark:accent-brand-400"
+                            className="h-4 w-4 rounded-sm border border-border-strong accent-accent-control"
                           />
-                          <span className="text-sm dark:text-gray-100">{songLabel(song)}</span>
+                          <span className="text-sm text-text">{songLabel(song)}</span>
                         </label>
                       ))}
                     </div>
                   )}
-                </div>
+                </Card>
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-2">
+              <div className="flex flex-col sm:flex-row gap-between-sm">
                 <button
                   type="button"
                   className="btn-secondary flex-1 justify-center"
@@ -356,7 +363,7 @@ function MyPlaylistsPage() {
                 </button>
               </div>
             </form>
-          </div>
+          </Card>
         </Page>
       )}
     </div>

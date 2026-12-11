@@ -5,6 +5,7 @@ import { verificationService } from '../services/verificationService';
 import { RateLimitError } from '../services/rateLimit';
 import { FormError } from '../components/FormError';
 import { Notice } from '../components/Notice';
+import { Field } from '../components/Field';
 
 function RegisterPage() {
   const [formData, setFormData] = useState({
@@ -79,18 +80,18 @@ function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-950 flex items-center justify-center px-6 py-12">
-      <div className="w-full max-w-md space-y-8">
+    <div className="min-h-screen bg-app flex items-center justify-center px-gutter py-section">
+      <div className="w-full max-w-md space-y-between-xl">
         {/* Logo & Header */}
-        <div className="text-center space-y-4">
+        <div className="text-center space-y-between-lg">
           <Link to="/" className="flex justify-center">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center">
-              <span className="text-white font-bold text-2xl">♪</span>
+            <div className="w-16 h-16 rounded-lg bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
+              <span className="text-text-on-accent font-semibold text-2xl">♪</span>
             </div>
           </Link>
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Get started</h1>
-            <p className="text-gray-600 dark:text-gray-300 mt-2">Create your Musician Tools account</p>
+            <h1 className="text-3xl font-semibold text-text">Get started</h1>
+            <p className="text-text-muted mt-between-sm">Create your Musician Tools account</p>
           </div>
         </div>
 
@@ -99,7 +100,7 @@ function RegisterPage() {
              already exists (story 7.7 + hard gate 7.13: register no longer
              auto-logs-in, so a new and an existing email show the SAME screen).
              You must click the link to activate the account before signing in. */
-          <Notice tone="info" bodyClassName="space-y-2">
+          <Notice tone="info" bodyClassName="space-y-between-sm">
             <p className="font-medium">Check your email</p>
             <p>
               We&apos;ve sent a confirmation link. Click it to activate your account, then sign in. If you already have
@@ -113,8 +114,8 @@ function RegisterPage() {
             >
               {resending ? 'Sending…' : 'Resend the link'}
             </button>
-            {resendMessage && <span className="block text-gray-600 dark:text-gray-300">{resendMessage}</span>}
-            <Link to="/login" className="block text-brand-600 dark:text-brand-400 font-medium hover:text-brand-700 dark:hover:text-brand-300">
+            {resendMessage && <span className="block text-text-muted">{resendMessage}</span>}
+            <Link to="/login" className="block text-accent-text font-medium hover:text-accent-text-hover">
               Go to sign in
             </Link>
           </Notice>
@@ -124,62 +125,70 @@ function RegisterPage() {
         <FormError message={error} attempt={attempt} />
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="label-base">Username</label>
-            <input
-              className="input-base"
-              type="text"
-              name="name"
-              placeholder="Choose a username"
-              value={formData.name}
-              onChange={handleChange}
-              required
-              disabled={loading}
-            />
-          </div>
+        <form onSubmit={handleSubmit} className="space-y-between-lg">
+          <Field label="Username">
+            {control => (
+              <input
+                {...control}
+                className="input-base"
+                type="text"
+                name="name"
+                placeholder="Choose a username"
+                value={formData.name}
+                onChange={handleChange}
+                required
+                disabled={loading}
+              />
+            )}
+          </Field>
 
-          <div>
-            <label className="label-base">Email</label>
-            <input
-              className="input-base"
-              type="email"
-              name="email"
-              placeholder="Enter your email"
-              value={formData.email}
-              onChange={handleChange}
-              required
-              disabled={loading}
-            />
-          </div>
+          <Field label="Email">
+            {control => (
+              <input
+                {...control}
+                className="input-base"
+                type="email"
+                name="email"
+                placeholder="Enter your email"
+                value={formData.email}
+                onChange={handleChange}
+                required
+                disabled={loading}
+              />
+            )}
+          </Field>
 
-          <div>
-            <label className="label-base">Password</label>
-            <input
-              className="input-base"
-              type="password"
-              name="password"
-              placeholder="Create a password"
-              value={formData.password}
-              onChange={handleChange}
-              required
-              disabled={loading}
-            />
-          </div>
+          <Field label="Password">
+            {control => (
+              <input
+                {...control}
+                className="input-base"
+                type="password"
+                name="password"
+                placeholder="Create a password"
+                value={formData.password}
+                onChange={handleChange}
+                required
+                disabled={loading}
+              />
+            )}
+          </Field>
 
-          <div>
-            <label className="label-base">Confirm Password</label>
-            <input
-              className="input-base"
-              type="password"
-              name="confirmPassword"
-              placeholder="Confirm your password"
-              value={formData.confirmPassword}
-              onChange={handleChange}
-              required
-              disabled={loading}
-            />
-          </div>
+          <Field label="Confirm Password">
+            {control => (
+              <input
+                {...control}
+                className="input-base"
+                type="password"
+                name="confirmPassword"
+                placeholder="Confirm your password"
+                value={formData.confirmPassword}
+                onChange={handleChange}
+                required
+                disabled={loading}
+              />
+            )}
+          </Field>
 
           <button
             type="submit"
@@ -193,9 +202,9 @@ function RegisterPage() {
         )}
 
         {/* Sign in link */}
-        <div className="text-center text-sm text-gray-600 dark:text-gray-400">
+        <div className="text-center text-sm text-text-muted">
           Already have an account?{' '}
-          <Link to="/login" className="text-brand-600 dark:text-brand-400 font-medium hover:text-brand-700 dark:hover:text-brand-300">
+          <Link to="/login" className="text-accent-text font-medium hover:text-accent-text-hover">
             Sign in
           </Link>
         </div>

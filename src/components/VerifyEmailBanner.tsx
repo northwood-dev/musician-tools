@@ -43,7 +43,7 @@ function VerifyEmailBanner() {
       >
         {sending ? 'Sending…' : 'Resend link'}
       </button>
-      {message && <span className="ml-3 opacity-90">{message}</span>}
+      {message && <span className="ml-between-md opacity-90">{message}</span>}
     </Notice>
   );
 }

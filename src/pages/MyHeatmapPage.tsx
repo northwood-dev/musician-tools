@@ -10,20 +10,24 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { buildYearGrid, computeLevels, formatLocalDate } from '../utils/heatmap';
 import { Page } from '../components/Page';
 import { SongInline } from '../components/SongName';
+import { Card } from '../components/Card';
+import { SectionTitle } from '../components/Section';
+import { cn } from '../utils/cn';
 
-// Non-punitive palette (FR18): empty days stay neutral, activity ramps green.
-// No red, no streak counters, no guilt-tripping copy anywhere on this page.
+// Non-punitive palette (FR18): empty days stay neutral, activity ramps green
+// (the heat-* tokens). No red, no streak counters, no guilt-tripping copy
+// anywhere on this page.
 const LEVEL_CLASSES = [
   // Empty days must read as cells, not blend into the page gradient
   // (northwood's field feedback) — still neutral, never aggressive (FR18).
   // NOT shown in the legend: an empty day is not an activity level
-  'bg-gray-200 dark:bg-gray-700',
+  'bg-heat-0',
   // The whole ramp starts saturated: level 1 must be unmistakably green on
-  // the glass cards in both modes (northwood field feedback, iterated)
-  'bg-green-400 dark:bg-green-700',
-  'bg-green-500 dark:bg-green-600',
-  'bg-green-600 dark:bg-green-500',
-  'bg-green-800 dark:bg-green-300',
+  // the cards in both modes (northwood field feedback, iterated)
+  'bg-heat-1',
+  'bg-heat-2',
+  'bg-heat-3',
+  'bg-heat-4',
 ];
 
 const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -284,7 +288,7 @@ function MyHeatmapPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-950 text-gray-900 dark:text-gray-100">
+    <div className="min-h-screen bg-app text-text">
       <ConfirmDialog
         isOpen={!!deleteSessionUid}
         title="Delete session"
@@ -300,11 +304,11 @@ function MyHeatmapPage() {
         onConfirm={handleDeleteSession}
         onCancel={() => setDeleteSessionUid(null)}
       />
-      <Page width="wide" title="Practice heatmap" className="space-y-6">
-        <div className="card-base glass-effect p-4 sm:p-5 space-y-4">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{year}</h2>
-            <div className="flex items-center gap-2">
+      <Page width="wide" title="Practice heatmap" className="space-y-between-xl">
+        <Card className="space-y-between-lg">
+          <div className="flex items-center justify-between flex-wrap gap-between-sm">
+            <SectionTitle>{year}</SectionTitle>
+            <div className="flex items-center gap-between-sm">
               <button
                 type="button"
                 id="heatmap-prev-year"
@@ -328,7 +332,7 @@ function MyHeatmapPage() {
             </div>
           </div>
 
-          <div role="status" aria-label="Heatmap status" className="text-sm text-gray-600 dark:text-gray-400">
+          <div role="status" aria-label="Heatmap status" className="text-sm text-text-muted">
             {failed
               ? 'Heatmap could not be loaded.'
               : days === null
@@ -339,21 +343,23 @@ function MyHeatmapPage() {
           </div>
 
           {!failed && days !== null && (
-            <div className="overflow-x-auto pb-2">
-              <div className="inline-flex flex-col gap-1">
-                {/* Month labels row */}
-                <div className="flex gap-1 ml-9" aria-hidden="true">
+            <div className="overflow-x-auto pb-inside-sm">
+              <div className="inline-flex flex-col gap-between-xs">
+                {/* Month labels row: a spacer as wide as the weekday labels
+                    column keeps each label over its week */}
+                <div className="flex gap-between-xs" aria-hidden="true">
+                  <div className="w-8 shrink-0" />
                   {monthByWeek.map((label, weekIndex) => (
-                    <div key={weekIndex} className="w-3 text-[10px] text-gray-500 dark:text-gray-400 overflow-visible whitespace-nowrap">
+                    <div key={weekIndex} className="w-3 text-2xs text-text-subtle overflow-visible whitespace-nowrap">
                       {label ?? ''}
                     </div>
                   ))}
                 </div>
-                <div className="flex gap-1">
+                <div className="flex gap-between-xs">
                   {/* Weekday labels column */}
-                  <div className="flex flex-col gap-1 w-8" aria-hidden="true">
+                  <div className="flex flex-col gap-between-xs w-8" aria-hidden="true">
                     {WEEKDAY_LABELS.map((label, dayIndex) => (
-                      <div key={dayIndex} className="h-3 text-[10px] leading-3 text-gray-500 dark:text-gray-400">{label}</div>
+                      <div key={dayIndex} className="h-3 text-2xs leading-3 text-text-subtle">{label}</div>
                     ))}
                   </div>
                   {/* APG-conformant structure: each ARIA row IS a weekday row
@@ -363,11 +369,11 @@ function MyHeatmapPage() {
                   <div
                     role="grid"
                     aria-label={`Practice heatmap ${year}`}
-                    className="flex flex-col gap-1"
+                    className="flex flex-col gap-between-xs"
                     onKeyDown={handleGridKeyDown}
                   >
                     {Array.from({ length: 7 }, (_, dayOfWeek) => (
-                      <div key={dayOfWeek} role="row" className="flex gap-1">
+                      <div key={dayOfWeek} role="row" className="flex gap-between-xs">
                         {grid.weeks.map((week, weekIndex) => {
                           const date = week[dayOfWeek];
                           return date === null ? (
@@ -387,7 +393,7 @@ function MyHeatmapPage() {
                                 // Clicking the selected day again closes the panel
                                 setSelectedDate(prev => (prev === date ? null : date));
                               }}
-                              className={`w-3 h-3 rounded-sm cursor-pointer ${LEVEL_CLASSES[levelFor(date)]} ${date === selectedDate ? 'ring-2 ring-brand-500 dark:ring-brand-400' : ''} ${date === todayStr ? 'outline outline-1 outline-gray-400 dark:outline-gray-500' : ''}`}
+                              className={cn('w-3 h-3 rounded-sm cursor-pointer', LEVEL_CLASSES[levelFor(date)], date === selectedDate && 'ring-2 ring-accent-control', date === todayStr && 'outline-solid outline-1 outline-heat-today')}
                             />
                           );
                         })}
@@ -396,31 +402,31 @@ function MyHeatmapPage() {
                   </div>
                 </div>
                 {/* Legend — a quiet scale, not a scoreboard */}
-                <div className="flex items-center gap-1 justify-end text-[10px] text-gray-500 dark:text-gray-400" aria-hidden="true">
+                <div className="flex items-center gap-between-xs justify-end text-2xs text-text-subtle" aria-hidden="true">
                   <span>Less</span>
                   {/* Activity levels only — the empty-day gray was mistaken
                       for the lowest level (northwood field feedback) */}
                   {LEVEL_CLASSES.slice(1).map((cls, level) => (
-                    <div key={level} className={`w-3 h-3 rounded-sm ${cls}`} />
+                    <div key={level} className={cn('w-3 h-3 rounded-sm', cls)} />
                   ))}
                   <span>More</span>
                 </div>
               </div>
             </div>
           )}
-        </div>
+        </Card>
 
         {selectedDate && (
-          <div className="card-base glass-effect p-4 sm:p-5 space-y-4">
+          <Card className="space-y-between-lg">
             {/* The DATEONLY string is displayed verbatim (FR19 read-side trap) */}
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+            <SectionTitle>
               {selectedDate}
               {/* #5: the day total, as in the history's day header */}
               {dayTotalMinutes > 0 ? (
-                <span className="ml-2 text-sm font-normal text-gray-600 dark:text-gray-400">· {dayTotalMinutes} min</span>
+                <span className="ml-between-sm text-sm font-normal text-text-muted">· {dayTotalMinutes} min</span>
               ) : null}
-            </h3>
-            <div role="status" aria-label="Day detail status" className="text-sm text-gray-600 dark:text-gray-400">
+            </SectionTitle>
+            <div role="status" aria-label="Day detail status" className="text-sm text-text-muted">
               {dayFailed
                 // Loaded plays still render below — only claim a total loss
                 // when there is truly nothing to show
@@ -449,7 +455,7 @@ function MyHeatmapPage() {
               </Link>
             )}
             {!dayFailed && daySessions !== null && daySessions.length > 0 && (
-              <ul aria-label="Day sessions" className="space-y-3">
+              <ul aria-label="Day sessions" className="space-y-between-md">
                 {sortByInstrument(daySessions).map(session => (
                   <SessionHistoryCard
                     key={session.uid}
@@ -486,17 +492,17 @@ function MyHeatmapPage() {
                 Independent of dayFailed: loaded plays survive a sessions
                 failure. */}
             {visiblePlays !== null && visiblePlays.length > 0 && (
-              <ul aria-label="Day plays" className="space-y-1">
+              <ul aria-label="Day plays" className="space-y-between-xs">
                 {visiblePlays.map(play => (
-                  <li key={play.uid} className="text-sm text-gray-700 dark:text-gray-300 pl-3 border-l-2 border-gray-200 dark:border-gray-700 break-words">
+                  <li key={play.uid} className="text-sm text-text-muted pl-inside-md border-l-2 border-border wrap-break-word">
                     <SongInline song={play} />
-                    {play.instrumentType ? <span className="text-gray-500 dark:text-gray-400"> · {play.instrumentType}</span> : null}
-                    <span className="text-gray-500 dark:text-gray-400 italic"> · Played</span>
+                    {play.instrumentType ? <span className="text-text-subtle"> · {play.instrumentType}</span> : null}
+                    <span className="text-text-subtle italic"> · Played</span>
                   </li>
                 ))}
               </ul>
             )}
-          </div>
+          </Card>
         )}
       </Page>
     </div>

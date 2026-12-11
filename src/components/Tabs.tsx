@@ -1,9 +1,11 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { cn } from '../utils/cn';
 
 // The tabs block of the design pass (#141, #180, #181), following the standard accessible
 // tabs pattern: a named tab list, one panel showing the selected tab's content (passed as
 // children), roving focus (only the selected tab is in the Tab order), ← → to move with
 // wrap-around, Home / End to jump to the ends. Controlled by the caller (value + onChange).
+// Each tab is nudged down 1px (`relative top-px`) so its 2px underline covers the list's line.
 export type TabItem<T extends string> = { value: T; label: ReactNode };
 
 export function Tabs<T extends string>({
@@ -44,7 +46,7 @@ export function Tabs<T extends string>({
 
   return (
     <>
-      <div role="tablist" aria-label={label} className="flex gap-1 border-b border-gray-200 dark:border-gray-700 mb-4">
+      <div role="tablist" aria-label={label} className="flex gap-between-xs border-b border-border mb-between-lg">
         {tabs.map((tab, index) => {
           const selected = tab.value === value;
           return (
@@ -59,7 +61,7 @@ export function Tabs<T extends string>({
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(tab.value)}
               onKeyDown={e => onKeyDown(e, index)}
-              className={`px-4 py-2 text-sm font-medium -mb-px border-b-2 motion-safe:transition-colors ${selected ? 'border-brand-500 text-brand-600 dark:text-brand-400' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'}`}
+              className={cn('relative top-px px-inside-lg py-inside-sm text-sm font-medium border-b-2 motion-safe:transition-colors', selected ? 'border-accent-control text-accent-text' : 'border-transparent text-text-subtle hover:text-text-muted')}
             >
               {tab.label}
             </button>

@@ -55,7 +55,7 @@ npm run dev
 ### Step 5: Test It! (✨ Done)
 
 1. Open http://localhost:5173
-2. Sign in with the seeded account: `test@example.com` / `password123` (already verified, empty songlist)
+2. Sign in with the seeded account: `test@example.com` / `password123` (already verified, curator, empty songlist)
 3. You're in! Create, edit, delete songs
 4. Each user only sees their own songs 🔒
 

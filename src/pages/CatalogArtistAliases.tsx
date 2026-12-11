@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -9,6 +9,8 @@ import type { ArtistAliasWithCount } from '../services/artistAliasService';
 import { searchKey } from '../utils/searchKey';
 import { LiveNotice } from '../components/LiveNotice';
 import { Page } from '../components/Page';
+import { Card } from '../components/Card';
+import { Field } from '../components/Field';
 import { EmptyState } from '../components/EmptyState';
 
 // #76: curators manage the artist aliases search uses. To change one, remove it and add it
@@ -17,8 +19,6 @@ import { EmptyState } from '../components/EmptyState';
 export default function CatalogArtistAliases() {
   const { user } = useAuth();
   const isCurator = !!user?.isCurator;
-  const aliasId = useId();
-  const artistId = useId();
 
   const [aliases, setAliases] = useState<ArtistAliasWithCount[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -103,22 +103,20 @@ export default function CatalogArtistAliases() {
       description="Typing an alias in full also searches for its artist, in the Catalog and in every Songlist. It never decides that two songs are the same."
     >
 
-      <form onSubmit={handleAdd} noValidate className="card-base p-4 mb-6 grid gap-3 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
-        <div>
-          <label htmlFor={aliasId} className="label-base">Alias</label>
-          <input id={aliasId} className="input-base" value={alias} maxLength={255} onChange={e => setAlias(e.target.value)} placeholder="RHCP" />
-        </div>
-        <div>
-          <label htmlFor={artistId} className="label-base">Artist</label>
-          <input id={artistId} className="input-base" value={artist} maxLength={255} onChange={e => setArtist(e.target.value)} placeholder="Red Hot Chili Peppers" />
-        </div>
-        <button type="submit" className="btn-primary min-h-[44px]" disabled={saving}>
+      <Card as="form" onSubmit={handleAdd} noValidate className="mb-between-xl grid gap-between-md sm:grid-cols-short-long-action sm:items-end">
+        <Field label="Alias">
+          {control => <input {...control} className="input-base" value={alias} maxLength={255} onChange={e => setAlias(e.target.value)} placeholder="RHCP" />}
+        </Field>
+        <Field label="Artist">
+          {control => <input {...control} className="input-base" value={artist} maxLength={255} onChange={e => setArtist(e.target.value)} placeholder="Red Hot Chili Peppers" />}
+        </Field>
+        <button type="submit" className="btn-primary min-h-tap-target" disabled={saving}>
           {saving ? 'Adding…' : 'Add alias'}
         </button>
-      </form>
+      </Card>
 
-      <LiveNotice tone="error" className="mb-4">{error}</LiveNotice>
-      <LiveNotice tone="success" className="mb-4">{doneMessage}</LiveNotice>
+      <LiveNotice tone="error" className="mb-between-lg">{error}</LiveNotice>
+      <LiveNotice tone="success" className="mb-between-lg">{doneMessage}</LiveNotice>
 
       <LoadFailed failed={loadFailed} onRetry={load}>Couldn't load the artist aliases.</LoadFailed>
 
@@ -129,30 +127,30 @@ export default function CatalogArtistAliases() {
       )}
 
       {!loadFailed && aliases !== null && aliases.length > 0 && (
-        <div className="overflow-auto rounded-lg border border-gray-200 dark:border-gray-700">
+        <div className="overflow-auto rounded-lg border border-border">
           <table className="min-w-full text-sm">
-            <thead className="bg-gray-50 dark:bg-gray-800">
-              <tr className="text-left text-gray-500 dark:text-gray-400">
-                <th scope="col" className="px-3 py-2 font-medium">Alias</th>
-                <th scope="col" className="px-3 py-2 font-medium">Artist</th>
-                <th scope="col" className="px-3 py-2 font-medium">Catalog</th>
-                <th scope="col" className="px-3 py-2"><span className="sr-only">Actions</span></th>
+            <thead className="bg-surface-muted">
+              <tr className="text-left text-text-subtle">
+                <th scope="col" className="px-inside-md py-inside-sm font-medium">Alias</th>
+                <th scope="col" className="px-inside-md py-inside-sm font-medium">Artist</th>
+                <th scope="col" className="px-inside-md py-inside-sm font-medium">Catalog</th>
+                <th scope="col" className="px-inside-md py-inside-sm"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               {aliases.map(row => (
-                <tr key={row.uid} className="border-t border-gray-100 dark:border-gray-700">
-                  <td className="px-3 py-2 font-medium text-gray-900 dark:text-gray-100">{row.alias}</td>
-                  <td className="px-3 py-2 text-gray-700 dark:text-gray-200">{row.artist}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">
+                <tr key={row.uid} className="border-t border-border-subtle">
+                  <td className="px-inside-md py-inside-sm font-medium text-text">{row.alias}</td>
+                  <td className="px-inside-md py-inside-sm text-text-muted">{row.artist}</td>
+                  <td className="px-inside-md py-inside-sm whitespace-nowrap">
                     {row.entryCount === 0
-                      ? <span className="font-medium text-amber-700 dark:text-amber-300"><span aria-hidden="true">⚠ </span>No Catalog entry found</span>
-                      : <span className="text-gray-600 dark:text-gray-300">{row.entryCount} {row.entryCount === 1 ? 'entry' : 'entries'}</span>}
+                      ? <span className="font-medium text-warning"><span aria-hidden="true">⚠ </span>No Catalog entry found</span>
+                      : <span className="text-text-muted">{row.entryCount} {row.entryCount === 1 ? 'entry' : 'entries'}</span>}
                   </td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-inside-md py-inside-sm text-right">
                     <button
                       type="button"
-                      className="btn-secondary btn-sm min-h-[44px]"
+                      className="btn-secondary btn-sm min-h-tap-target"
                       aria-label={`Remove alias ${row.alias}`}
                       onClick={() => setToRemove(row)}
                     >
@@ -166,7 +164,7 @@ export default function CatalogArtistAliases() {
         </div>
       )}
 
-      <Link to="/catalog/manage" className="inline-block mt-8 text-sm text-brand-600 dark:text-brand-400 hover:underline">← Manage the Catalog</Link>
+      <Link to="/catalog/manage" className="inline-block mt-between-xl text-sm text-accent-text hover:underline">← Manage the Catalog</Link>
 
       <ConfirmDialog
         isOpen={toRemove !== null}

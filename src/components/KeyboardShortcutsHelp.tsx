@@ -19,20 +19,20 @@ export function KeyboardShortcutsHelp({ open, onClose }: { open: boolean; onClos
       <table className="w-full text-sm">
         <tbody>
           {SHORTCUTS.map(s => (
-            <tr key={s.keys} className="border-t border-gray-100 dark:border-gray-700">
-              <td className="py-2 pr-3 w-12">
-                <kbd className="rounded border border-gray-300 bg-gray-50 px-1.5 py-0.5 font-mono text-xs dark:border-gray-600 dark:bg-gray-700">{s.keys}</kbd>
+            <tr key={s.keys} className="border-t border-border-subtle">
+              <td className="py-inside-sm pr-inside-md w-12">
+                <kbd className="rounded-sm border border-border-strong bg-surface-hover px-inside-sm py-inside-xs font-mono text-xs">{s.keys}</kbd>
               </td>
-              <td className="py-2">{s.action}</td>
-              <td className="py-2 text-right text-gray-500 dark:text-gray-400">{s.where}</td>
+              <td className="py-inside-sm">{s.action}</td>
+              <td className="py-inside-sm text-right text-text-subtle">{s.where}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <label className="flex items-center justify-between gap-3 border-t border-gray-100 mt-4 pt-4 text-sm dark:border-gray-700">
+      <label className="flex items-center justify-between gap-between-md border-t border-border-subtle mt-between-lg pt-inside-lg text-sm">
         <span>
           Keyboard shortcuts: <strong>{enabled ? 'On' : 'Off'}</strong>
-          <span id={hintId} className="block text-xs text-gray-500 dark:text-gray-400">Turn them off if single keys get in your way (screen reader, voice control). “?” keeps working.</span>
+          <span id={hintId} className="block text-xs text-text-subtle">Turn them off if single keys get in your way (screen reader, voice control). “?” keeps working.</span>
         </span>
         <input
           type="checkbox"

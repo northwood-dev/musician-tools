@@ -4,6 +4,7 @@ import { sumSessionMinutes, type PracticeSession, type SessionItem } from '../se
 import type { SessionDay } from '../utils/sessionDays';
 import { resolveEntry, type LiveNames } from '../utils/liveNames';
 import { SongInline } from './SongName';
+import { cn } from '../utils/cn';
 
 // One entry line of a session ("Artist — Title · played during N minutes · note").
 // Shared so the Sessions page and the Heatmap day-detail render entries identically.
@@ -21,15 +22,15 @@ export function SessionEntryLine({ item, liveNames }: { item: SessionItem; liveN
   const label = (
     <SongInline
       song={{ artist, title: name }}
-      titleClassName={isOrphan ? 'font-medium text-gray-400 dark:text-gray-500' : 'font-medium'}
+      titleClassName={isOrphan ? 'font-medium text-text-placeholder' : 'font-medium'}
     />
   );
   return (
-    <li className="text-sm text-gray-700 dark:text-gray-300 pl-3 border-l-2 border-gray-200 dark:border-gray-700 break-words">
+    <li className="text-sm text-text-muted pl-inside-md border-l-2 border-border wrap-break-word">
       {to ? (
         <Link
           to={to}
-          className="hover:text-brand-600 dark:hover:text-brand-400 hover:underline"
+          className="hover:text-accent-text hover:underline"
         >
           {label}
         </Link>
@@ -39,15 +40,15 @@ export function SessionEntryLine({ item, liveNames }: { item: SessionItem; liveN
       {isOrphan ? (
         <span
           title="This item was deleted"
-          className="ml-1.5 rounded px-1.5 py-0.5 text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800"
+          className="ml-between-sm rounded-sm px-inside-sm py-inside-xs text-xs text-text-subtle bg-control"
         >
           deleted
         </span>
       ) : null}
       {item.minutes ? (
-        <span className="text-gray-500 dark:text-gray-400"> · played during {item.minutes} {item.minutes > 1 ? 'minutes' : 'minute'}</span>
+        <span className="text-text-subtle"> · played during {item.minutes} {item.minutes > 1 ? 'minutes' : 'minute'}</span>
       ) : null}
-      {item.note ? <span className="text-gray-500 dark:text-gray-400 italic"> · {item.note}</span> : null}
+      {item.note ? <span className="text-text-subtle italic"> · {item.note}</span> : null}
     </li>
   );
 }
@@ -70,14 +71,14 @@ export interface SessionDayGroupProps {
 // A day of the history: header (date · day total) + one block per instrument.
 export function SessionDayGroup({ day, liveNames, renderActions }: SessionDayGroupProps) {
   return (
-    <li className="space-y-2">
-      <div className="flex flex-wrap items-baseline gap-x-3">
+    <li className="space-y-between-sm">
+      <div className="flex flex-wrap items-baseline gap-x-between-md">
         <span className="font-semibold">{day.date}</span>
         {day.totalMinutes > 0 ? (
-          <span className="text-sm text-gray-600 dark:text-gray-400">· {day.totalMinutes} min</span>
+          <span className="text-sm text-text-muted">· {day.totalMinutes} min</span>
         ) : null}
       </div>
-      <ul aria-label={`Sessions of ${day.date}`} className="space-y-2">
+      <ul aria-label={`Sessions of ${day.date}`} className="space-y-between-sm">
         {day.sessions.map(session => (
           <SessionHistoryCard
             key={session.uid}
@@ -97,23 +98,23 @@ export function SessionDayGroup({ day, liveNames, renderActions }: SessionDayGro
 export function SessionHistoryCard({ session, liveNames, showDate = true, actions }: SessionHistoryCardProps) {
   const totalMinutes = sumSessionMinutes(session);
   return (
-    <li className="rounded-lg border border-gray-200 dark:border-gray-700 p-3 space-y-2">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+    <li className="rounded-lg border border-border p-inside-md space-y-between-sm">
+      <div className="flex flex-wrap items-baseline gap-x-between-md gap-y-between-xs">
         {/* The DATEONLY string is displayed verbatim: new Date('YYYY-MM-DD') would
             parse as UTC midnight and shift the day in some timezones */}
         {showDate && <span className="font-semibold">{session.date}</span>}
-        <span className="text-sm text-gray-600 dark:text-gray-400">{session.instrumentType}</span>
+        <span className="text-sm text-text-muted">{session.instrumentType}</span>
         {totalMinutes > 0 ? (
-          <span className="text-sm text-gray-600 dark:text-gray-400">· {totalMinutes} min</span>
+          <span className="text-sm text-text-muted">· {totalMinutes} min</span>
         ) : null}
-        {actions ? <div className="flex gap-2 ml-auto">{actions}</div> : null}
+        {actions ? <div className="flex gap-between-sm ml-auto">{actions}</div> : null}
       </div>
       {session.note && (
-        <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap break-words">{session.note}</p>
+        <p className="text-sm text-text-muted whitespace-pre-wrap wrap-break-word">{session.note}</p>
       )}
       {session.items && session.items.length > 0 && (
-        // pt-3 only when a note precedes: breathing room between the note and entries (northwood feedback)
-        <ul className={`space-y-1${session.note ? ' pt-3' : ''}`}>
+        // pt-inside-md only when a note precedes: breathing room between the note and entries (northwood feedback)
+        <ul className={cn('space-y-between-xs', session.note && 'pt-inside-md')}>
           {session.items.map(item => (
             <SessionEntryLine
               key={item.uid}

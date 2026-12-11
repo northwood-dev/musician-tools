@@ -6,6 +6,8 @@ import { TOPIC_EDIT_PARAM } from '../utils/liveNames';
 import { useInlineRowSave } from '../hooks/useInlineRowSave';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { Page } from '../components/Page';
+import { Card } from '../components/Card';
+import { Field } from '../components/Field';
 import { EmptyState } from '../components/EmptyState';
 import { ListSkeleton } from '../components/ListSkeleton';
 import { LoadFailed } from '../components/LoadFailed';
@@ -128,7 +130,7 @@ function MyTopicsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-950 text-gray-900 dark:text-gray-100">
+    <div className="min-h-screen bg-app text-text">
       <ConfirmDialog
         isOpen={!!deleteUid}
         title="Delete topic"
@@ -140,38 +142,36 @@ function MyTopicsPage() {
         onCancel={() => setDeleteUid(null)}
       />
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
-      <Page width="wide" title="My topics" className="space-y-6">
+      <Page width="wide" title="My topics" className="space-y-between-xl">
 
-        <div className="card-base glass-effect p-4 sm:p-5 space-y-4">
-          <form onSubmit={handleAdd} className="grid grid-cols-1 md:grid-cols-3 gap-2">
-            <div className="flex flex-col gap-1">
-              <label htmlFor="topic-name" className="text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400">
-                Name
-              </label>
-              <input
-                id="topic-name"
-                placeholder="e.g. Pentatonic scale"
-                value={name}
-                onChange={e => setName(e.target.value)}
-                className="input-base text-sm"
-                maxLength={255}
-                disabled={loading}
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label htmlFor="topic-category" className="text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400">
-                Category
-              </label>
-              <input
-                id="topic-category"
-                placeholder="e.g. Technique (optional)"
-                value={category}
-                onChange={e => setCategory(e.target.value)}
-                className="input-base text-sm"
-                maxLength={255}
-                disabled={loading}
-              />
-            </div>
+        <Card className="space-y-between-lg">
+          <form onSubmit={handleAdd} className="grid grid-cols-1 md:grid-cols-3 gap-between-sm">
+            <Field label="Name" labelStyle="caps" id="topic-name">
+              {control => (
+                <input
+                  {...control}
+                  placeholder="e.g. Pentatonic scale"
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  className="input-base text-sm"
+                  maxLength={255}
+                  disabled={loading}
+                />
+              )}
+            </Field>
+            <Field label="Category" labelStyle="caps" id="topic-category">
+              {control => (
+                <input
+                  {...control}
+                  placeholder="e.g. Technique (optional)"
+                  value={category}
+                  onChange={e => setCategory(e.target.value)}
+                  className="input-base text-sm"
+                  maxLength={255}
+                  disabled={loading}
+                />
+              )}
+            </Field>
             <div className="flex flex-col justify-end">
               <button
                 type="submit"
@@ -189,21 +189,21 @@ function MyTopicsPage() {
           ) : loadFailed ? null : list.length === 0 ? (
             <EmptyState>No topics saved yet.</EmptyState>
           ) : (
-            <div className="card-base overflow-hidden">
+            <Card padding="none" className="overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-gray-50 dark:bg-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-sm">
+                  <thead className="bg-surface-muted text-text hover:bg-control">
                     <tr>
-                      <th className="text-left p-2 border-b dark:border-gray-700 uppercase text-xs font-semibold tracking-wide">Name</th>
-                      <th className="text-left p-2 border-b dark:border-gray-700 uppercase text-xs font-semibold tracking-wide">Category</th>
-                      <th className="text-right p-2 border-b dark:border-gray-700 uppercase text-xs font-semibold tracking-wide">Actions</th>
+                      <th className="text-left p-inside-sm border-b border-border uppercase text-xs font-semibold tracking-wide">Name</th>
+                      <th className="text-left p-inside-sm border-b border-border uppercase text-xs font-semibold tracking-wide">Category</th>
+                      <th className="text-right p-inside-sm border-b border-border uppercase text-xs font-semibold tracking-wide">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {list.map(item => (
                       row.editingUid === item.uid ? (
-                        <tr key={item.uid} id={topicRowId(item.uid)} className="bg-sky-50 dark:bg-sky-900/40 border border-sky-200 dark:border-sky-700/60">
-                          <td className="p-2 align-top">
+                        <tr key={item.uid} id={topicRowId(item.uid)} className="bg-info-soft border border-info-soft-border">
+                          <td className="p-inside-sm align-top">
                             <input
                               aria-label="Edit name"
                               value={row.form.name}
@@ -213,7 +213,7 @@ function MyTopicsPage() {
                               disabled={loading || row.savingRow}
                             />
                           </td>
-                          <td className="p-2 align-top">
+                          <td className="p-inside-sm align-top">
                             <input
                               aria-label="Edit category"
                               value={row.form.category}
@@ -223,8 +223,8 @@ function MyTopicsPage() {
                               disabled={loading || row.savingRow}
                             />
                           </td>
-                          <td className="p-2 align-top text-right">
-                            <div className="flex justify-end gap-2">
+                          <td className="p-inside-sm align-top text-right">
+                            <div className="flex justify-end gap-between-sm">
                               <button
                                 type="button"
                                 className="btn-secondary btn-sm"
@@ -245,19 +245,19 @@ function MyTopicsPage() {
                           </td>
                         </tr>
                       ) : (
-                        <tr key={item.uid} id={topicRowId(item.uid)} className="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700">
-                          <td className="p-2 align-middle">{item.name}</td>
-                          <td className="p-2 align-middle">{item.category || '-'}</td>
-                          <td className="p-2 align-middle text-right">
+                        <tr key={item.uid} id={topicRowId(item.uid)} className="border-b border-border hover:bg-surface-hover">
+                          <td className="p-inside-sm align-middle">{item.name}</td>
+                          <td className="p-inside-sm align-middle">{item.category || '-'}</td>
+                          <td className="p-inside-sm align-middle text-right">
                             {/* Story 8.2: the system "Free practice" topic can't be
                                 renamed or deleted (the backend blocks it too) —
                                 show a discreet badge instead of the actions. */}
                             {item.isSystem ? (
-                              <span className="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800">
+                              <span className="inline-flex items-center rounded-md px-inside-sm py-inside-xs text-xs font-medium text-text-subtle bg-control">
                                 System
                               </span>
                             ) : (
-                              <div className="flex justify-end gap-2">
+                              <div className="flex justify-end gap-between-sm">
                                 <button
                                   type="button"
                                   aria-label={`Edit ${item.name}`}
@@ -285,9 +285,9 @@ function MyTopicsPage() {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </Card>
           )}
-        </div>
+        </Card>
       </Page>
     </div>
   );

@@ -1,6 +1,108 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Only the app is scanned for classes: index.html and src (Tailwind 4 would scan the whole
+   repo). Tests are not the app: the drift guards' sample class strings (an unprefixed motion
+   class probing the #160 guard…) must not end up in the CSS. */
+@import 'tailwindcss' source(none);
+/* The design tokens (#267): palette, semantic colours, spacing by intent, radii, shadows. */
+@import './styles/tokens.css';
+@source "../index.html";
+@source "./";
+@source not "./**/*.test.{ts,tsx}";
+@source not "./__tests__";
+@source not "./test";
+
+/* A bare `border` (no colour class) takes the border token, as Tailwind 3 gave it gray-200;
+   Tailwind 4's default is currentcolor. In dark mode it used to stay gray-200 too (a light line
+   on a dark surface); the token gives the dark border instead (#278). */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--border);
+  }
+
+  /* Tailwind 4 gives buttons the default cursor; Tailwind 3 gave them a pointer (#268). */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Component Styles: plain classes in the components layer, as in Tailwind 3, so source order
+   decides between them (btn-sm after the button variants) and utilities still override them
+   (#268). A card is the <Card> brick, not a class here. */
+@layer components {
+  .glass-effect {
+    @apply backdrop-blur-xl bg-glass border border-glass-border;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-lg bg-accent text-text-on-accent font-medium hover:bg-accent-hover motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-lg bg-control text-text font-medium hover:bg-control-hover motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  /* The button block (#154): primary, secondary, danger and link, plus the btn-sm size.
+     Layout classes (w-full, mt-3, justify-center…) may be added at the call site; colour,
+     padding and text size may not — the drift guard (buttonDrift.test.ts) enforces it.
+     The ✕ is the <CloseButton> component, whose name is required. */
+  .btn-danger {
+    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-lg bg-danger-solid text-text-on-accent font-medium hover:bg-danger-solid-hover motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  /* Underlined at rest: a link-looking button must not be told apart by colour alone
+     (WCAG 1.4.1). It keeps the surrounding text size. */
+  .btn-link {
+    @apply inline-flex items-center gap-between-xs font-medium text-accent-text underline underline-offset-2 hover:no-underline motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  /* Inside a coloured Notice: take the message's own colour, not the brand blue. */
+  .btn-link-inherit {
+    @apply text-current;
+  }
+
+  /* Small size: after the variants so its padding and text size win. */
+  .btn-sm {
+    @apply px-inside-md py-inside-sm text-sm;
+  }
+
+  .input-base {
+    @apply w-full px-inside-md py-inside-sm rounded-lg border border-border-strong bg-surface-sunken text-text placeholder-text-placeholder focus:border-accent-control focus:ring-2 focus:ring-focus-ring aria-invalid:border-danger aria-invalid:focus:border-danger motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .label-base {
+    @apply block text-sm font-medium text-text-muted mb-between-sm;
+  }
+
+  .divider-line {
+    @apply border-t border-border;
+  }
+
+  .text-gradient {
+    @apply bg-linear-to-r from-accent-gradient-from to-accent-gradient-to bg-clip-text text-transparent;
+  }
+}
+
+/* The app's backdrop (#269): the body, the app frame and the full-screen error fallback. */
+@utility bg-app {
+  background-image: linear-gradient(to bottom right in oklab, var(--backdrop-from), var(--backdrop-via), var(--backdrop-to));
+}
+
+/* Used as motion-safe:animate-fade-in; declared under the no-preference query too, so
+   the class never animates for a user who asked for reduced motion (#160). */
+@utility animate-fade-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: fade-in 0.3s ease-out;
+  }
+}
+
+@utility overflow-x-hidden {
+  overflow-x: hidden;
+  max-width: 100%;
+}
 
 /* Global Styles */
 @layer base {
@@ -20,23 +122,24 @@
   }
 
   h1 {
-    @apply text-3xl sm:text-4xl font-semibold text-gray-900 dark:text-gray-100 tracking-tight;
+    @apply text-3xl font-semibold text-text tracking-tight;
   }
 
   h2 {
-    @apply text-2xl font-semibold text-gray-900 dark:text-gray-100 tracking-tight;
+    @apply text-2xl font-semibold text-text tracking-tight;
   }
 
   h3 {
-    @apply text-xl font-semibold text-gray-900 dark:text-gray-100;
+    @apply text-xl font-semibold text-text;
   }
 
   h4 {
-    @apply text-lg font-semibold text-gray-900 dark:text-gray-100;
+    @apply text-lg font-semibold text-text;
   }
 
   body {
-    @apply bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 text-gray-900 dark:from-gray-900 dark:via-gray-800 dark:to-gray-950 dark:text-gray-100;
+    /* From the tokens: light and dark come with them, no dark: variant (#269). */
+    @apply bg-app text-text;
     min-height: 100vh;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
       'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
@@ -52,66 +155,9 @@
   /* Keep checkboxes readable in both themes */
   input[type='checkbox'] {
     color-scheme: inherit;
-    @apply accent-brand-500 dark:accent-brand-400 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600;
-  }
-}
-
-/* Component Styles */
-@layer components {
-  .glass-effect {
-    @apply backdrop-blur-xl bg-white/80 border border-white/20 dark:bg-gray-800/80 dark:border-gray-700/20;
-  }
-
-  .card-base {
-    @apply rounded-lg bg-white shadow-card border border-gray-100 dark:bg-gray-800 dark:border-gray-700;
-  }
-
-  .btn-primary {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-500 text-white font-medium hover:bg-brand-600 motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-brand-600 dark:hover:bg-brand-700;
-  }
-
-  .btn-secondary {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-100 text-gray-900 font-medium hover:bg-gray-200 motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600;
-  }
-
-  /* The button block (#154): primary, secondary, danger and link, plus the btn-sm size.
-     Layout classes (w-full, mt-3, justify-center…) may be added at the call site; colour,
-     padding and text size may not — the drift guard (buttonDrift.test.ts) enforces it.
-     The ✕ is the <CloseButton> component, whose name is required. */
-  .btn-danger {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700 motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-red-700 dark:hover:bg-red-800;
-  }
-
-  /* Underlined at rest: a link-looking button must not be told apart by colour alone
-     (WCAG 1.4.1). It keeps the surrounding text size. */
-  .btn-link {
-    @apply inline-flex items-center gap-1 font-medium text-brand-600 underline underline-offset-2 hover:no-underline motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed dark:text-brand-400;
-  }
-
-  /* Inside a coloured Notice: take the message's own colour, not the brand blue. */
-  .btn-link-inherit {
-    @apply text-current dark:text-current;
-  }
-
-  /* Small size: after the variants so its padding and text size win. */
-  .btn-sm {
-    @apply px-3 py-1.5 text-sm;
-  }
-
-  .input-base {
-    @apply w-full px-3 py-2 rounded-lg border border-gray-300 bg-white text-gray-900 placeholder-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 motion-safe:transition-colors motion-safe:duration-200 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100 dark:placeholder-gray-500 dark:focus:border-brand-400 dark:focus:ring-brand-800 disabled:opacity-50 disabled:cursor-not-allowed;
-  }
-
-  .label-base {
-    @apply block text-sm font-medium text-gray-700 mb-2 dark:text-gray-300;
-  }
-
-  .divider-line {
-    @apply border-t border-gray-200 dark:border-gray-700;
-  }
-
-  .text-gradient {
-    @apply bg-gradient-to-r from-brand-600 to-purple-600 bg-clip-text text-transparent dark:from-brand-400 dark:to-purple-400;
+    accent-color: var(--accent-control);
+    background-color: var(--surface-raised);
+    border: 1px solid var(--border-strong);
   }
 }
 
@@ -124,18 +170,5 @@
     to {
       opacity: 1;
     }
-  }
-
-  /* Used as motion-safe:animate-fade-in; declared under the no-preference query too, so
-     the class never animates for a user who asked for reduced motion (#160). */
-  @media (prefers-reduced-motion: no-preference) {
-    .animate-fade-in {
-      animation: fade-in 0.3s ease-out;
-    }
-  }
-
-  .overflow-x-hidden {
-    overflow-x: hidden;
-    max-width: 100%;
   }
 }

@@ -4,6 +4,7 @@ import { PlaylistsLoadMessage, type PlaylistsLoadStatus } from '../components/Pl
 import { usePlaylistMembership, withMember } from '../hooks/usePlaylistMembership';
 import { useArtistAliases } from '../hooks/useArtistAliases';
 import { Link, useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { SectionTitle } from '../components/Section';
 import { SongForm } from '../components/SongForm';
 import SongsList from '../components/SongsList';
 import { songService, SongConflictError, type CreateSongDTO, type UpdateSongDTO, type Song, SongsGoneError } from '../services/songService';
@@ -32,6 +33,8 @@ import { ErrorBanner } from '../components/ErrorBanner';
 import { Notice } from '../components/Notice';
 import { LiveNotice } from '../components/LiveNotice';
 import { Page, PageTitle } from '../components/Page';
+import { Card } from '../components/Card';
+import { cn } from '../utils/cn';
 import { RemovableChip } from '../components/Chip';
 import { withSongIfAbsent } from '../hooks/useSonglistMatcher';
 import { songLabel } from '../utils/songLabel';
@@ -1961,7 +1964,7 @@ function Songs() {
         action={what && (
           // 44px: the touch target used across the app. Named for what it loads: the page may
           // hold other Retry buttons (the songs list, the playlists).
-          <button type="button" className="btn-secondary btn-sm min-h-[44px]" aria-label={`Retry loading ${what[1]}`} onClick={retry}>Retry</button>
+          <button type="button" className="btn-secondary btn-sm min-h-tap-target" aria-label={`Retry loading ${what[1]}`} onClick={retry}>Retry</button>
         )}
       >
         {what && `Couldn't load ${what[0]}.`}
@@ -2024,10 +2027,10 @@ function Songs() {
 
   const SortHeader = ({ column, label, align = 'left' }: { column: string; label: string; align?: 'left' | 'right' }) => (
     <th
-      className={`p-2 border-b dark:border-gray-700 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 whitespace-nowrap ${align === 'right' ? 'text-right pr-4' : 'text-left'}`}
+      className={cn('p-inside-sm border-b border-border cursor-pointer hover:bg-control whitespace-nowrap', align === 'right' ? 'text-right pr-inside-lg' : 'text-left')}
       onClick={() => handleSort(column)}
     >
-      <div className={`flex items-center gap-1 ${align === 'right' ? 'justify-end' : ''}`}>
+      <div className={cn('flex items-center gap-between-xs', align === 'right' && 'justify-end')}>
         {label}
         {sortColumn === column && (
           <span className="text-sm">{sortDirection === 'asc' ? '▲' : '▼'}</span>
@@ -2047,7 +2050,7 @@ function Songs() {
     <Notice
       tone="warning"
       label="Song without a duration"
-      className="mb-4"
+      className="mb-between-lg"
       onDismiss={() => setNoDurationNotice(null)}
       action={
         <button type="button" className="btn-secondary btn-sm" onClick={() => setRevealDurationRequest(n => n + 1)}>
@@ -2062,8 +2065,8 @@ function Songs() {
     <Notice
       tone="warning"
       label="Songs without a duration"
-      className="mt-4"
-      bodyClassName="space-y-1"
+      className="mt-between-lg"
+      bodyClassName="space-y-between-xs"
       onDismiss={() => setNoDurationNotice(null)}
     >
       <p>
@@ -2071,7 +2074,7 @@ function Songs() {
           ? 'No duration for this song: its session entry has no minutes.'
           : 'No duration for these songs: their session entries have no minutes.'}
       </p>
-      <ul className="list-disc pl-5">
+      <ul className="list-disc pl-inside-lg">
         {noDurationNotice.songs.map(song => (
           <li key={song.uid}>
             <Link to={`/songs/${song.uid}`} className="underline">
@@ -2084,7 +2087,7 @@ function Songs() {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-950 text-gray-900 dark:text-gray-100">
+    <div className="min-h-screen bg-app text-text">
       <ConfirmDialog
         isOpen={deleteDialogOpen}
         title="Delete song(s)"
@@ -2133,7 +2136,7 @@ function Songs() {
       {page === 'form' && notFound ? (
         // Story 18.2: deep-link to an unknown/foreign song uid → scoped 404 (story 7.5).
         <Page width="content" title="Song not found">
-          <p className="mb-6 text-gray-600 dark:text-gray-300">This song doesn't exist, or it isn't in your songlist.</p>
+          <p className="mb-between-xl text-text-muted">This song doesn't exist, or it isn't in your songlist.</p>
           <button type="button" className="btn-secondary" onClick={() => navigate('/songs')}>
             <span aria-hidden="true">←</span> Back to songlist
           </button>
@@ -2142,10 +2145,10 @@ function Songs() {
         // Story 19.4 (DL-13): a genuinely empty songlist points to the Catalog. Only
         // when loaded with no error (degrades to the normal list/error UI otherwise).
         <Page width="content" className="text-center">
-          <PageTitle className="mb-2">Your songlist is empty</PageTitle>
-          <p className="mb-6 text-gray-600 dark:text-gray-300">Browse the Catalog to fill it in seconds.</p>
+          <PageTitle className="mb-between-sm">Your songlist is empty</PageTitle>
+          <p className="mb-between-xl text-text-muted">Browse the Catalog to fill it in seconds.</p>
           <button type="button" className="btn-primary" onClick={() => navigate('/catalog')}>Browse the Catalog</button>
-          <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
+          <p className="mt-between-lg text-sm text-text-subtle">
             or{' '}
             <button type="button" className="btn-link" onClick={() => navigate('/songs/new')}>add a song manually</button>
           </p>
@@ -2296,10 +2299,9 @@ function Songs() {
         />
       ) : (
         <Page width="content" title={editingUid ? 'Edit song' : 'Add song'}>
-          {/* Story 13.1: the sticky bar lives OUTSIDE the glass card — .glass-effect
-              uses backdrop-filter, which makes the card a containing block and
-              would break `position: sticky` for a child (it would stick to the
-              card, which scrolls away, instead of the viewport). */}
+          {/* Story 13.1: the sticky bar lives OUTSIDE the form's card, so it sticks to the
+              viewport. Keep it there: a card with a backdrop-filter (a glass card) becomes a
+              containing block, and a sticky child would stick to the card, which scrolls away. */}
           <StickyActionBar>
             <button
               type="button"
@@ -2311,32 +2313,32 @@ function Songs() {
             {(editingUid || saveStatus !== 'idle') && (
               <span className="text-xs font-medium" role="status" aria-live="polite">
                 {saveStatus === 'saving' && (
-                  <span className="inline-flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
-                    <span className="w-1.5 h-1.5 rounded-full bg-gray-400 dark:bg-gray-500 motion-safe:animate-pulse" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-between-sm text-text-subtle">
+                    <span className="w-1.5 h-1.5 rounded-full bg-current motion-safe:animate-pulse" aria-hidden="true" />
                     Saving…
                   </span>
                 )}
                 {saveStatus === 'saved' && (
                   // key on the time so the fade-in replays on every save (a visible "blip").
-                  <span key={lastSavedAt ?? 'saved'} className="inline-flex items-center gap-1 text-gray-500 dark:text-gray-400 motion-safe:animate-fade-in">
+                  <span key={lastSavedAt ?? 'saved'} className="inline-flex items-center gap-between-xs text-text-subtle motion-safe:animate-fade-in">
                     Saved ✓{lastSavedAt ? ` · ${lastSavedAt}` : ''}
                   </span>
                 )}
                 {saveStatus === 'error' && (
-                  <span className="text-red-600 dark:text-red-400">⚠️ Not saved — retrying</span>
+                  <span className="text-danger">⚠️ Not saved — retrying</span>
                 )}
                 {saveStatus === 'conflict' && (
-                  <span className="text-amber-600 dark:text-amber-400">⚠️ Not saved — already exists</span>
+                  <span className="text-warning">⚠️ Not saved — already exists</span>
                 )}
               </span>
             )}
           </StickyActionBar>
-          <div className="card-base glass-effect p-6">
+          <Card padding="lg">
           {/* #242: the song's Last played and My instrument pickers depend on them too. */}
           {noDurationSongNotice}
-          {partialLoadNotice({ plays: !!editingUid && unknownPlays.has(editingUid), className: 'mb-4' })}
+          {partialLoadNotice({ plays: !!editingUid && unknownPlays.has(editingUid), className: 'mb-between-lg' })}
           {editingUid && cameFromDuplicate && (
-            <Notice tone="info" announce="none" className="mb-4">
+            <Notice tone="info" announce="none" className="mb-between-lg">
               If you couldn't find this song in your songlist, remember to reset your filters.
             </Notice>
           )}
@@ -2380,8 +2382,8 @@ function Songs() {
             metadataSource={metadataSource}
             onAutoFillMetadata={handleLookupMetadata}
             playlistSlot={editingUid ? (
-              <div className="mt-8 space-y-3">
-                <h2 className="text-sm font-semibold tracking-wide text-gray-700 dark:text-gray-100">Add to playlists</h2>
+              <div className="mt-between-xl space-y-between-md">
+                <SectionTitle size="sm">Add to playlists</SectionTitle>
                 {/* Story 10.2: the combobox always renders (even with no playlists yet)
                     so a new playlist can be created on the fly by typing a name. */}
                 <div>
@@ -2410,7 +2412,7 @@ function Songs() {
                         {...comboboxInputAria('song-playlists-list', playlistSearchOpen, selectedPlaylistIndex)}
                       />
                       {playlistSearchOpen && (
-                          <div ref={playlistListRef} id="song-playlists-list" role="listbox" className="absolute top-full left-0 right-0 z-50 mt-1 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 shadow-lg max-h-32 overflow-y-auto">
+                          <div ref={playlistListRef} id="song-playlists-list" role="listbox" className="absolute top-full left-0 right-0 z-50 mt-between-xs rounded-md border border-border-strong bg-surface-sunken shadow-overlay max-h-32 overflow-y-auto">
                             {filteredPlaylists.map((playlist, index) => (
                                 <button
                                   key={playlist.uid}
@@ -2423,9 +2425,7 @@ function Songs() {
                                     setPlaylistSearchOpen(false);
                                     setSelectedPlaylistIndex(-1);
                                   }}
-                                  className={`w-full text-left px-3 py-2 text-gray-700 dark:text-gray-100 ${
-                                    index === selectedPlaylistIndex ? 'bg-brand-100 dark:bg-brand-900/40' : ''
-                                  }`}
+                                  className={cn('w-full text-left px-inside-md py-inside-sm text-text', index === selectedPlaylistIndex && 'bg-accent-soft')}
                                 >
                                   {playlist.name}
                                 </button>
@@ -2437,15 +2437,13 @@ function Songs() {
                                 {...comboboxOptionAria('song-playlists-list', filteredPlaylists.length, selectedPlaylistIndex)}
                                 onMouseEnter={() => setSelectedPlaylistIndex(filteredPlaylists.length)}
                                 onClick={() => handleCreatePlaylist(rawCreatePlaylistText)}
-                                className={`w-full text-left px-3 py-2 text-brand-600 dark:text-brand-400 ${
-                                  filteredPlaylists.length === selectedPlaylistIndex ? 'bg-brand-100 dark:bg-brand-900/40' : ''
-                                }`}
+                                className={cn('w-full text-left px-inside-md py-inside-sm text-accent-text', filteredPlaylists.length === selectedPlaylistIndex && 'bg-accent-soft')}
                               >
                                 Create playlist "{rawCreatePlaylistText}"
                               </button>
                             )}
                             {filteredPlaylists.length === 0 && !showCreatePlaylist && (
-                              <div className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                              <div className="px-inside-md py-inside-sm text-sm text-text-subtle">
                                 {/* Reached only when what matches is already selected (those are hidden
                                     from the list): a name matching nothing offers Create instead. */}
                                 <PlaylistsLoadMessage status={playlistsLoadStatus} onRetry={() => { void loadPlaylists(); }} />
@@ -2456,7 +2454,7 @@ function Songs() {
                       )}
                     </div>
                     {(selectedPlaylistUids.size > 0 || savingPlaylistUids.size > 0) && (
-                      <div className="mt-2 flex flex-wrap gap-2">
+                      <div className="mt-between-sm flex flex-wrap gap-between-sm">
                         {playlists.filter(p => selectedPlaylistUids.has(p.uid) || savingPlaylistUids.has(p.uid)).map(playlist => {
                           const removing = !selectedPlaylistUids.has(playlist.uid);
                           return (
@@ -2476,7 +2474,7 @@ function Songs() {
               </div>
             ) : undefined}
           />
-          </div>
+          </Card>
         </Page>
       )}
     </div>

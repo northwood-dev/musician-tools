@@ -14,7 +14,7 @@
 // + `setTimeout(2500)` — the project convention — and just hand the value over: no
 // `{toastMessage && ...}` guard per page, and deliberately NO global toast provider.
 const SHELL =
-  'fixed bottom-6 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-sm px-4 py-2 rounded-lg shadow-lg z-50';
+  'fixed bottom-6 left-1/2 -translate-x-1/2 bg-inverse text-text-on-inverse text-sm px-inside-lg py-inside-sm rounded-lg shadow-overlay z-50';
 
 export function Toast({ message }: { message?: string | null }) {
   return (

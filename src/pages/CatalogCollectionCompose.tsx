@@ -10,6 +10,9 @@ import { Toast } from '../components/Toast';
 import { BulkActionBar } from '../components/BulkActionBar';
 import { RowSelectionCheckbox, SelectAllCheckbox } from '../components/SelectionCheckbox';
 import { selectionCell } from '../utils/selectionCell';
+import { cn } from '../utils/cn';
+import { Field } from '../components/Field';
+import { SectionTitle } from '../components/Section';
 import { useRowSelection } from '../hooks/useRowSelection';
 import { runBounded, BatchSkippedError } from '../utils/runBounded';
 import { useGlobalToast } from '../contexts/GlobalToastContext';
@@ -50,7 +53,7 @@ interface RemoveRecap {
 
 function DraftBadge() {
   return (
-    <span className="ml-2"><Tag>Draft</Tag></span>
+    <span className="ml-between-sm"><Tag>Draft</Tag></span>
   );
 }
 
@@ -284,7 +287,7 @@ export default function CatalogCollectionCompose() {
 
   return (
     <Page width="content">
-      <Link to="/catalog/manage?tab=collections" className="text-sm text-brand-600 dark:text-brand-400 hover:underline">
+      <Link to="/catalog/manage?tab=collections" className="text-sm text-accent-text hover:underline">
         ← Back to collections
       </Link>
 
@@ -292,13 +295,13 @@ export default function CatalogCollectionCompose() {
       {!collection && <PageTitle className="sr-only">Collection</PageTitle>}
 
       {loading && !collection && !notFound && (
-        <ListSkeleton rows={5} className="mt-4" />
+        <ListSkeleton rows={5} className="mt-between-lg" />
       )}
 
       {notFound && (
-        <div className="mt-10 text-center">
-          <p className="text-gray-600 dark:text-gray-300">This collection no longer exists.</p>
-          <Link to="/catalog/manage?tab=collections" className="btn-secondary mt-3 inline-block">Back to collections</Link>
+        <div className="mt-section text-center">
+          <p className="text-text-muted">This collection no longer exists.</p>
+          <Link to="/catalog/manage?tab=collections" className="btn-secondary mt-between-md inline-block">Back to collections</Link>
         </div>
       )}
 
@@ -307,9 +310,9 @@ export default function CatalogCollectionCompose() {
       {collection && (
         <>
           {/* Header: name + rename + delete */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-between-lg flex flex-wrap items-center justify-between gap-between-md">
             {renaming ? (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-between-sm">
                 <PageTitle className="sr-only">{collection.name}</PageTitle>
                 <input
                   className="input-base"
@@ -327,7 +330,7 @@ export default function CatalogCollectionCompose() {
             ) : (
               // The Rename button sits next to the title, not inside it: a heading's name
               // is the collection's name only.
-              <div className="flex items-baseline gap-3">
+              <div className="flex items-baseline gap-between-md">
                 <PageTitle>{collection.name}</PageTitle>
                 <span className="text-sm">
                   <button type="button" className="btn-link" onClick={startRename}>
@@ -350,52 +353,51 @@ export default function CatalogCollectionCompose() {
           </div>
 
           {/* Add-by-search typeahead */}
-          <div className="relative mt-6">
-            <label htmlFor="collection-search" className="label-base">
-              Add an entry
-            </label>
-            <input
-              id="collection-search"
-              type="text"
-              className="input-base"
-              placeholder="Search by artist or title…"
-              value={searchInput}
-              disabled={removing}
-              onChange={e => setSearchInput(e.target.value)}
-              onKeyDown={e => handleComboKeyDown(e, visibleResults, activeIndex, setActiveIndex, setOpen, addEntry)}
-              onFocus={() => { if (visibleResults.length > 0) setOpen(true); }}
-              onBlur={() => setTimeout(() => setOpen(false), 200)}
-              {...comboboxInputAria('collection-search-list', open, activeIndex)}
-            />
-            {open && visibleResults.length > 0 && (
-              <div
-                ref={listRef}
-                id="collection-search-list"
-                role="listbox"
-                className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg z-50 max-h-64 overflow-y-auto"
-              >
-                {visibleResults.map((entry, index) => (
-                  <button
-                    key={entry.uid}
-                    type="button"
-                    {...comboboxOptionAria('collection-search-list', index, activeIndex)}
-                    className={`w-full text-left px-3 py-2 text-sm text-gray-900 dark:text-gray-100 border-b border-gray-200 dark:border-gray-600 last:border-b-0 min-h-[44px] ${index === activeIndex ? 'bg-brand-100 dark:bg-brand-900/40' : ''}`}
-                    onMouseEnter={() => setActiveIndex(index)}
-                    onMouseDown={e => e.preventDefault() /* keep input focus so blur-close doesn't cancel the click */}
-                    onClick={() => addEntry(entry)}
-                  >
-                    {songLabel(entry)}
-                    {entry.publishedAt == null && <DraftBadge />}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <Field label="Add an entry" className="relative mt-between-xl">
+            {control => <>
+              <input
+                {...control}
+                type="text"
+                className="input-base"
+                placeholder="Search by artist or title…"
+                value={searchInput}
+                disabled={removing}
+                onChange={e => setSearchInput(e.target.value)}
+                onKeyDown={e => handleComboKeyDown(e, visibleResults, activeIndex, setActiveIndex, setOpen, addEntry)}
+                onFocus={() => { if (visibleResults.length > 0) setOpen(true); }}
+                onBlur={() => setTimeout(() => setOpen(false), 200)}
+                {...comboboxInputAria('collection-search-list', open, activeIndex)}
+              />
+              {open && visibleResults.length > 0 && (
+                <div
+                  ref={listRef}
+                  id="collection-search-list"
+                  role="listbox"
+                  className="absolute top-full left-0 right-0 mt-between-xs bg-surface-sunken border border-border-strong rounded-md shadow-overlay z-50 max-h-64 overflow-y-auto"
+                >
+                  {visibleResults.map((entry, index) => (
+                    <button
+                      key={entry.uid}
+                      type="button"
+                      {...comboboxOptionAria('collection-search-list', index, activeIndex)}
+                      className={cn('w-full text-left px-inside-md py-inside-sm text-sm text-text border-b border-border last:border-b-0 min-h-tap-target', index === activeIndex && 'bg-accent-soft')}
+                      onMouseEnter={() => setActiveIndex(index)}
+                      onMouseDown={e => e.preventDefault() /* keep input focus so blur-close doesn't cancel the click */}
+                      onClick={() => addEntry(entry)}
+                    >
+                      {songLabel(entry)}
+                      {entry.publishedAt == null && <DraftBadge />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>}
+          </Field>
 
           {/* Members */}
-          <h2 className="text-lg font-medium text-gray-800 dark:text-gray-200 mt-8 mb-2" aria-live="polite">
+          <SectionTitle className="mt-section mb-between-sm" aria-live="polite">
             Entries ({collection.songs.length})
-          </h2>
+          </SectionTitle>
           {/* Bulk bar: hides itself at zero selection (22.1). */}
           <BulkActionBar count={selection.size} noun="entry" nounPlural="entries">
             <button
@@ -417,7 +419,7 @@ export default function CatalogCollectionCompose() {
               key={removeRecap.failed > 0 ? 'recap-alert' : 'recap-status'}
               negative={removeRecap.failed > 0}
               onDismiss={() => setRemoveRecap(null)}
-              className="mt-4"
+              className="mt-between-lg"
               message={<>
                 {[
                   `${removeRecap.removed} removed`,
@@ -431,11 +433,11 @@ export default function CatalogCollectionCompose() {
           {collection.songs.length === 0 ? (
             <EmptyState>No entries yet — search above to add some.</EmptyState>
           ) : (
-            <div className="mt-2 overflow-auto rounded-lg border border-gray-200 dark:border-gray-700">
+            <div className="mt-between-sm overflow-auto rounded-lg border border-border">
               <table className="min-w-full text-sm">
-                <thead className="bg-gray-50 dark:bg-gray-800">
-                  <tr className="text-left text-gray-500 dark:text-gray-400">
-                    <th className={selectionCell('px-3 py-2 w-12 text-center')}>
+                <thead className="bg-surface-muted">
+                  <tr className="text-left text-text-subtle">
+                    <th className={selectionCell('px-inside-md py-inside-sm w-12 text-center')}>
                       <SelectAllCheckbox
                         allSelected={selection.allDisplayedSelected(memberUids)}
                         someSelected={selection.someDisplayedSelected(memberUids)}
@@ -443,10 +445,10 @@ export default function CatalogCollectionCompose() {
                         disabled={removing}
                       />
                     </th>
-                    <th scope="col" className="px-3 py-2 font-medium">Artist</th>
-                    <th scope="col" className="px-3 py-2 font-medium">Title</th>
-                    <th scope="col" className="px-3 py-2 font-medium">Key</th>
-                    <th scope="col" className="px-3 py-2 font-medium text-right">BPM</th>
+                    <th scope="col" className="px-inside-md py-inside-sm font-medium">Artist</th>
+                    <th scope="col" className="px-inside-md py-inside-sm font-medium">Title</th>
+                    <th scope="col" className="px-inside-md py-inside-sm font-medium">Key</th>
+                    <th scope="col" className="px-inside-md py-inside-sm font-medium text-right">BPM</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -455,9 +457,9 @@ export default function CatalogCollectionCompose() {
                     // destination to open — composing is what happens here.
                     <tr
                       key={entry.uid}
-                      className={`border-t border-gray-100 dark:border-gray-700 ${selection.isSelected(entry.uid) ? 'bg-blue-50 dark:bg-blue-900/40' : ''}`}
+                      className={cn('border-t border-border-subtle', selection.isSelected(entry.uid) && 'bg-selected')}
                     >
-                      <td className={selectionCell('px-3 py-2 w-12 text-center')}>
+                      <td className={selectionCell('px-inside-md py-inside-sm w-12 text-center')}>
                         <RowSelectionCheckbox
                           checked={selection.isSelected(entry.uid)}
                           onChange={() => userToggle(entry.uid)}
@@ -465,13 +467,13 @@ export default function CatalogCollectionCompose() {
                           disabled={removing}
                         />
                       </td>
-                      <td className="px-3 py-2 text-gray-900 dark:text-gray-100 whitespace-nowrap">{entry.artist || '—'}</td>
-                      <td className="px-3 py-2 font-medium text-gray-900 dark:text-gray-100">
+                      <td className="px-inside-md py-inside-sm text-text whitespace-nowrap">{entry.artist || '—'}</td>
+                      <td className="px-inside-md py-inside-sm font-medium text-text">
                         {entry.title}
                         {entry.publishedAt == null && <DraftBadge />}
                       </td>
-                      <td className="px-3 py-2 text-gray-600 dark:text-gray-300 whitespace-nowrap">{entry.key || '—'}</td>
-                      <td className="px-3 py-2 text-gray-600 dark:text-gray-300 whitespace-nowrap text-right">{entry.bpm ?? '—'}</td>
+                      <td className="px-inside-md py-inside-sm text-text-muted whitespace-nowrap">{entry.key || '—'}</td>
+                      <td className="px-inside-md py-inside-sm text-text-muted whitespace-nowrap text-right">{entry.bpm ?? '—'}</td>
                     </tr>
                   ))}
                 </tbody>

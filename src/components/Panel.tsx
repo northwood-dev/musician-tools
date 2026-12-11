@@ -1,5 +1,6 @@
 import type { ReactNode, RefObject } from 'react';
 import { CloseButton } from './CloseButton';
+import { cn } from '../utils/cn';
 
 // The panel block of the design pass (#141, #156): the frame of the panels that open under
 // a button (Set instrument, Add to playlist, Add to collection, the header account panel).
@@ -11,8 +12,8 @@ import { CloseButton } from './CloseButton';
 // `title` adds the title row with a ✕ named "Close" (`onClose`, `closeDisabled` while a
 // request runs).
 const SIZE = {
-  md: 'w-72 p-3 z-20',
-  sm: 'w-44 py-1 z-50',
+  md: 'w-72 p-inside-md z-20',
+  sm: 'w-44 py-inside-xs z-50',
 };
 
 // A title row always comes with its ✕: `title` and `onClose` are given together or not
@@ -41,12 +42,12 @@ export function Panel({
     <div
       ref={panel.panelRef}
       id={panel.panelId}
-      className={`${inline ? 'relative mt-2 w-full py-1' : `absolute right-0 mt-2 shadow-lg ${SIZE[size]}`} rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800`}
+      className={cn(inline ? 'relative mt-between-sm w-full py-inside-xs' : ['absolute right-0 mt-between-sm shadow-overlay', SIZE[size]], 'rounded-lg border border-border bg-surface-overlay')}
     >
       {title && (
-        <div className="mb-2 flex items-center justify-between">
-          <p className="text-sm text-gray-700 dark:text-gray-200">{title}</p>
-          <CloseButton label="Close" onClick={onClose} disabled={closeDisabled} className="-my-1" />
+        <div className="mb-between-sm flex items-center justify-between">
+          <p className="text-sm text-text-muted">{title}</p>
+          <CloseButton label="Close" onClick={onClose} disabled={closeDisabled} className="-my-between-xs" />
         </div>
       )}
       {children}

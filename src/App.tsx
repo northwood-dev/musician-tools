@@ -22,7 +22,7 @@ export function RootLayout() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-surface flex items-center justify-center">
         <p>Loading…</p>
       </div>
     );

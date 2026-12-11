@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { CatalogFacets } from '../services/catalogService';
 import { ToggleChip } from './Chip';
 
@@ -24,14 +25,16 @@ export default function CatalogFilters({
     { param: 'timeSignature', label: 'Time signature', values: facets.timeSignature },
   ];
   const visible = groups.filter(g => g.values.length > 0);
+  const id = useId();
   if (visible.length === 0) return null;
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-between-md">
       {visible.map(g => (
-        <div key={g.param}>
-          <div className="label-base mb-1">{g.label}</div>
-          <div className="flex flex-wrap gap-2">
+        // A group of toggle chips named by its label (not a form field: no <Field>).
+        <div key={g.param} role="group" aria-labelledby={`${id}-${g.param}`}>
+          <div id={`${id}-${g.param}`} className="mb-between-xs text-sm font-medium text-text-muted">{g.label}</div>
+          <div className="flex flex-wrap gap-between-sm">
             {g.values.map(v => {
               const active = selected[g.param].includes(v);
               return (

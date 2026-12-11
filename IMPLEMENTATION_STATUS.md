@@ -274,7 +274,7 @@ npm run dev
 
 **Frontend:**
 - `vite.config.ts` - Vite with React + TypeScript
-- `tailwind.config.js` - Tailwind CSS
+- `src/index.css` - Tailwind CSS 4 (theme in `@theme`, no config file)
 - `tsconfig.json` - TypeScript config
 
 **Backend:**

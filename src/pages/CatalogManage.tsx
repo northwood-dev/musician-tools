@@ -23,6 +23,8 @@ import { Panel } from '../components/Panel';
 import { EmptyState } from '../components/EmptyState';
 import { CountBadge, Tag } from '../components/Chip';
 import { songLabel } from '../utils/songLabel';
+import { cn } from '../utils/cn';
+import { SectionTitle } from '../components/Section';
 
 // Curator hub to MANAGE the shared Catalog (story 19.5). Songlist-style table:
 // per-row checkboxes + a "Delete selected" bar on top (bulk delete), and a row click
@@ -417,7 +419,7 @@ export default function CatalogManage() {
         {tab === 'collections' && (
           <div>
             {/* New collection */}
-            <div className="flex items-center gap-2 mb-4">
+            <div className="flex items-center gap-between-sm mb-between-lg">
               <input
                 type="text"
                 className="input-base"
@@ -438,16 +440,16 @@ export default function CatalogManage() {
             ) : collections.length === 0 ? (
               <EmptyState>No collections yet — create the first one.</EmptyState>
             ) : (
-              <ul className="divide-y divide-gray-100 dark:divide-gray-700 rounded-lg border border-gray-200 dark:border-gray-700">
+              <ul className="divide-y divide-border-subtle rounded-lg border border-border">
                 {collections.map(c => (
                   <li key={c.uid}>
                     <button
                       type="button"
-                      className="w-full text-left flex items-center justify-between gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                      className="w-full text-left flex items-center justify-between gap-between-md px-inside-lg py-inside-md hover:bg-surface-hover"
                       onClick={() => navigate(`/catalog/manage/collections/${c.uid}`)}
                     >
-                      <span className="font-medium text-gray-900 dark:text-gray-100 truncate">{c.name}</span>
-                      <span className="shrink-0 text-sm text-gray-500 dark:text-gray-400">{c.songCount} {c.songCount === 1 ? 'entry' : 'entries'}</span>
+                      <span className="font-medium text-text truncate">{c.name}</span>
+                      <span className="shrink-0 text-sm text-text-subtle">{c.songCount} {c.songCount === 1 ? 'entry' : 'entries'}</span>
                     </button>
                   </li>
                 ))}
@@ -468,7 +470,7 @@ export default function CatalogManage() {
 
         {/* Bulk-action bar: the shared Songlist-style shell (22.1). It hides itself when
             nothing is selected, so there is no guard here. */}
-        <BulkActionBar count={selected.size} noun="entry" nounPlural="entries" className="mt-4">
+        <BulkActionBar count={selected.size} noun="entry" nounPlural="entries" className="mt-between-lg">
           {/* Story 22.2 — push the selection into an existing Collection. The menu is
               `absolute` inside this `relative` wrapper (mirror of the Songlist playlist
               picker): the bar is a .glass-effect card, whose backdrop-filter makes it a
@@ -488,14 +490,14 @@ export default function CatalogManage() {
             {addMenuOpen && (
               <Panel panel={addMenu} title="Select a collection" onClose={() => setAddMenuOpen(false)}>
                 {menuError ? (
-                  <div className="text-sm text-gray-600 dark:text-gray-300">
+                  <div className="text-sm text-text-muted">
                     Couldn't load the collections.{' '}
                     <button type="button" className="btn-link" onClick={loadMenuCollections}>Retry</button>
                   </div>
                 ) : menuCollections === null ? (
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Loading…</p>
+                  <p className="text-sm text-text-subtle">Loading…</p>
                 ) : menuCollections.length === 0 ? (
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                  <p className="text-sm text-text-subtle">
                     No collections yet.{' '}
                     <button type="button" className="btn-link" onClick={() => patchParams({ tab: 'collections' })}>
                       Create one
@@ -503,21 +505,21 @@ export default function CatalogManage() {
                   </p>
                 ) : (
                   <>
-                    <div className="max-h-48 overflow-y-auto space-y-1 mb-3">
+                    <div className="max-h-48 overflow-y-auto flex flex-col gap-between-xs mb-between-md">
                       {menuCollections.map(c => (
                         <button
                           key={c.uid}
                           type="button"
                           aria-pressed={pickedCollection === c.uid}
-                          className={`w-full flex items-center justify-between gap-2 text-left p-2 rounded min-h-[44px] ${pickedCollection === c.uid ? 'bg-brand-100 dark:bg-brand-900/40' : 'hover:bg-gray-50 dark:hover:bg-gray-700'}`}
+                          className={cn('w-full flex items-center justify-between gap-between-sm text-left p-inside-sm rounded-sm min-h-tap-target', pickedCollection === c.uid ? 'bg-accent-soft' : 'hover:bg-surface-hover')}
                           onClick={() => setPickedCollection(c.uid)}
                         >
-                          <span className="text-sm text-gray-900 dark:text-gray-100 truncate">{c.name}</span>
-                          <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{c.songCount}</span>
+                          <span className="text-sm text-text truncate">{c.name}</span>
+                          <span className="shrink-0 text-xs text-text-subtle">{c.songCount}</span>
                         </button>
                       ))}
                     </div>
-                    <div className="flex justify-end gap-2">
+                    <div className="flex justify-end gap-between-sm">
                       <button
                         type="button"
                         className="btn-secondary btn-sm"
@@ -572,7 +574,7 @@ export default function CatalogManage() {
             key={addRecap.failed > 0 ? 'recap-alert' : 'recap-status'}
             negative={addRecap.failed > 0}
             onDismiss={() => setAddRecap(null)}
-            className="mt-4"
+            className="mt-between-lg"
             message={<>
               {addRecap.collectionGone
                 // Every single call 404'd on the collection: another curator deleted it.
@@ -592,9 +594,9 @@ export default function CatalogManage() {
           />
         )}
 
-        <h2 className="text-lg font-medium text-gray-800 dark:text-gray-200 mt-6 mb-2" aria-live="polite">
+        <SectionTitle className="mt-between-xl mb-between-sm" aria-live="polite">
           {search.trim() ? `Results (${total})` : `All entries (${total})`}
-        </h2>
+        </SectionTitle>
 
         {loading && !data && (
           <ListSkeleton rows={6} />
@@ -611,17 +613,17 @@ export default function CatalogManage() {
             ) : data.items.length === 0 ? (
               // Out-of-range page (deep-link ?page=99, or a delete emptied it): never a
               // dead-end — offer a way back to the first page.
-              <div className="py-10 text-center">
-                <p className="text-gray-500 dark:text-gray-400 mb-3">This page is empty.</p>
+              <div className="py-inside-xl text-center">
+                <p className="text-text-subtle mb-between-md">This page is empty.</p>
                 <button type="button" className="btn-secondary" onClick={() => patchParams({ page: null })}>Back to first page</button>
               </div>
             ) : (
               <>
-                <div className="overflow-auto max-h-[65vh] rounded-lg border border-gray-200 dark:border-gray-700">
+                <div className="overflow-auto max-h-table-pane rounded-lg border border-border">
                   <table className="min-w-full text-sm">
-                    <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-800">
-                      <tr className="text-left text-gray-500 dark:text-gray-400">
-                        <th className={selectionCell('px-3 py-2 w-12 text-center')}>
+                    <thead className="sticky top-0 z-10 bg-surface-muted">
+                      <tr className="text-left text-text-subtle">
+                        <th className={selectionCell('px-inside-md py-inside-sm w-12 text-center')}>
                           <SelectAllCheckbox
                             allSelected={allDisplayedSelected}
                             someSelected={someDisplayedSelected}
@@ -629,11 +631,11 @@ export default function CatalogManage() {
                             disabled={adding || deleting}
                           />
                         </th>
-                        <th className="px-3 py-2 font-medium">Artist</th>
-                        <th className="px-3 py-2 font-medium">Title</th>
-                        <th className="px-3 py-2 font-medium">Key</th>
-                        <th className="px-3 py-2 font-medium">Mode</th>
-                        <th className="px-3 py-2 font-medium text-right">Time signature</th>
+                        <th className="px-inside-md py-inside-sm font-medium">Artist</th>
+                        <th className="px-inside-md py-inside-sm font-medium">Title</th>
+                        <th className="px-inside-md py-inside-sm font-medium">Key</th>
+                        <th className="px-inside-md py-inside-sm font-medium">Mode</th>
+                        <th className="px-inside-md py-inside-sm font-medium text-right">Time signature</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -643,11 +645,11 @@ export default function CatalogManage() {
                           <tr
                             key={entry.uid}
                             onClick={() => navigate(`/catalog/admin/${entry.uid}`)}
-                            className={`border-t border-gray-100 dark:border-gray-700 cursor-pointer ${isSel ? 'bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/40 dark:hover:bg-blue-900/60' : 'hover:bg-gray-50 dark:hover:bg-gray-700/50'}`}
+                            className={cn('border-t border-border-subtle cursor-pointer', isSel ? 'bg-selected hover:bg-selected-hover' : 'hover:bg-surface-hover')}
                           >
                             {/* Checkbox cell: selection only — the primitive stops propagation
                                 so ticking it doesn't open the entry. */}
-                            <td className={selectionCell('px-3 py-2 w-12 text-center')}>
+                            <td className={selectionCell('px-inside-md py-inside-sm w-12 text-center')}>
                               <RowSelectionCheckbox
                                 checked={isSel}
                                 onChange={() => selection.toggle(entry.uid)}
@@ -655,16 +657,16 @@ export default function CatalogManage() {
                                 disabled={adding || deleting}
                               />
                             </td>
-                            <td className="px-3 py-2 text-gray-900 dark:text-gray-100 whitespace-nowrap">{entry.artist || '—'}</td>
-                            <td className="px-3 py-2 font-medium text-gray-900 dark:text-gray-100">
+                            <td className="px-inside-md py-inside-sm text-text whitespace-nowrap">{entry.artist || '—'}</td>
+                            <td className="px-inside-md py-inside-sm font-medium text-text">
                               {entry.title}
                               {entry.publishedAt == null && (
-                                <span className="ml-2"><Tag>Draft</Tag></span>
+                                <span className="ml-between-sm"><Tag>Draft</Tag></span>
                               )}
                             </td>
-                            <td className="px-3 py-2 text-gray-600 dark:text-gray-300 whitespace-nowrap">{entry.key || '—'}</td>
-                            <td className="px-3 py-2 text-gray-600 dark:text-gray-300 whitespace-nowrap">{entry.mode || '—'}</td>
-                            <td className="px-3 py-2 text-gray-600 dark:text-gray-300 whitespace-nowrap text-right">{entry.timeSignature || '—'}</td>
+                            <td className="px-inside-md py-inside-sm text-text-muted whitespace-nowrap">{entry.key || '—'}</td>
+                            <td className="px-inside-md py-inside-sm text-text-muted whitespace-nowrap">{entry.mode || '—'}</td>
+                            <td className="px-inside-md py-inside-sm text-text-muted whitespace-nowrap text-right">{entry.timeSignature || '—'}</td>
                           </tr>
                         );
                       })}

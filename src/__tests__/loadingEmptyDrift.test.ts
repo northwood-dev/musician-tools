@@ -28,7 +28,7 @@ function threeDotTexts(line: string): string[] {
 const HAND_WRITTEN_LOAD_FAILED = [
   />\s*Something went wrong\.\s*</g,
   /['"`]Something went wrong\.['"`]/g,
-  /<button\b[^>]*\bbtn-secondary mt-3\b[^>]*>\s*Retry\s*<\/button>/g,
+  /<button\b[^>]*\bbtn-secondary mt-(3|between-md)\b[^>]*>\s*Retry\s*<\/button>/g,
 ];
 function handWrittenLoadFailed(source: string): number[] {
   const lines: number[] = [];
@@ -36,6 +36,11 @@ function handWrittenLoadFailed(source: string): number[] {
     for (const m of source.matchAll(pattern)) lines.push(source.slice(0, m.index).split('\n').length);
   }
   return lines.sort((a, b) => a - b);
+}
+
+// #158: the centred grey line of <EmptyState>, in its raw classes or its token classes (#277).
+function handWrittenEmptyState(line: string): boolean {
+  return /\btext-center\b/.test(line) && /\btext-(gray-500|text-subtle)\b/.test(line) && /\bpy-(6|8|10|inside-xl|section)\b/.test(line);
 }
 
 function sourceFiles(dir: string): string[] {
@@ -56,7 +61,7 @@ test('no three-dot ellipsis in visible text, and no hand-written empty or failed
     }
     source.split('\n').forEach((line, i) => {
       for (const text of threeDotTexts(line)) offenders.push(`${rel}:${i + 1} — "${text}" (use the real ellipsis …)`);
-      if (rel !== EMPTY_STATE_OWNER && /\btext-center\b/.test(line) && /\btext-gray-500\b/.test(line) && /\bpy-(6|8|10)\b/.test(line)) {
+      if (rel !== EMPTY_STATE_OWNER && handWrittenEmptyState(line)) {
         offenders.push(`${rel}:${i + 1} — a hand-written empty state (use <EmptyState>)`);
       }
 
@@ -81,7 +86,14 @@ test('the failed-load rule catches the copies, even over several lines, and noth
   expect(handWrittenLoadFailed('<p>\n  Something went wrong.\n</p>')).toEqual([1]);
   expect(handWrittenLoadFailed("{'Something went wrong.'}")).toEqual([1]);
   expect(handWrittenLoadFailed('ok\n<button\n  type="button"\n  className="btn-secondary mt-3"\n  onClick={retry}\n>\n  Retry\n</button>')).toEqual([2]);
+  expect(handWrittenLoadFailed('<button type="button" className="btn-secondary mt-between-md" onClick={retry}>Retry</button>')).toEqual([1]);
   expect(handWrittenLoadFailed('<Page title="Something went wrong">')).toEqual([]); // full-page title, no period
   expect(handWrittenLoadFailed('<button type="button" className="btn-link" onClick={retry}>Retry</button>')).toEqual([]);
   expect(handWrittenLoadFailed('<button type="button" className="btn-secondary btn-sm" onClick={retry}>Retry</button>')).toEqual([]);
+});
+
+test('the empty-state rule catches the copies, raw or in tokens (probe)', () => {
+  expect(handWrittenEmptyState('<p className="py-8 text-center text-gray-500 dark:text-gray-400">No songs</p>')).toBe(true);
+  expect(handWrittenEmptyState('<p className="px-inside-lg py-inside-xl text-center text-sm text-text-subtle">No songs</p>')).toBe(true);
+  expect(handWrittenEmptyState('<th className="py-inside-sm text-center text-text-subtle">Key</th>')).toBe(false);
 });

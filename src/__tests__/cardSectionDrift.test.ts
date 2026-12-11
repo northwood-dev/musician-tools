@@ -1,0 +1,49 @@
+import { linesWith } from '../test/driftGuard';
+
+// #271 drift guards: cards come from <Card>, section titles from <SectionTitle> / <Section>
+// (ADR 0001). A hand-rolled card or a hand-styled h2 / h3 fails here.
+//
+// A card is the raised surface with an edge and a radius or a shadow: `card-base` (the old
+// recipe), or the same recomposed from tokens (bg-surface-raised + a border + rounded-lg or
+// shadow-raised). What floats above the page (a dialog, a menu, a Panel, a listbox) is on
+// bg-surface-overlay: another element, which this rule leaves out by construction.
+// A section title is an h2 / h3 that sets its own size and weight.
+const CARD_OWNERS = [
+  'components/Card.tsx',
+  // A brick of its own: the bar that sticks under the header, translucent over the list.
+  'components/StickyActionBar.tsx',
+];
+// The section brick, and the dialog's own title (a dialog title, not a section's).
+const TITLE_OWNERS = ['components/Section.tsx', 'components/Dialog.tsx'];
+
+export const handRolledCard = (line: string) => /\bcard-base\b/.test(line) || (
+  /(^|[\s'"`:])bg-surface-raised(\/\d+)?(?=[\s'"`]|$)/.test(line)
+  && /(^|[\s'"`])border(-border(-subtle|-strong)?)?(?=[\s'"`]|$)/.test(line)
+  && /(^|[\s'"`])(rounded-lg|shadow-raised)(?=[\s'"`]|$)/.test(line));
+export const handRolledTitle = (line: string) => /<h[23]\b/.test(line)
+  && /\btext-(xs|sm|base|lg|xl|2xl)\b/.test(line) && /\bfont-(medium|semibold|bold)\b/.test(line);
+
+test('the guards catch what they should (probe)', () => {
+  expect(handRolledCard('<div className="card-base glass-effect p-4">')).toBe(true);
+  expect(handRolledCard('<div className="rounded-lg border border-border-subtle bg-surface-raised p-inside-lg">')).toBe(true);
+  expect(handRolledCard("const BOX = 'bg-surface-raised/90 border shadow-raised';")).toBe(true);
+  expect(handRolledCard('<Card padding="lg">')).toBe(false);
+  // Not a card: an overlay (Panel, Dialog, a listbox), a raised surface without an edge.
+  expect(handRolledCard("cn('absolute right-0 shadow-overlay', 'rounded-lg border border-border bg-surface-overlay')")).toBe(false);
+  expect(handRolledCard('<div className="h-16 w-28 rounded-lg bg-surface-raised" />')).toBe(false);
+  expect(handRolledCard('<input className="bg-surface-raised border border-border-strong rounded-sm" />')).toBe(false);
+  expect(handRolledTitle('<h2 className="text-lg font-semibold text-text">Email</h2>')).toBe(true);
+  expect(handRolledTitle('<h3 className="font-medium text-xl">Tuning</h3>')).toBe(true);
+  expect(handRolledTitle('<h2 id={id} className="text-sm font-semibold text-text">From the Catalog</h2>')).toBe(true);
+  expect(handRolledTitle('<h3 className="text-xs font-medium uppercase">Filters</h3>')).toBe(true);
+  expect(handRolledTitle('<SectionTitle size="sm">Email</SectionTitle>')).toBe(false);
+  expect(handRolledTitle('<h2 className="sr-only">Results</h2>')).toBe(false);
+});
+
+test('no hand-rolled card outside <Card>', () => {
+  expect(linesWith(handRolledCard, CARD_OWNERS)).toEqual([]);
+});
+
+test('no hand-styled section title outside <SectionTitle>', () => {
+  expect(linesWith(handRolledTitle, TITLE_OWNERS)).toEqual([]);
+});

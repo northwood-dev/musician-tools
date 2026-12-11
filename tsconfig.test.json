@@ -7,7 +7,9 @@
     "moduleResolution": "node",
     "module": "CommonJS",
     "verbatimModuleSyntax": false,
-    "types": ["jest", "node"]
+    "types": ["jest", "node"],
+    /* Node resolution ignores package exports: point it at Tailwind's types (tailwindTheme.test.ts). */
+    "paths": { "tailwindcss": ["./node_modules/tailwindcss/dist/lib.d.mts"] }
   },
   "include": ["src", "src/__tests__/**/*"]
 }

@@ -58,12 +58,12 @@ test('today\'s cell carries a discreet marker, other days do not (field feedback
 
   // "today" is announced in the label, not by the discreet outline alone (a11y)
   const today = await screen.findByLabelText(`${TODAY} — no practice (today)`);
-  expect(today.className).toContain('outline-gray');
+  expect(today.className).toContain('outline-heat-today');
 
   // A different empty day has neither the marker nor the suffix
   const otherDay = TODAY.endsWith('-01') ? `${YEAR}-01-15` : `${YEAR}-01-01`;
   const other = screen.getByLabelText(`${otherDay} — no practice`);
-  expect(other.className).not.toContain('outline-gray');
+  expect(other.className).not.toContain('outline-heat-today');
 });
 
 test('renders one gridcell per day of the current year', async () => {
@@ -96,10 +96,10 @@ test('a zero-minute session day lights up at the minimal level (FR15)', async ()
   renderPage();
 
   const minimal = await screen.findByLabelText(`${YEAR}-03-10 — 0 minutes, 1 session`);
-  expect(minimal.className).toContain('bg-green-400');
+  expect(minimal.className).toContain('bg-heat-1');
   // An empty day stays neutral gray — never red, never aggressive
   const empty = screen.getByLabelText(`${YEAR}-01-15 — no practice`);
-  expect(empty.className).toContain('bg-gray-200');
+  expect(empty.className).toContain('bg-heat-0');
 });
 
 test('the relative scale puts the user top day at the highest level (FR15)', async () => {
@@ -113,7 +113,7 @@ test('the relative scale puts the user top day at the highest level (FR15)', asy
   renderPage();
 
   const top = await screen.findByLabelText(`${YEAR}-03-04 — 40 minutes, 1 session`);
-  expect(top.className).toContain('bg-green-800');
+  expect(top.className).toContain('bg-heat-4');
 });
 
 test('FR20: with zero sessions the grid still renders with a neutral message', async () => {

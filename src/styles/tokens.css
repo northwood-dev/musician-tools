@@ -1,0 +1,358 @@
+/* Design tokens (#267, ADR 0001). Two tiers:
+   - the PALETTE: raw colours, private. Nothing outside this file reads a --palette-* value.
+   - the SEMANTIC tokens: the only names components and Tailwind see. Every colour has its
+     light and dark value here, once, with light-dark(): the .dark class sets color-scheme.
+   Values are today's (Tailwind 3's palette and the pairs the app uses most), so wiring a
+   page to tokens doesn't change its look; a restyle (phase B) changes values here only. */
+
+:root {
+  --palette-white: #fff;
+  --palette-black: #000;
+
+  --palette-gray-50: #f9fafb;
+  --palette-gray-100: #f3f4f6;
+  --palette-gray-200: #e5e7eb;
+  --palette-gray-300: #d1d5db;
+  --palette-gray-400: #9ca3af;
+  --palette-gray-500: #6b7280;
+  --palette-gray-600: #4b5563;
+  --palette-gray-700: #374151;
+  --palette-gray-800: #1f2937;
+  --palette-gray-900: #111827;
+  --palette-gray-950: #030712;
+
+  --palette-blue-50: #eff6ff;
+  --palette-blue-100: #dbeafe;
+  --palette-blue-200: #bfdbfe;
+  --palette-blue-300: #93c5fd;
+  --palette-blue-400: #60a5fa;
+  --palette-blue-500: #3b82f6;
+  --palette-blue-600: #2563eb;
+  --palette-blue-700: #1d4ed8;
+  --palette-blue-800: #1e40af;
+  --palette-blue-900: #1e3a8a;
+  --palette-blue-950: #172554;
+
+  --palette-red-50: #fef2f2;
+  --palette-red-100: #fee2e2;
+  --palette-red-200: #fecaca;
+  --palette-red-300: #fca5a5;
+  --palette-red-400: #f87171;
+  --palette-red-500: #ef4444;
+  --palette-red-600: #dc2626;
+  --palette-red-700: #b91c1c;
+  --palette-red-800: #991b1b;
+  --palette-red-900: #7f1d1d;
+  --palette-red-950: #450a0a;
+
+  --palette-green-50: #f0fdf4;
+  --palette-green-100: #dcfce7;
+  --palette-green-200: #bbf7d0;
+  --palette-green-300: #86efac;
+  --palette-green-400: #4ade80;
+  --palette-green-500: #22c55e;
+  --palette-green-600: #16a34a;
+  --palette-green-700: #15803d;
+  --palette-green-800: #166534;
+  --palette-green-900: #14532d;
+  --palette-green-950: #052e16;
+
+  --palette-amber-50: #fffbeb;
+  --palette-amber-100: #fef3c7;
+  --palette-amber-200: #fde68a;
+  --palette-amber-300: #fcd34d;
+  --palette-amber-400: #fbbf24;
+  --palette-amber-500: #f59e0b;
+  --palette-amber-600: #d97706;
+  --palette-amber-700: #b45309;
+  --palette-amber-800: #92400e;
+  --palette-amber-900: #78350f;
+  --palette-amber-950: #451a03;
+
+  --palette-yellow-400: #facc15;
+
+  --palette-purple-50: #faf5ff;
+  --palette-purple-100: #f3e8ff;
+  --palette-purple-200: #e9d5ff;
+  --palette-purple-300: #d8b4fe;
+  --palette-purple-400: #c084fc;
+  --palette-purple-500: #a855f7;
+  --palette-purple-600: #9333ea;
+  --palette-purple-700: #7e22ce;
+  --palette-purple-800: #6b21a8;
+  --palette-purple-900: #581c87;
+  --palette-purple-950: #3b0764;
+
+  --palette-sky-50: #f0f9ff;
+  --palette-sky-100: #e0f2fe;
+  --palette-sky-200: #bae6fd;
+  --palette-sky-300: #7dd3fc;
+  --palette-sky-400: #38bdf8;
+  --palette-sky-500: #0ea5e9;
+  --palette-sky-600: #0284c7;
+  --palette-sky-700: #0369a1;
+  --palette-sky-800: #075985;
+  --palette-sky-900: #0c4a6e;
+  --palette-sky-950: #082f49;
+
+  --palette-brand-50: #f5f7ff;
+  --palette-brand-100: #e9eeff;
+  --palette-brand-200: #c7d2ff;
+  --palette-brand-300: #a3b6ff;
+  --palette-brand-400: #7a93ff;
+  --palette-brand-500: #4f6cff;
+  --palette-brand-600: #3a52cc;
+  --palette-brand-700: #2c3ea3;
+  --palette-brand-800: #1f2a73;
+  --palette-brand-900: #121845;
+}
+
+:root {
+  /* Surfaces */
+  --surface: light-dark(var(--palette-gray-50), var(--palette-gray-900)); /* a plain page area */
+  --surface-raised: light-dark(var(--palette-white), var(--palette-gray-800)); /* cards, panels */
+  --surface-muted: light-dark(var(--palette-gray-50), var(--palette-gray-800)); /* a tinted area: a table head, a hovered row */
+  --surface-sunken: light-dark(var(--palette-white), var(--palette-gray-700)); /* fields */
+  --surface-overlay: light-dark(var(--palette-white), var(--palette-gray-800)); /* dialogs, menus */
+  --glass: light-dark(color-mix(in srgb, var(--palette-white) 80%, transparent), color-mix(in srgb, var(--palette-gray-800) 80%, transparent)); /* a frosted surface (over a blur) */
+  --glass-border: light-dark(color-mix(in srgb, var(--palette-white) 20%, transparent), color-mix(in srgb, var(--palette-gray-700) 20%, transparent));
+  --control: light-dark(var(--palette-gray-100), var(--palette-gray-700)); /* a secondary button */
+  --control-hover: light-dark(var(--palette-gray-200), var(--palette-gray-600));
+  --surface-hover: light-dark(var(--palette-gray-50), var(--palette-gray-700)); /* a hovered row or header on a raised surface */
+  --selected: light-dark(var(--palette-blue-50), color-mix(in srgb, var(--palette-blue-900) 40%, transparent)); /* a selected table row */
+  --selected-hover: light-dark(var(--palette-blue-100), color-mix(in srgb, var(--palette-blue-900) 60%, transparent));
+  --scrim: light-dark(color-mix(in srgb, var(--palette-black) 20%, transparent), color-mix(in srgb, var(--palette-black) 20%, transparent)); /* darkens a picture or gradient under light text */
+  --scrim-modal: light-dark(color-mix(in srgb, var(--palette-black) 50%, transparent), color-mix(in srgb, var(--palette-black) 70%, transparent)); /* dims the page behind a modal window */
+
+  /* The app backdrop: a diagonal gradient through three colours */
+  --backdrop-from: light-dark(var(--palette-gray-50), var(--palette-gray-900));
+  --backdrop-via: light-dark(var(--palette-blue-50), var(--palette-gray-800));
+  --backdrop-to: light-dark(var(--palette-purple-50), var(--palette-gray-950));
+
+  /* Text */
+  --text: light-dark(var(--palette-gray-900), var(--palette-gray-100));
+  --text-muted: light-dark(var(--palette-gray-600), var(--palette-gray-300)); /* secondary text */
+  --text-subtle: light-dark(var(--palette-gray-500), var(--palette-gray-400)); /* hints, meta */
+  --text-placeholder: light-dark(var(--palette-gray-400), var(--palette-gray-500));
+  --text-on-accent: light-dark(var(--palette-white), var(--palette-white));
+  --text-on-accent-control: light-dark(var(--palette-white), var(--palette-gray-900)); /* text on an accent-control fill: a count badge */
+
+  /* Lines */
+  --border: light-dark(var(--palette-gray-200), var(--palette-gray-700));
+  --border-strong: light-dark(var(--palette-gray-300), var(--palette-gray-600)); /* field outlines */
+  --border-subtle: light-dark(var(--palette-gray-100), var(--palette-gray-700)); /* a card's edge */
+  --focus-ring: light-dark(var(--palette-brand-200), var(--palette-brand-800));
+
+  /* Accent: the brand colour, for the main action */
+  --accent: light-dark(var(--palette-brand-500), var(--palette-brand-600));
+  --accent-hover: light-dark(var(--palette-brand-600), var(--palette-brand-700));
+  --accent-soft: light-dark(var(--palette-brand-100), color-mix(in srgb, var(--palette-brand-900) 40%, transparent)); /* a light accent background */
+  --accent-text: light-dark(var(--palette-brand-600), var(--palette-brand-400)); /* links and accent text on a surface */
+  --accent-text-hover: light-dark(var(--palette-brand-700), var(--palette-brand-300)); /* a hovered link that changes colour */
+  --accent-control: light-dark(var(--palette-brand-500), var(--palette-brand-400)); /* a focused field's border, a checked box */
+  --accent-border: light-dark(var(--palette-brand-300), var(--palette-brand-600)); /* an accent outline: the dashed "Add entry" button */
+  --accent-gradient-from: light-dark(var(--palette-brand-600), var(--palette-brand-400)); /* gradient text */
+  --accent-gradient-to: light-dark(var(--palette-purple-600), var(--palette-purple-400));
+  --brand-mark-from: light-dark(var(--palette-brand-500), var(--palette-brand-500)); /* the app's logo tile, the same in both themes */
+  --brand-mark-to: light-dark(var(--palette-purple-600), var(--palette-purple-600));
+  --highlight-from: light-dark(var(--palette-brand-600), var(--palette-brand-600)); /* a featured tile's gradient (a curated collection), the same in both themes */
+  --highlight-to: light-dark(var(--palette-sky-700), var(--palette-sky-700));
+  --rating-on: light-dark(var(--palette-yellow-400), var(--palette-yellow-400)); /* a filled difficulty star, the same in both themes */
+  --rating-off: light-dark(var(--palette-gray-300), var(--palette-gray-300)); /* an empty one */
+
+  /* Inverse: a dark band in both themes (the footer, a toast), and what sits on it */
+  --inverse: light-dark(var(--palette-gray-900), var(--palette-gray-950));
+  --inverse-to: light-dark(var(--palette-gray-800), var(--palette-gray-900)); /* the band's gradient end */
+  --inverse-border: light-dark(var(--palette-gray-700), var(--palette-gray-800));
+  --text-on-inverse: light-dark(var(--palette-white), var(--palette-white));
+  --text-on-inverse-muted: light-dark(var(--palette-gray-400), var(--palette-gray-400));
+  --accent-on-inverse: light-dark(var(--palette-brand-400), var(--palette-brand-400)); /* a link on the dark band */
+  --accent-on-inverse-hover: light-dark(var(--palette-brand-300), var(--palette-brand-300));
+
+  /* The practice heatmap: a day's activity, from none (0) to the most (4), and today's marker.
+     Non-punitive: an empty day is a neutral cell, activity ramps green and starts saturated so
+     level 1 reads as green in both themes. */
+  --heat-0: light-dark(var(--palette-gray-200), var(--palette-gray-700));
+  --heat-1: light-dark(var(--palette-green-400), var(--palette-green-700));
+  --heat-2: light-dark(var(--palette-green-500), var(--palette-green-600));
+  --heat-3: light-dark(var(--palette-green-600), var(--palette-green-500));
+  --heat-4: light-dark(var(--palette-green-800), var(--palette-green-300));
+  --heat-today: light-dark(var(--palette-gray-400), var(--palette-gray-500));
+
+  /* Statuses: the colour itself (text, icons), a solid fill, and the soft box of a Notice */
+  --danger: light-dark(var(--palette-red-600), var(--palette-red-400));
+  --danger-solid: light-dark(var(--palette-red-600), var(--palette-red-700));
+  --danger-solid-hover: light-dark(var(--palette-red-700), var(--palette-red-800));
+  --danger-soft: light-dark(var(--palette-red-50), color-mix(in srgb, var(--palette-red-900) 40%, transparent));
+  --danger-soft-border: light-dark(var(--palette-red-200), var(--palette-red-800));
+  --danger-soft-text: light-dark(var(--palette-red-800), var(--palette-red-200));
+
+  --warning: light-dark(var(--palette-amber-700), var(--palette-amber-300));
+  --warning-soft: light-dark(var(--palette-amber-50), color-mix(in srgb, var(--palette-amber-900) 40%, transparent));
+  --warning-soft-border: light-dark(var(--palette-amber-200), var(--palette-amber-800));
+  --warning-soft-text: light-dark(var(--palette-amber-900), var(--palette-amber-200));
+
+  --success: light-dark(var(--palette-green-600), var(--palette-green-400));
+  --success-solid: light-dark(var(--palette-green-500), var(--palette-green-500));
+  --success-soft: light-dark(var(--palette-green-50), color-mix(in srgb, var(--palette-green-900) 40%, transparent));
+  --success-soft-hover: light-dark(var(--palette-green-200), color-mix(in srgb, var(--palette-green-900) 60%, transparent));
+  --success-soft-border: light-dark(var(--palette-green-200), var(--palette-green-800));
+  --success-soft-text: light-dark(var(--palette-green-800), var(--palette-green-200));
+
+  --info: light-dark(var(--palette-sky-600), var(--palette-sky-400));
+  --info-soft: light-dark(var(--palette-sky-50), color-mix(in srgb, var(--palette-sky-900) 40%, transparent));
+  --info-soft-border: light-dark(var(--palette-sky-200), var(--palette-sky-800));
+  --info-soft-text: light-dark(var(--palette-sky-800), var(--palette-sky-200));
+
+  /* Layout spacing that follows the screen: between page sections, and the page's side margin */
+  --section: 1.5rem;
+  --gutter: 1rem;
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --section: 2rem;
+    --gutter: 1.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --section: 3rem;
+    --gutter: 2rem;
+  }
+}
+
+/* Tailwind reads the semantic colours and the responsive spacings (bg-surface-raised,
+   text-text-muted, border-border, gap-section, px-gutter…). Its default palette is reset first
+   (#278): bg-gray-700 or text-white generate nothing, only these colours exist. */
+@theme inline {
+  --color-*: initial;
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-overlay: var(--surface-overlay);
+  --color-glass: var(--glass);
+  --color-glass-border: var(--glass-border);
+  --color-control: var(--control);
+  --color-control-hover: var(--control-hover);
+  --color-surface-hover: var(--surface-hover);
+  --color-selected: var(--selected);
+  --color-selected-hover: var(--selected-hover);
+  --color-scrim: var(--scrim);
+  --color-scrim-modal: var(--scrim-modal);
+  --color-backdrop-from: var(--backdrop-from);
+  --color-backdrop-via: var(--backdrop-via);
+  --color-backdrop-to: var(--backdrop-to);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-subtle: var(--text-subtle);
+  --color-text-placeholder: var(--text-placeholder);
+  --color-text-on-accent: var(--text-on-accent);
+  --color-text-on-accent-control: var(--text-on-accent-control);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-border-subtle: var(--border-subtle);
+  --color-focus-ring: var(--focus-ring);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-accent-text-hover: var(--accent-text-hover);
+  --color-accent-control: var(--accent-control);
+  --color-accent-border: var(--accent-border);
+  --color-accent-gradient-from: var(--accent-gradient-from);
+  --color-accent-gradient-to: var(--accent-gradient-to);
+  --color-brand-mark-from: var(--brand-mark-from);
+  --color-brand-mark-to: var(--brand-mark-to);
+  --color-highlight-from: var(--highlight-from);
+  --color-highlight-to: var(--highlight-to);
+  --color-rating-on: var(--rating-on);
+  --color-rating-off: var(--rating-off);
+  --color-inverse: var(--inverse);
+  --color-inverse-to: var(--inverse-to);
+  --color-inverse-border: var(--inverse-border);
+  --color-text-on-inverse: var(--text-on-inverse);
+  --color-text-on-inverse-muted: var(--text-on-inverse-muted);
+  --color-accent-on-inverse: var(--accent-on-inverse);
+  --color-accent-on-inverse-hover: var(--accent-on-inverse-hover);
+  --color-heat-0: var(--heat-0);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-heat-4: var(--heat-4);
+  --color-heat-today: var(--heat-today);
+  --color-danger: var(--danger);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-solid-hover: var(--danger-solid-hover);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-soft-border: var(--danger-soft-border);
+  --color-danger-soft-text: var(--danger-soft-text);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-soft-border: var(--warning-soft-border);
+  --color-warning-soft-text: var(--warning-soft-text);
+  --color-success: var(--success);
+  --color-success-solid: var(--success-solid);
+  --color-success-soft: var(--success-soft);
+  --color-success-soft-hover: var(--success-soft-hover);
+  --color-success-soft-border: var(--success-soft-border);
+  --color-success-soft-text: var(--success-soft-text);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-soft-border: var(--info-soft-border);
+  --color-info-soft-text: var(--info-soft-text);
+
+  --spacing-section: var(--section);
+  --spacing-gutter: var(--gutter);
+}
+
+/* Values that depend on neither the theme nor the screen live in Tailwind's theme directly.
+   `static`: Tailwind declares every one as a custom property (--spacing-inside-md…), used or
+   not by a class, so plain CSS and the Storybook Tokens page can always read them. */
+@theme static {
+  /* Spacing by intent: inside a component (padding), between its elements (gap) */
+  --spacing-inside-xs: 0.25rem;
+  --spacing-inside-sm: 0.5rem;
+  --spacing-inside-md: 0.75rem;
+  --spacing-inside-lg: 1rem;
+  --spacing-inside-xl: 1.5rem;
+
+  --spacing-between-xs: 0.25rem;
+  --spacing-between-sm: 0.5rem;
+  --spacing-between-md: 0.75rem;
+  --spacing-between-lg: 1rem;
+  --spacing-between-xl: 1.5rem;
+
+  /* The smallest comfortable touch target (WCAG 2.5.5) */
+  --spacing-tap-target: 2.75rem;
+
+  /* The sticky header's height, and the gap under it */
+  --spacing-header: 4rem;
+  --spacing-header-offset: 1rem;
+
+  /* Named sizes and layouts, where a one-off value used to be arbitrary (#278). Other sizes use
+     Tailwind's default spacing base (w-4, h-10) and containers (max-w-xs). */
+  --max-height-table-pane: 65vh; /* a table scrolling inside the page */
+  --width-dialog-sm: min(24rem, calc(100vw - 2rem)); /* a dialog, never wider than the screen minus a margin */
+  --width-dialog-md: min(28rem, calc(100vw - 2rem));
+  --grid-template-columns-short-long-action: 1fr 2fr auto; /* a form row: a short field, a long one, its button */
+
+  /* The smallest text, for dense labels (the heatmap's axes, a tiny badge). No line height of
+     its own: it keeps the inherited one. */
+  --text-2xs: 0.625rem;
+
+  /* The closed scales (#267): Tailwind's own radii and shadows are reset first, so rounded-xl,
+     shadow-lg, or a bare `rounded` or `shadow`, generate nothing (rounded-full, rounded-none
+     and shadow-none are not theme steps: they stay). zoneDrift refuses them in the source too. */
+  --radius-*: initial;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+
+  /* A card or panel resting on the page; a dialog or menu above everything */
+  --shadow-*: initial;
+  --shadow-raised: 0 4px 12px -2px rgb(0 0 0 / 0.08);
+  --shadow-overlay: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+}

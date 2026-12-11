@@ -5,7 +5,9 @@ import type { Song } from '../services/songService';
 import { useAddAsInstrument } from '../hooks/useAddAsInstrument';
 import AddAsInstrumentSelect from './AddAsInstrumentSelect';
 import CatalogAddButton from './CatalogAddButton';
+import { SectionTitle } from './Section';
 import { SongName } from './SongName';
+import { cn } from '../utils/cn';
 
 // #184 / #191: when a Songlist search finds nothing, the Catalog is searched with the same
 // text (never the Songlist's filters) and up to 5 entries can be added in place. The page
@@ -45,11 +47,11 @@ export default function SonglistCatalogSuggestions({
   }, [search]);
 
   return (
-    <section aria-labelledby={headingId} className="mt-4 border-t border-gray-200 dark:border-gray-700 pt-4 text-left">
-      <h2 id={headingId} className="text-sm font-semibold text-gray-800 dark:text-gray-100 mb-3">From the Catalog</h2>
+    <section aria-labelledby={headingId} className="mt-between-lg border-t border-border pt-inside-lg text-left">
+      <SectionTitle id={headingId} size="sm" className="mb-between-md">From the Catalog</SectionTitle>
       {/* One live region, mounted with the block: only its text changes, so screen readers
           announce it reliably (the Toast's rule). The page's toast announces an add. */}
-      <p aria-live="polite" className={`text-sm text-gray-600 dark:text-gray-300 ${state.status === 'done' && state.items.length > 0 ? 'sr-only' : ''}`}>
+      <p aria-live="polite" className={cn('text-sm text-text-muted', state.status === 'done' && state.items.length > 0 && 'sr-only')}>
         {state.status === 'loading' && 'Searching the Catalog…'}
         {state.status === 'error' && "Couldn't search the Catalog right now."}
         {state.status === 'done' && (state.items.length === 0
@@ -58,17 +60,17 @@ export default function SonglistCatalogSuggestions({
       </p>
       {state.status === 'done' && state.items.length > 0 && (
         <>
-          <AddAsInstrumentSelect addAs={addAs} className="mb-3" />
-          <ul className="divide-y divide-gray-100 dark:divide-gray-700">
+          <AddAsInstrumentSelect addAs={addAs} className="mb-between-md" />
+          <ul className="divide-y divide-border-subtle">
             {state.items.map(entry => (
-              <li key={entry.uid} className="flex flex-col sm:flex-row sm:items-center gap-2 py-2">
+              <li key={entry.uid} className="flex flex-col sm:flex-row sm:items-center gap-between-sm py-inside-sm">
                 <SongName song={entry} truncate className="flex-1" />
                 <CatalogAddButton entry={entry} existingSong={findExisting(entry)} addAs={addAs} onAdded={onAdded} />
               </li>
             ))}
           </ul>
           {state.total > state.items.length && (
-            <Link to={`/catalog?search=${encodeURIComponent(search)}`} className="btn-link mt-2 inline-block">
+            <Link to={`/catalog?search=${encodeURIComponent(search)}`} className="btn-link mt-between-sm inline-block">
               See all {state.total} in the Catalog
             </Link>
           )}

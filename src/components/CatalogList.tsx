@@ -46,12 +46,12 @@ export default function CatalogList({
   const navigate = useNavigate();
   const selectable = !!onToggle;
   return (
-    <div className="overflow-auto max-h-[65vh] rounded-lg border border-gray-200 dark:border-gray-700">
+    <div className="overflow-auto max-h-table-pane rounded-lg border border-border">
       <table className="min-w-full text-sm">
-        <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-800">
-          <tr className="text-left text-gray-500 dark:text-gray-400">
+        <thead className="sticky top-0 z-10 bg-surface-muted">
+          <tr className="text-left text-text-subtle">
             {selectable && (
-              <th className={selectionCell('px-3 py-2 w-12 text-center')}>
+              <th className={selectionCell('px-inside-md py-inside-sm w-12 text-center')}>
                 <SelectAllCheckbox
                   allSelected={!!allSelected}
                   someSelected={!!someSelected}
@@ -60,12 +60,12 @@ export default function CatalogList({
                 />
               </th>
             )}
-            <th className="px-3 py-2 font-medium">Artist</th>
-            <th className="px-3 py-2 font-medium">Title</th>
-            <th className="px-3 py-2 font-medium">Key</th>
-            <th className="px-3 py-2 font-medium">Mode</th>
-            <th className="px-3 py-2 font-medium text-right">Time signature</th>
-            <th className="px-3 py-2 font-medium sr-only">Add</th>
+            <th className="px-inside-md py-inside-sm font-medium">Artist</th>
+            <th className="px-inside-md py-inside-sm font-medium">Title</th>
+            <th className="px-inside-md py-inside-sm font-medium">Key</th>
+            <th className="px-inside-md py-inside-sm font-medium">Mode</th>
+            <th className="px-inside-md py-inside-sm font-medium text-right">Time signature</th>
+            <th className="px-inside-md py-inside-sm font-medium sr-only">Add</th>
           </tr>
         </thead>
         <tbody>
@@ -73,11 +73,11 @@ export default function CatalogList({
             <tr
               key={entry.uid}
               onClick={() => navigate(`/catalog/${entry.uid}`)}
-              className="border-t border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 min-w-0 cursor-pointer"
+              className="border-t border-border-subtle hover:bg-surface-hover min-w-0 cursor-pointer"
             >
               {selectable && (
                 // The primitive stops the click, so ticking never navigates to the detail.
-                <td className={selectionCell('px-3 py-2 w-12 text-center')}>
+                <td className={selectionCell('px-inside-md py-inside-sm w-12 text-center')}>
                   <RowSelectionCheckbox
                     checked={!!selectedUids?.has(entry.uid)}
                     onChange={() => onToggle?.(entry.uid)}
@@ -86,18 +86,18 @@ export default function CatalogList({
                   />
                 </td>
               )}
-              <td className="px-3 py-2 text-gray-900 dark:text-gray-100 whitespace-nowrap">{entry.artist || '—'}</td>
-              <td className="px-3 py-2 font-medium text-gray-900 dark:text-gray-100">
-                <Link to={`/catalog/${entry.uid}`} className="hover:text-brand-600 dark:hover:text-brand-400">
+              <td className="px-inside-md py-inside-sm text-text whitespace-nowrap">{entry.artist || '—'}</td>
+              <td className="px-inside-md py-inside-sm font-medium text-text">
+                <Link to={`/catalog/${entry.uid}`} className="hover:text-accent-text">
                   {entry.title}
                 </Link>
               </td>
-              <td className="px-3 py-2 text-gray-600 dark:text-gray-300 whitespace-nowrap">{entry.key || '—'}</td>
-              <td className="px-3 py-2 text-gray-600 dark:text-gray-300 whitespace-nowrap">{entry.mode || '—'}</td>
-              <td className="px-3 py-2 text-gray-600 dark:text-gray-300 whitespace-nowrap text-right">{entry.timeSignature || '—'}</td>
+              <td className="px-inside-md py-inside-sm text-text-muted whitespace-nowrap">{entry.key || '—'}</td>
+              <td className="px-inside-md py-inside-sm text-text-muted whitespace-nowrap">{entry.mode || '—'}</td>
+              <td className="px-inside-md py-inside-sm text-text-muted whitespace-nowrap text-right">{entry.timeSignature || '—'}</td>
               {/* Action cell: sibling of the title link; stops propagation so clicking
                   Add doesn't also trigger the row's navigate-to-detail. */}
-              <td className="px-3 py-2 whitespace-nowrap text-right" onClick={e => e.stopPropagation()}>
+              <td className="px-inside-md py-inside-sm whitespace-nowrap text-right" onClick={e => e.stopPropagation()}>
                 <CatalogAddButton
                   entry={entry}
                   existingSong={existingFor ? existingFor(entry) : null}

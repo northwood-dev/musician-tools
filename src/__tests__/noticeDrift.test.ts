@@ -24,12 +24,24 @@ function handWrittenLiveRegions(source: string): number[] {
   return [...source.matchAll(HAND_WRITTEN_LIVE_REGION)].map(m => source.slice(0, m.index).split('\n').length);
 }
 
-// Each recipe is a set of classes that must ALL be on one line, in any order.
+// Each recipe is a set of classes that must ALL be on one line, in any order: the raw
+// classes the boxes had before the tokens, and the token classes of <Notice> since #277.
+const END = '(?=[\\s\'"`]|$)';
 const RECIPES: [string, RegExp[]][] = [
   ['a red, amber or green message background', [/\bbg-(red|amber|green)-50(\/\d+)?(?=[\s'"`]|$)/]],
   ['a blue message box', [/\bbg-blue-50\b/, /\bborder-blue-\d+\b/]],
   ['the grey info box', [/\bbg-gray-50\b/, /\bborder-gray-200\b/, /\btext-gray-700\b/]],
+  ...(['danger', 'warning', 'success', 'info'] as const).map((status): [string, RegExp[]] => [
+    `the ${status} message box`,
+    [new RegExp(`\\bbg-${status}-soft${END}`), new RegExp(`\\bborder-${status}-soft-border${END}`), new RegExp(`\\btext-${status}-soft-text${END}`)],
+  ]),
+  ['the grey info box', [new RegExp(`\\bbg-surface-muted${END}`), new RegExp(`\\bborder-border${END}`), new RegExp(`\\btext-text-muted${END}`)]],
 ];
+function messageBoxes(line: string): string[] {
+  // Variant classes (hover:, focus-visible:, active:, dark:…) are states, not boxes.
+  const plain = line.replace(/(^|[\s'"`])[a-z-]+:[^\s'"`]+/g, '$1');
+  return RECIPES.filter(([, patterns]) => patterns.every(p => p.test(plain))).map(([what]) => what);
+}
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap(name => {
@@ -45,11 +57,7 @@ test('no message box recipe is written by hand outside <Notice>', () => {
     const rel = relative(SRC, file);
     if (rel === NOTICE_OWNER) continue;
     readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
-      for (const [what, patterns] of RECIPES) {
-        // Variant classes (hover:, focus-visible:, active:, dark:…) are states, not boxes.
-        const plain = line.replace(/(^|[\s'"`])[a-z-]+:[^\s'"`]+/g, '$1');
-        if (patterns.every(p => p.test(plain))) offenders.push(`${rel}:${i + 1} — ${what}`);
-      }
+      for (const what of messageBoxes(line)) offenders.push(`${rel}:${i + 1} — ${what}`);
     });
   }
   expect(offenders).toEqual([]);
@@ -76,4 +84,15 @@ test('the live-region rule catches the wrappers, even over several lines, and no
   expect(handWrittenLiveRegions('<div role="alert"><FormError>{e}</FormError></div>')).toEqual([1]);
   expect(handWrittenLiveRegions('<div role="alert"><p>Boom</p><Notice tone="error">x</Notice></div>')).toEqual([]); // a tag in between: not a bare wrapper
   expect(handWrittenLiveRegions('<LiveNotice tone="error">{error}</LiveNotice>')).toEqual([]);
+});
+
+test('the message-box rule catches the copies, raw or in tokens, and nothing else (probe)', () => {
+  expect(messageBoxes('className="rounded-lg border border-red-200 bg-red-50 text-red-800 px-4"')).toEqual(['a red, amber or green message background']);
+  expect(messageBoxes('className="border-gray-200 bg-gray-50 text-gray-700"')).toEqual(['the grey info box']);
+  expect(messageBoxes('className="rounded-lg border border-danger-soft-border bg-danger-soft text-danger-soft-text"')).toEqual(['the danger message box']);
+  expect(messageBoxes('className="border-warning-soft-border bg-warning-soft text-warning-soft-text text-sm"')).toEqual(['the warning message box']);
+  expect(messageBoxes('className="border border-border bg-surface-muted text-text-muted px-inside-lg"')).toEqual(['the grey info box']);
+  expect(messageBoxes('className="bg-success-soft text-success-soft-text hover:bg-success-soft-hover"')).toEqual([]); // a button state, no box
+  expect(messageBoxes('className="bg-info-soft border border-info-soft-border"')).toEqual([]); // a highlighted row
+  expect(messageBoxes('className="border-b border-border bg-surface-muted text-text-subtle"')).toEqual([]); // a table head
 });

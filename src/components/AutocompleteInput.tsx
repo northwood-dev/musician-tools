@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { cn } from '../utils/cn';
 import {
   comboboxInputAria,
   comboboxOptionAria,
@@ -29,7 +30,7 @@ export interface AutocompleteInputProps {
   // The <input> className — REQUIRED because it differs per caller (SongForm's full
   // tailwind input vs the Catalog form's `input-base`); passing it keeps each iso-visual.
   inputClassName: string;
-  // Wrapper className — defaults to `relative`. The album field passes `relative z-[25]`
+  // Wrapper className — defaults to `relative`. The album field passes `relative z-25`
   // to stack its dropdown between the Genres (z-30) and Languages (z-20) blocks.
   wrapperClassName?: string;
   disabled?: boolean;
@@ -103,16 +104,17 @@ export function AutocompleteInput({
           ref={listRef}
           id={listId}
           role="listbox"
-          className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-lg z-50 max-h-64 overflow-y-auto"
+          className="absolute top-full left-0 right-0 mt-between-xs bg-surface-sunken border border-border-strong rounded-md shadow-overlay z-50 max-h-64 overflow-y-auto"
         >
           {filtered.map((option, index) => (
             <button
               key={option}
               type="button"
               {...comboboxOptionAria(listId, index, activeIndex)}
-              className={`w-full text-left px-3 py-2 text-sm text-gray-900 dark:text-gray-100 border-b border-gray-200 dark:border-gray-600 last:border-b-0 ${
-                index === activeIndex ? 'bg-brand-100 dark:bg-brand-900/40' : ''
-              }`}
+              className={cn(
+                'w-full text-left px-inside-md py-inside-sm text-sm text-text border-b border-border last:border-b-0',
+                index === activeIndex && 'bg-accent-soft',
+              )}
               onMouseEnter={() => setActiveIndex(index)}
               onClick={() => select(option)}
             >

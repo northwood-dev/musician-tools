@@ -5,6 +5,8 @@ import { RateLimitError } from '../services/rateLimit';
 import { FormError } from '../components/FormError';
 import { Notice } from '../components/Notice';
 import { Page } from '../components/Page';
+import { Section } from '../components/Section';
+import { Field } from '../components/Field';
 import { LoadFailed } from '../components/LoadFailed';
 
 function ProfilePage() {
@@ -140,110 +142,135 @@ function ProfilePage() {
   };
 
   return (
-    <Page width="content" title="Profile" className="space-y-8">
+    <Page width="content" title="Profile">
+      <div className="flex flex-col gap-section">
 
       {toast && (
         <Notice tone="success">{toast}</Notice>
       )}
 
       {/* Display name */}
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Display name</h2>
+      <Section title="Display name">
         {/* #224: no name form without the profile — a name typed into an empty field would be
             saved blind. The Email section waits for it too; Password doesn't need it. */}
         <LoadFailed failed={loadFailed} onRetry={loadProfile}>Couldn't load your profile.</LoadFailed>
         {profile && (<>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Your handle: <span className="font-mono">{profile.handle}</span></p>
-          <form onSubmit={handleSaveName} className="space-y-3">
+          <p className="text-sm text-text-subtle">Your handle: <span className="font-mono">{profile.handle}</span></p>
+          <form onSubmit={handleSaveName} className="space-y-between-md">
           <FormError message={nameError} attempt={nameAttempt} />
-          <input
-            className="input-base"
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Display name"
-            disabled={savingName}
-          />
+          <Field label="Display name" labelHidden>
+            {control => (
+              <input
+                {...control}
+                className="input-base"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Display name"
+                disabled={savingName}
+              />
+            )}
+          </Field>
           <button type="submit" className="btn-primary" disabled={savingName}>
             {savingName ? 'Saving…' : 'Save name'}
           </button>
           </form>
         </>)}
-      </section>
+      </Section>
 
       {/* Email — verify-before-switch (story 7.11). Only with the profile (#224): without it the
           page can't tell a current address that must be verified first. */}
-      {profile && <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Email</h2>
-        <p className="text-sm text-gray-700 dark:text-gray-300">{profile?.email ?? '—'}</p>
+      {profile && <Section title="Email">
+        <p className="text-sm text-text-muted">{profile?.email ?? '—'}</p>
         {profile?.pendingEmail && (
-          <p className="text-xs text-amber-700 dark:text-amber-300">
+          <p className="text-xs text-warning">
             Pending change to <span className="font-medium">{profile.pendingEmail}</span> — check that inbox to confirm.
           </p>
         )}
         {profile && !profile.emailVerified ? (
           // Changing email requires a verified current address (server: requireVerified
           // → 403). Surface that instead of letting the form fail opaquely.
-          <p className="text-xs text-amber-700 dark:text-amber-300">
+          <p className="text-xs text-warning">
             Verify your current email first (use the banner above) to be able to change it.
           </p>
         ) : (
-          <form onSubmit={handleRequestEmailChange} className="space-y-3">
+          <form onSubmit={handleRequestEmailChange} className="space-y-between-md">
             <FormError message={emailError} rateLimited={emailRateLimited} />
             {emailMsg && <Notice tone="success" label="Email change">{emailMsg}</Notice>}
-            <input
-              className="input-base"
-              type="email"
-              value={newEmail}
-              onChange={(e) => setNewEmail(e.target.value)}
-              placeholder="New email address"
-              required
-              disabled={savingEmail}
-            />
+            <Field label="New email address" labelHidden>
+              {control => (
+                <input
+                  {...control}
+                  className="input-base"
+                  type="email"
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  placeholder="New email address"
+                  required
+                  disabled={savingEmail}
+                />
+              )}
+            </Field>
             <button type="submit" className="btn-primary" disabled={savingEmail}>
               {savingEmail ? 'Sending…' : 'Change email'}
             </button>
           </form>
         )}
-      </section>}
+      </Section>}
 
       {/* Password */}
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Password</h2>
-        <form onSubmit={handleChangePassword} className="space-y-3">
+      <Section title="Password">
+        <form onSubmit={handleChangePassword} className="space-y-between-md">
           <FormError message={pwError} rateLimited={pwRateLimited} attempt={pwAttempt} />
-          <input
-            className="input-base"
-            type="password"
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            placeholder="Current password"
-            autoComplete="current-password"
-            disabled={savingPw}
-          />
-          <input
-            className="input-base"
-            type="password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            placeholder="New password (at least 10 characters)"
-            autoComplete="new-password"
-            disabled={savingPw}
-          />
-          <input
-            className="input-base"
-            type="password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            placeholder="Confirm new password"
-            autoComplete="new-password"
-            disabled={savingPw}
-          />
+          {/* Labels for assistive tech only: the placeholders already show them (#272). */}
+          <Field label="Current password" labelHidden>
+            {control => (
+              <input
+                {...control}
+                className="input-base"
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Current password"
+                autoComplete="current-password"
+                disabled={savingPw}
+              />
+            )}
+          </Field>
+          <Field label="New password" labelHidden>
+            {control => (
+              <input
+                {...control}
+                className="input-base"
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="New password (at least 10 characters)"
+                autoComplete="new-password"
+                disabled={savingPw}
+              />
+            )}
+          </Field>
+          <Field label="Confirm new password" labelHidden>
+            {control => (
+              <input
+                {...control}
+                className="input-base"
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm new password"
+                autoComplete="new-password"
+                disabled={savingPw}
+              />
+            )}
+          </Field>
           <button type="submit" className="btn-primary" disabled={savingPw}>
             {savingPw ? 'Changing…' : 'Change password'}
           </button>
         </form>
-      </section>
+      </Section>
+      </div>
     </Page>
   );
 }

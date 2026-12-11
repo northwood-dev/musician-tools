@@ -37,8 +37,8 @@ export function ConfirmDialog({
 
   return (
     <Dialog open={isOpen} onClose={onCancel} title={title} initialFocus={cancelRef}>
-      <p className="text-gray-700 dark:text-gray-300 mb-6">{message}</p>
-      <div className="flex gap-3 justify-end">
+      <p className="text-text-muted mb-between-xl">{message}</p>
+      <div className="flex gap-between-md justify-end">
         <button ref={cancelRef} type="button" className="btn-secondary" onClick={onCancel}>
           {cancelText}
         </button>

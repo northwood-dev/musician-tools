@@ -1,6 +1,9 @@
 import { NO_INSTRUMENT } from '../utils/songFilters';
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
+import { Card } from './Card';
 import { Disclosure } from './Disclosure';
+import { Field } from './Field';
+import { SectionTitle } from './Section';
 import { CloseButton } from './CloseButton';
 import { Notice } from './Notice';
 import { Panel } from './Panel';
@@ -12,6 +15,19 @@ import {
   sectionWaitingReason,
   type FilterSectionId,
 } from '../utils/filterSections';
+import { cn } from '../utils/cn';
+
+// The small caption above a filter's control.
+const FILTER_LABEL = 'mb-between-sm text-xs font-semibold text-text-muted';
+
+// A filter section: a card holding a disclosure (its header, its body when open).
+function FilterSection({ children, ...disclosure }: ComponentProps<typeof Disclosure>) {
+  return (
+    <Card padding="none">
+      <Disclosure {...disclosure}>{children}</Disclosure>
+    </Card>
+  );
+}
 
 export interface SongsSidebarProps {
   // UI state
@@ -140,17 +156,16 @@ export default function SongsSidebar(props: SongsSidebarProps) {
   const sectionElements: Record<FilterSectionId, ReactNode> = {
     instrument:
           (
-          <Disclosure
+          <FilterSection
             lead={sectionHandle('instrument')}
             aside={sectionRemove('instrument')}
-            className="card-base"
             title={FILTER_SECTION_TITLES.instrument}
             open={props.filtersAccordionOpen}
             onToggle={() => props.setFiltersAccordionOpen(!props.filtersAccordionOpen)}
-            bodyClassName="p-4 border-t border-gray-100 dark:border-gray-700 space-y-3"
+            bodyClassName="p-inside-lg border-t border-border-subtle space-y-between-md"
           >
             <div>
-              <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Song's instrument</div>
+              <div className={FILTER_LABEL}>Song's instrument</div>
               <select
                 value={props.instrumentFilter}
                 onChange={(e) => props.setInstrumentFilter(e.target.value)}
@@ -165,7 +180,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
             </div>
 
             <div>
-              <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">My instrument</div>
+              <div className={FILTER_LABEL}>My instrument</div>
               <select
                 value={props.myInstrumentFilter}
                 onChange={(e) => props.setMyInstrumentFilter(e.target.value)}
@@ -178,7 +193,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               </select>
             </div>
 
-            <div className="pt-2">
+            <div className="pt-inside-sm">
               <button
                 type="button"
                 className="btn-secondary btn-sm"
@@ -191,20 +206,19 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                 Clear filters
               </button>
             </div>
-          </Disclosure>
+          </FilterSection>
           ),
     playlist:
           (
-          <Disclosure
+          <FilterSection
             lead={sectionHandle('playlist')}
             aside={sectionRemove('playlist')}
-            className="card-base"
             title={FILTER_SECTION_TITLES.playlist}
             open={props.playlistAccordionOpen}
             onToggle={() => props.setPlaylistAccordionOpen(!props.playlistAccordionOpen)}
-            bodyClassName="p-4 border-t border-gray-100 dark:border-gray-700 space-y-3"
+            bodyClassName="p-inside-lg border-t border-border-subtle space-y-between-md"
           >
-            <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Filter by playlist</div>
+            <div className={FILTER_LABEL}>Filter by playlist</div>
             <select
               className="input-base text-sm"
               value={props.playlistFilter}
@@ -216,7 +230,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               ))}
             </select>
             {props.playlistFilter && (
-              <div className="pt-1">
+              <div className="pt-inside-xs">
                 <button
                   type="button"
                   className="btn-secondary btn-sm"
@@ -226,20 +240,19 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                 </button>
               </div>
             )}
-          </Disclosure>
+          </FilterSection>
           ),
     difficulty:
           props.instrumentFilter && props.instrumentFilter !== NO_INSTRUMENT && (
-            <Disclosure
+            <FilterSection
               lead={sectionHandle('difficulty')}
             aside={sectionRemove('difficulty')}
-              className="card-base"
               title={FILTER_SECTION_TITLES.difficulty}
               open={props.difficultyAccordionOpen}
               onToggle={() => props.setDifficultyAccordionOpen(!props.difficultyAccordionOpen)}
-              bodyClassName="p-4 border-t border-gray-100 dark:border-gray-700"
+              bodyClassName="p-inside-lg border-t border-border-subtle"
             >
-              <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Filter by difficulty (max)</div>
+              <div className={FILTER_LABEL}>Filter by difficulty (max)</div>
               <select
                 value={props.instrumentDifficultyFilter === '' ? '' : props.instrumentDifficultyFilter}
                 onChange={(e) => {
@@ -253,20 +266,19 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                   <option key={n} value={n}>{`Up to ${n} ★`}</option>
                 ))}
               </select>
-            </Disclosure>
+            </FilterSection>
           ),
     capo:
           props.instrumentFilter === 'Guitar' && (
-            <Disclosure
+            <FilterSection
               lead={sectionHandle('capo')}
             aside={sectionRemove('capo')}
-              className="card-base"
               title={FILTER_SECTION_TITLES.capo}
               open={props.capoAccordionOpen}
               onToggle={() => props.setCapoAccordionOpen(!props.capoAccordionOpen)}
-              bodyClassName="p-4 border-t border-gray-100 dark:border-gray-700"
+              bodyClassName="p-inside-lg border-t border-border-subtle"
             >
-              <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Filter by capo</div>
+              <div className={FILTER_LABEL}>Filter by capo</div>
               <select
                 value={props.capoFilter === '' ? '' : props.capoFilter}
                 onChange={(e) => {
@@ -280,22 +292,21 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                   <option key={n} value={n}>{`Capo ${n}`}</option>
                 ))}
               </select>
-            </Disclosure>
+            </FilterSection>
           ),
     tuning:
           props.showTuningFilters && (
-            <Disclosure
+            <FilterSection
               lead={sectionHandle('tuning')}
             aside={sectionRemove('tuning')}
-              className="card-base"
               title={FILTER_SECTION_TITLES.tuning}
               open={props.tuningAccordionOpen}
               onToggle={() => props.setTuningAccordionOpen(!props.tuningAccordionOpen)}
-              bodyClassName="p-4 border-t border-gray-100 dark:border-gray-700"
+              bodyClassName="p-inside-lg border-t border-border-subtle"
             >
-              <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Filter by tuning</div>
+              <div className={FILTER_LABEL}>Filter by tuning</div>
               {props.tuningFilterOptions.length === 0 ? (
-                <p className="text-sm text-gray-600 dark:text-gray-400">No tunings available for {props.instrumentFilter}.</p>
+                <p className="text-sm text-text-muted">No tunings available for {props.instrumentFilter}.</p>
               ) : (
                 <select
                   className="input-base text-sm"
@@ -308,30 +319,29 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                   ))}
                 </select>
               )}
-            </Disclosure>
+            </FilterSection>
           ),
     technique:
           props.instrumentFilter && props.instrumentFilter !== NO_INSTRUMENT && (
-            <Disclosure
+            <FilterSection
               lead={sectionHandle('technique')}
             aside={sectionRemove('technique')}
-              className="card-base"
               title={FILTER_SECTION_TITLES.technique}
               open={props.techniqueAccordionOpen}
               onToggle={() => props.setTechniqueAccordionOpen(!props.techniqueAccordionOpen)}
-              bodyClassName="p-4 border-t border-gray-100 dark:border-gray-700"
+              bodyClassName="p-inside-lg border-t border-border-subtle"
             >
-              <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Filter by technique</div>
+              <div className={FILTER_LABEL}>Filter by technique</div>
               {props.availableTechniqueFilters.length === 0 ? (
-                <p className="text-sm text-gray-600 dark:text-gray-400">No techniques available for {props.instrumentFilter}.</p>
+                <p className="text-sm text-text-muted">No techniques available for {props.instrumentFilter}.</p>
               ) : (
                 <>
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-between-sm">
                     {props.availableTechniqueFilters.map(tech => (
-                      <label key={tech} className="inline-flex items-center gap-2 text-sm cursor-pointer">
+                      <label key={tech} className="inline-flex items-center gap-between-sm text-sm cursor-pointer">
                         <input
                           type="checkbox"
-                          className="h-4 w-4 accent-brand-500 dark:accent-brand-400"
+                          className="h-4 w-4 accent-accent-control"
                           checked={props.technicianFilters.has(tech)}
                           onChange={() => props.toggleTechniqueFilter(tech)}
                         />
@@ -339,10 +349,10 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                       </label>
                     ))}
                   </div>
-                  <div className="mt-3">
-                    <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Match mode</div>
-                    <div className="flex items-center gap-3">
-                      <label className="inline-flex items-center gap-1 text-xs cursor-pointer">
+                  <div className="mt-between-md">
+                    <div className={cn(FILTER_LABEL, 'mb-between-xs')}>Match mode</div>
+                    <div className="flex items-center gap-between-md">
+                      <label className="inline-flex items-center gap-between-xs text-xs cursor-pointer">
                         <input
                           type="radio"
                           name="technique-match-mode"
@@ -353,7 +363,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                         />
                         <span>All</span>
                       </label>
-                      <label className="inline-flex items-center gap-1 text-xs cursor-pointer">
+                      <label className="inline-flex items-center gap-between-xs text-xs cursor-pointer">
                         <input
                           type="radio"
                           name="technique-match-mode"
@@ -366,7 +376,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                       </label>
                     </div>
                   </div>
-                  <div className="mt-3">
+                  <div className="mt-between-md">
                     <button
                       type="button"
                       className="btn-secondary btn-sm"
@@ -377,32 +387,31 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                   </div>
                 </>
               )}
-            </Disclosure>
+            </FilterSection>
           ),
     genre:
           (
-          <Disclosure
+          <FilterSection
             lead={sectionHandle('genre')}
             aside={sectionRemove('genre')}
-            className="card-base"
             title={FILTER_SECTION_TITLES.genre}
             open={props.genreAccordionOpen}
             onToggle={() => props.setGenreAccordionOpen(!props.genreAccordionOpen)}
-            bodyClassName="p-4 border-t border-gray-100 dark:border-gray-700"
+            bodyClassName="p-inside-lg border-t border-border-subtle"
           >
             {props.genreOptions.length === 0 ? (
-              <div className="text-xs text-gray-500 dark:text-gray-400">
+              <div className="text-xs text-text-subtle">
                 No genres available in the songs
               </div>
             ) : (
               <>
-                <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Filter by genre</div>
-                <div className="grid grid-cols-2 gap-2 text-sm">
+                <div className={FILTER_LABEL}>Filter by genre</div>
+                <div className="grid grid-cols-2 gap-between-sm text-sm">
                   {props.genreOptions.map(genre => (
-                    <label key={genre} className="inline-flex items-center gap-2 cursor-pointer">
+                    <label key={genre} className="inline-flex items-center gap-between-sm cursor-pointer">
                       <input
                         type="checkbox"
-                        className="h-4 w-4 accent-brand-500 dark:accent-brand-400"
+                        className="h-4 w-4 accent-accent-control"
                         checked={props.genreFilters.has(genre)}
                         onChange={() => props.toggleGenreFilter(genre)}
                       />
@@ -410,10 +419,10 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                     </label>
                   ))}
                 </div>
-                <div className="mt-3">
-                  <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Match mode</div>
-                  <div className="flex items-center gap-3">
-                    <label className="inline-flex items-center gap-1 text-xs cursor-pointer">
+                <div className="mt-between-md">
+                  <div className={cn(FILTER_LABEL, 'mb-between-xs')}>Match mode</div>
+                  <div className="flex items-center gap-between-md">
+                    <label className="inline-flex items-center gap-between-xs text-xs cursor-pointer">
                       <input
                         type="radio"
                         name="genre-match-mode"
@@ -424,7 +433,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                       />
                       <span>All</span>
                     </label>
-                    <label className="inline-flex items-center gap-1 text-xs cursor-pointer">
+                    <label className="inline-flex items-center gap-between-xs text-xs cursor-pointer">
                       <input
                         type="radio"
                         name="genre-match-mode"
@@ -437,7 +446,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                     </label>
                   </div>
                 </div>
-                <div className="mt-3">
+                <div className="mt-between-md">
                   <button
                     type="button"
                     className="btn-secondary btn-sm"
@@ -448,75 +457,74 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                 </div>
               </>
             )}
-          </Disclosure>
+          </FilterSection>
           ),
     language:
           (
-          <Disclosure
+          <FilterSection
             lead={sectionHandle('language')}
             aside={sectionRemove('language')}
-            className="card-base"
             title={<>
               {FILTER_SECTION_TITLES.language}
               {props.languageFilters.size > 0 && (
-                <span className="ml-2 text-xs text-blue-600 dark:text-blue-400">
+                <span className="ml-between-sm text-xs text-info">
                   ({props.languageFilters.size} selected)
                 </span>
               )}
             </>}
             open={props.languageAccordionOpen}
             onToggle={() => props.setLanguageAccordionOpen(!props.languageAccordionOpen)}
-            bodyClassName="p-4 space-y-2 max-h-80 overflow-y-auto"
+            bodyClassName="p-inside-lg space-y-between-sm max-h-80 overflow-y-auto"
           >
             {props.languageFilterOptions.length === 0 ? (
-              <p className="text-xs text-gray-500 dark:text-gray-400">No languages available</p>
+              <p className="text-xs text-text-subtle">No languages available</p>
             ) : (
               <>
-                <div className="space-y-2">
+                <div className="space-y-between-sm">
                   {props.languageFilterOptions.map(language => (
-                    <label key={language} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 p-1 rounded motion-safe:transition">
+                    <label key={language} className="flex items-center gap-between-sm text-sm cursor-pointer hover:bg-surface-hover p-inside-xs rounded-sm motion-safe:transition">
                       <input
                         type="checkbox"
                         checked={props.languageFilters.has(language)}
                         onChange={() => props.toggleLanguageFilter(language)}
-                        className="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 accent-blue-600"
+                        className="w-4 h-4 rounded-sm border-border-strong focus:ring-2 focus:ring-focus-ring accent-accent-control"
                       />
-                      <span className="text-gray-700 dark:text-gray-300">{language}</span>
+                      <span className="text-text-muted">{language}</span>
                     </label>
                   ))}
                 </div>
                 {props.languageFilters.size > 1 && (
-                  <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
-                    <div className="text-xs text-gray-600 dark:text-gray-400 mb-2">Match mode:</div>
-                    <div className="flex gap-3">
-                      <label className="flex items-center gap-1 text-sm cursor-pointer">
+                  <div className="mt-between-md pt-inside-md border-t border-border">
+                    <div className="mb-between-sm text-xs text-text-muted">Match mode:</div>
+                    <div className="flex gap-between-md">
+                      <label className="flex items-center gap-between-xs text-sm cursor-pointer">
                         <input
                           type="radio"
                           name="languageMatchMode"
                           value="any"
                           checked={props.languageMatchMode === 'any'}
                           onChange={() => props.setLanguageMatchMode('any')}
-                          className="w-3 h-3 text-blue-600 focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 accent-blue-600"
+                          className="w-3 h-3 focus:ring-2 focus:ring-focus-ring accent-accent-control"
                         />
-                        <span className="text-gray-700 dark:text-gray-300">Any</span>
+                        <span className="text-text-muted">Any</span>
                       </label>
-                      <label className="flex items-center gap-1 text-sm cursor-pointer">
+                      <label className="flex items-center gap-between-xs text-sm cursor-pointer">
                         <input
                           type="radio"
                           name="languageMatchMode"
                           value="all"
                           checked={props.languageMatchMode === 'all'}
                           onChange={() => props.setLanguageMatchMode('all')}
-                          className="w-3 h-3 text-blue-600 focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 accent-blue-600"
+                          className="w-3 h-3 focus:ring-2 focus:ring-focus-ring accent-accent-control"
                         />
-                        <span className="text-gray-700 dark:text-gray-300">All</span>
+                        <span className="text-text-muted">All</span>
                       </label>
                     </div>
                   </div>
                 )}
               </>
             )}
-            <div className="mt-3">
+            <div className="mt-between-md">
               <button
                 type="button"
                 className="btn-secondary btn-sm"
@@ -525,20 +533,19 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                 Clear filters
               </button>
             </div>
-          </Disclosure>
+          </FilterSection>
           ),
     key:
           (
-          <Disclosure
+          <FilterSection
             lead={sectionHandle('key')}
             aside={sectionRemove('key')}
-            className="card-base"
             title={FILTER_SECTION_TITLES.key}
             open={props.keyAccordionOpen}
             onToggle={() => props.setKeyAccordionOpen(!props.keyAccordionOpen)}
-            bodyClassName="p-4 border-t border-gray-100 dark:border-gray-700"
+            bodyClassName="p-inside-lg border-t border-border-subtle"
           >
-            <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Filter by key</div>
+            <div className={FILTER_LABEL}>Filter by key</div>
             <select
               className="input-base text-sm"
               value={props.keyFilter}
@@ -560,20 +567,19 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               <option value="Bb">Bb</option>
               <option value="B">B</option>
             </select>
-          </Disclosure>
+          </FilterSection>
           ),
     mode:
           (
-          <Disclosure
+          <FilterSection
             lead={sectionHandle('mode')}
             aside={sectionRemove('mode')}
-            className="card-base"
             title={FILTER_SECTION_TITLES.mode}
             open={props.modeAccordionOpen}
             onToggle={() => props.setModeAccordionOpen(!props.modeAccordionOpen)}
-            bodyClassName="p-4 border-t border-gray-100 dark:border-gray-700"
+            bodyClassName="p-inside-lg border-t border-border-subtle"
           >
-            <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Filter by mode</div>
+            <div className={FILTER_LABEL}>Filter by mode</div>
             <select
               className="input-base text-sm"
               value={props.modeFilter}
@@ -590,20 +596,19 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               <option value="Locrian">Locrian</option>
               <option value="Other">Other</option>
             </select>
-          </Disclosure>
+          </FilterSection>
           ),
     timeSignature:
           (
-          <Disclosure
+          <FilterSection
             lead={sectionHandle('timeSignature')}
             aside={sectionRemove('timeSignature')}
-            className="card-base"
             title={FILTER_SECTION_TITLES.timeSignature}
             open={props.timeSignatureAccordionOpen}
             onToggle={() => props.setTimeSignatureAccordionOpen(!props.timeSignatureAccordionOpen)}
-            bodyClassName="p-4 border-t border-gray-100 dark:border-gray-700"
+            bodyClassName="p-inside-lg border-t border-border-subtle"
           >
-            <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Filter by time signature</div>
+            <div className={FILTER_LABEL}>Filter by time signature</div>
             <select
               className="input-base text-sm"
               value={props.timeSignatureFilter}
@@ -623,104 +628,112 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               <option value="3/8">3/8</option>
               <option value="Other">Other</option>
             </select>
-          </Disclosure>
+          </FilterSection>
           ),
     bpm:
           (
-          <Disclosure
+          <FilterSection
             lead={sectionHandle('bpm')}
             aside={sectionRemove('bpm')}
-            className="card-base"
             title={FILTER_SECTION_TITLES.bpm}
             open={props.bpmAccordionOpen}
             onToggle={() => props.setBpmAccordionOpen(!props.bpmAccordionOpen)}
-            bodyClassName="p-4 border-t border-gray-100 dark:border-gray-700"
+            bodyClassName="p-inside-lg border-t border-border-subtle"
           >
-            <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Filter by BPM</div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label htmlFor="bpm-min" className="block text-xs text-gray-700 dark:text-gray-300 mb-2">Min</label>
-                <input
-                  id="bpm-min"
-                  type="number"
-                  min={1}
-                  placeholder="e.g. 90"
-                  className="input-base text-sm"
-                  value={props.bpmMinFilter}
-                  onChange={e => props.setBpmMinFilter(e.target.value)}
-                />
-              </div>
-              <div>
-                <label htmlFor="bpm-max" className="block text-xs text-gray-700 dark:text-gray-300 mb-2">Max</label>
-                <input
-                  id="bpm-max"
-                  type="number"
-                  min={1}
-                  placeholder="e.g. 140"
-                  className="input-base text-sm"
-                  value={props.bpmMaxFilter}
-                  onChange={e => props.setBpmMaxFilter(e.target.value)}
-                />
-              </div>
+            <div className={FILTER_LABEL}>Filter by BPM</div>
+            <div className="grid grid-cols-2 gap-between-sm">
+              <Field label="Min" labelStyle="small" id="bpm-min">
+                {control => (
+                  <input
+                    {...control}
+                    type="number"
+                    min={1}
+                    placeholder="e.g. 90"
+                    className="input-base text-sm"
+                    value={props.bpmMinFilter}
+                    onChange={e => props.setBpmMinFilter(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field label="Max" labelStyle="small" id="bpm-max">
+                {control => (
+                  <input
+                    {...control}
+                    type="number"
+                    min={1}
+                    placeholder="e.g. 140"
+                    className="input-base text-sm"
+                    value={props.bpmMaxFilter}
+                    onChange={e => props.setBpmMaxFilter(e.target.value)}
+                  />
+                )}
+              </Field>
             </div>
-          </Disclosure>
+          </FilterSection>
           ),
     pitch:
           (
-          <Disclosure
+          <FilterSection
             lead={sectionHandle('pitch')}
             aside={sectionRemove('pitch')}
-            className="card-base"
             title={FILTER_SECTION_TITLES.pitch}
             open={props.pitchAccordionOpen}
             onToggle={() => props.setPitchAccordionOpen(!props.pitchAccordionOpen)}
-            bodyClassName="p-4 border-t border-gray-100 dark:border-gray-700"
+            bodyClassName="p-inside-lg border-t border-border-subtle"
           >
-            <div className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Filter by pitch standard (Hz)</div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label htmlFor="pitch-min" className="block text-xs text-gray-700 dark:text-gray-300 mb-2">Min</label>
-                <input
-                  id="pitch-min"
-                  type="number"
-                  min={400}
-                  max={500}
-                  placeholder="e.g. 440"
-                  className="input-base text-sm"
-                  value={props.pitchStandardMinFilter}
-                  onChange={e => props.setPitchStandardMinFilter(e.target.value)}
-                />
-              </div>
-              <div>
-                <label htmlFor="pitch-max" className="block text-xs text-gray-700 dark:text-gray-300 mb-2">Max</label>
-                <input
-                  id="pitch-max"
-                  type="number"
-                  min={400}
-                  max={500}
-                  placeholder="e.g. 452"
-                  className="input-base text-sm"
-                  value={props.pitchStandardMaxFilter}
-                  onChange={e => props.setPitchStandardMaxFilter(e.target.value)}
-                />
-              </div>
+            <div className={FILTER_LABEL}>Filter by pitch standard (Hz)</div>
+            <div className="grid grid-cols-2 gap-between-sm">
+              <Field label="Min" labelStyle="small" id="pitch-min">
+                {control => (
+                  <input
+                    {...control}
+                    type="number"
+                    min={400}
+                    max={500}
+                    placeholder="e.g. 440"
+                    className="input-base text-sm"
+                    value={props.pitchStandardMinFilter}
+                    onChange={e => props.setPitchStandardMinFilter(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field label="Max" labelStyle="small" id="pitch-max">
+                {control => (
+                  <input
+                    {...control}
+                    type="number"
+                    min={400}
+                    max={500}
+                    placeholder="e.g. 452"
+                    className="input-base text-sm"
+                    value={props.pitchStandardMaxFilter}
+                    onChange={e => props.setPitchStandardMaxFilter(e.target.value)}
+                  />
+                )}
+              </Field>
             </div>
-          </Disclosure>
+          </FilterSection>
           ),
   };
   const order = props.sections ?? FILTER_SECTION_IDS;
   const hidden = FILTER_SECTION_IDS.filter(id => !order.includes(id));
   const waitingReason = (id: FilterSectionId) => sectionWaitingReason(id, props);
   return (
-    <aside
+    <Card
+      as="aside"
+      padding="none"
       id="songs-sidebar"
-      className={`${props.mobileFiltersOpen ? '' : 'hidden'} lg:block ${props.sidebarExpanded ? 'w-full lg:w-80' : 'w-full lg:w-12'} shrink-0 min-w-[48px] overflow-hidden motion-safe:transition-all motion-safe:duration-300 card-base glass-effect lg:sticky lg:top-24`}
+      className={cn(
+        !props.mobileFiltersOpen && 'hidden',
+        'lg:block w-full shrink-0 min-w-12 overflow-hidden motion-safe:transition-all motion-safe:duration-300 lg:sticky lg:top-24',
+        props.sidebarExpanded ? 'lg:w-80' : 'lg:w-12',
+      )}
       aria-hidden={false}
     >
       {/* Collapsed rail — desktop only (>= lg). Under lg the "Filters" disclosure
           controls visibility, so the sidebar always shows its full content there. */}
       {!props.sidebarExpanded && (
-        <div className="hidden lg:flex p-2 items-center justify-center">
+        <div className="hidden lg:flex p-inside-sm items-center justify-center">
           <button
             type="button"
             className="btn-secondary btn-sm"
@@ -731,14 +744,14 @@ export default function SongsSidebar(props: SongsSidebarProps) {
           </button>
         </div>
       )}
-      <div className={`${props.sidebarExpanded ? '' : 'lg:hidden'} p-4 space-y-3`}>
+      <div className={cn('p-inside-lg space-y-between-md', !props.sidebarExpanded && 'lg:hidden')}>
           {/* On mobile this row only ever holds "Clear all" (the title and «-collapse are
               desktop-only), so hide it entirely when there's nothing to show — no ghost gap. */}
-          <div className={`${props.hasActiveFilters ? 'flex' : 'hidden'} lg:flex items-center justify-between mb-2`}>
-            <div className="flex items-center gap-2">
+          <div className={cn(props.hasActiveFilters ? 'flex' : 'hidden', 'lg:flex items-center justify-between mb-between-sm')}>
+            <div className="flex items-center gap-between-sm">
               {/* Redundant with the mobile "Filters" disclosure button; keep it only as the
                   static sidebar title on desktop (>= lg). */}
-              <h3 className="hidden lg:block text-sm font-semibold text-gray-800 dark:text-gray-100">Filters</h3>
+              <SectionTitle level={3} size="sm" className="hidden lg:block">Filters</SectionTitle>
               {props.hasActiveFilters && (
                 <button
                   type="button"
@@ -786,23 +799,23 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                 <Panel panel={addMenu} inline>
                   <div role="group" aria-label="Add a filter">
                     {hidden.length === 0 && (
-                      <p className="px-4 py-2 text-sm text-gray-500 dark:text-gray-400">Every filter is already shown.</p>
+                      <p className="px-inside-lg py-inside-sm text-sm text-text-subtle">Every filter is already shown.</p>
                     )}
                     {hidden.map(id => (
                       <button
                         key={id}
                         type="button"
                         onClick={() => { layout.onAdd(id); openSection[id](true); setAddMenuOpen(false); }}
-                        className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-brand-600 motion-safe:transition-colors dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-brand-400"
+                        className="block w-full text-left px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-control hover:text-accent-text motion-safe:transition-colors"
                       >
                         {FILTER_SECTION_TITLES[id]}
                         {waitingReason(id) && (
-                          <span className="block text-xs text-gray-500 dark:text-gray-400">{waitingReason(id)}</span>
+                          <span className="block text-xs text-text-subtle">{waitingReason(id)}</span>
                         )}
                       </button>
                     ))}
                   </div>
-                  <div className="border-t border-gray-100 dark:border-gray-700 px-4 pt-2 pb-1">
+                  <div className="border-t border-border-subtle px-inside-lg pt-inside-sm pb-inside-xs">
                     <button type="button" className="btn-link" onClick={() => { layout.onReset(); setAddMenuOpen(false); }}>
                       Reset to default
                     </button>
@@ -812,6 +825,6 @@ export default function SongsSidebar(props: SongsSidebarProps) {
             </div>
           )}
         </div>
-    </aside>
+    </Card>
   );
 }

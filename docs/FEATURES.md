@@ -359,7 +359,7 @@ Interface d'accordéon avec 5 sections persistantes:
 
 ### 12.2 Configuration
 - `vite.config.ts` - Configuration du build
-- `tailwind.config.ts` - Thème et customisations
+- `src/index.css` - Thème Tailwind 4 (`@theme`) et customisations
 - `tsconfig.json` - Options TypeScript
 - `.env` - Variables d'environnement (Supabase URL, etc.)
 

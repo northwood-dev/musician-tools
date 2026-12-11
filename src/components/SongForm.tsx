@@ -17,6 +17,15 @@ import { listOf } from '../utils/listOf';
 import { RemovableChip } from './Chip';
 import { Disclosure } from './Disclosure';
 import { songLabel } from '../utils/songLabel';
+import { Field } from './Field';
+import { cn } from '../utils/cn';
+
+// The caption over a group of controls (links, instruments): not a field's own label.
+const GROUP_CAPTION = 'block text-sm font-medium text-text-muted mb-between-sm';
+// A combobox's dropdown and its options (genres, languages), as in <AutocompleteInput>.
+const LISTBOX = 'absolute top-full left-0 right-0 z-50 mt-between-xs rounded-md border border-border-strong bg-surface-sunken shadow-overlay max-h-32 overflow-y-auto';
+const option = (active: boolean) => cn('w-full text-left px-inside-md py-inside-sm text-text', active && 'bg-accent-soft');
+const NO_OPTION = 'px-inside-md py-inside-sm text-sm text-text-subtle';
 
 type Mode = 'add' | 'edit';
 
@@ -154,12 +163,12 @@ export function SongForm(props: SongFormProps) {
   );
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-between-lg">
       {/* Top quick links aggregated from all instruments */}
       {allInstrumentLinks.length > 0 && (
         <>
-          <div className="label-base">Links</div>
-          <div className="flex flex-wrap gap-2">
+          <div className={GROUP_CAPTION}>Links</div>
+          <div className="flex flex-wrap gap-between-sm">
             {allInstrumentLinks.map((lnk) => (
               // A real link (#114): opens in a new tab with no handle on the app (noopener).
               <a
@@ -170,47 +179,49 @@ export function SongForm(props: SongFormProps) {
                 className="btn-primary btn-sm"
                 title={`${lnk.label || lnk.url} • ${lnk.type}`}
               >
-                <span className="mr-2 inline-flex items-center rounded bg-white/20 px-2 py-0.5 text-xs">{lnk.type}</span>
-                <span className="truncate max-w-[12rem]">{lnk.label || lnk.url}</span>
+                <span className="mr-between-sm inline-flex items-center rounded-sm bg-text-on-accent/20 px-inside-sm text-xs">{lnk.type}</span>
+                <span className="truncate max-w-48">{lnk.label || lnk.url}</span>
               </a>
             ))}
           </div>
         </>
       )}
-      <div>
-        <label htmlFor="song-artist" className="label-base">Artist</label>
-        <AutocompleteInput
-          id="song-artist"
-          name="artist"
-          value={form.artist}
-          onValueChange={(v) => onChange({ target: { name: 'artist', value: v } } as React.ChangeEvent<HTMLInputElement>)}
-          suggestions={suggestedArtists}
-          inputClassName="input-base"
-          disabled={loading}
-          autoComplete="off"
-        />
-      </div>
-      <div>
-        <label htmlFor="song-title" className="label-base">Title</label>
-        <input
-          id="song-title"
-          className="input-base"
-          name="title"
-          value={form.title}
-          onChange={onChange}
-          required
-          disabled={loading}
-        />
-      </div>
+      <Field label="Artist">
+        {control => (
+          <AutocompleteInput
+            id={control.id}
+            name="artist"
+            value={form.artist}
+            onValueChange={(v) => onChange({ target: { name: 'artist', value: v } } as React.ChangeEvent<HTMLInputElement>)}
+            suggestions={suggestedArtists}
+            inputClassName="input-base"
+            disabled={loading}
+            autoComplete="off"
+          />
+        )}
+      </Field>
+      <Field label="Title">
+        {control => (
+          <input
+            {...control}
+            className="input-base"
+            name="title"
+            value={form.title}
+            onChange={onChange}
+            required
+            disabled={loading}
+          />
+        )}
+      </Field>
       {/* #211: a song typed by hand is suggested to the Catalog (checked by default). A song
           linked to the Catalog is in it already: no checkbox. `rejected` shows checked — the
           owner isn't told; unchecking then checking suggests it again. */}
       {onSetCatalogSuggestion && !form.sourceCatalogUid && (
         <div>
-          <label className="inline-flex items-center gap-2 cursor-pointer text-sm">
+          <label className="inline-flex items-center gap-between-sm cursor-pointer text-sm">
             <input
               type="checkbox"
-              className="h-4 w-4 accent-brand-500 dark:accent-brand-400"
+              className="h-4 w-4 accent-accent-control"
               checked={form.catalogSuggestion === 'suggested' || form.catalogSuggestion === 'rejected'}
               onChange={(e) => onSetCatalogSuggestion(e.target.checked ? 'suggested' : 'private')}
               disabled={loading}
@@ -218,7 +229,7 @@ export function SongForm(props: SongFormProps) {
             />
             Suggest this song for the Catalog
           </label>
-          <p id="song-catalog-suggestion-help" className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+          <p id="song-catalog-suggestion-help" className="text-xs text-text-subtle mt-between-xs">
             Shares only the artist, title, musical details (key, BPM…) and official links, never your notes or instruments. Uncheck it for your own compositions.
           </p>
         </div>
@@ -233,7 +244,7 @@ export function SongForm(props: SongFormProps) {
             <button
               type="button"
               onClick={onEditDuplicate}
-              className="btn-link mt-1"
+              className="btn-link mt-between-xs"
               disabled={loading}
             >
               Edit this song →
@@ -241,7 +252,7 @@ export function SongForm(props: SongFormProps) {
           )}
         </DuplicateBanner>
       )}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-between-md">
         <button
           type="button"
           className="btn-secondary btn-sm"
@@ -250,22 +261,22 @@ export function SongForm(props: SongFormProps) {
         >
           {metadataLoading ? 'Auto-filling…' : 'Auto-fill metadata'}
         </button>
-        <p className="text-xs text-gray-500 dark:text-gray-400">
+        <p className="text-xs text-text-subtle">
           {metadataSource ? `Metadata found: ${metadataSource}` : 'Artist + title required'}
         </p>
       </div>
       <Disclosure
-        className="border border-gray-200 dark:border-gray-700 rounded-md divide-y divide-gray-200 dark:divide-gray-700"
+        className="border border-border rounded-md divide-y divide-border"
         title="Details"
         open={detailsAccordionOpen}
         onToggle={() => setDetailsAccordionOpen(!detailsAccordionOpen)}
-        bodyClassName="space-y-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-b-md"
+        bodyClassName="space-y-between-lg p-inside-md bg-surface-muted rounded-b-md"
       >
-        <div>
-          <label htmlFor="genres-search" className="label-base">Genres</label>
+        <Field label="Genres">
+          {control => (<>
           <div className="relative z-30">
             <input
-              id="genres-search"
+              {...control}
               type="text"
               placeholder="Search or select a genre"
               value={genreSearchQuery}
@@ -281,7 +292,7 @@ export function SongForm(props: SongFormProps) {
               {...comboboxInputAria('song-genres-list', genreSearchOpen, selectedGenreIndex)}
             />
             {genreSearchOpen && (
-                <div ref={genreListRef} id="song-genres-list" role="listbox" className="absolute top-full left-0 right-0 z-50 mt-1 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 shadow-lg max-h-32 overflow-y-auto">
+                <div ref={genreListRef} id="song-genres-list" role="listbox" className={LISTBOX}>
                   {filteredGenreOptions.map((genre, index) => (
                       <button
                         key={genre}
@@ -294,47 +305,47 @@ export function SongForm(props: SongFormProps) {
                           setGenreSearchOpen(false);
                           setSelectedGenreIndex(-1);
                         }}
-                        className={`w-full text-left px-3 py-2 text-gray-700 dark:text-gray-100 ${
-                          index === selectedGenreIndex ? 'bg-brand-100 dark:bg-brand-900/40' : ''
-                        }`}
+                        className={option(index === selectedGenreIndex)}
                         disabled={loading}
                       >
                         {genre}
                       </button>
                     ))}
                   {filteredGenreOptions.length === 0 && (
-                    <div className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">No genres found</div>
+                    <div className={NO_OPTION}>No genres found</div>
                   )}
                 </div>
             )}
           </div>
           {currentGenres.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-between-sm flex flex-wrap gap-between-sm">
               {currentGenres.map(genre => (
                 <RemovableChip key={genre} label={genre} onRemove={() => onToggleGenre(genre)} disabled={loading} />
               ))}
             </div>
           )}
-        </div>
-        <div>
-          <label htmlFor="song-album" className="label-base">Album</label>
-          <AutocompleteInput
-            id="song-album"
-            name="album"
-            value={typeof form.album === 'string' ? form.album : ''}
-            onValueChange={(v) => onChange({ target: { name: 'album', value: v } } as React.ChangeEvent<HTMLInputElement>)}
-            suggestions={suggestedAlbums}
-            inputClassName="input-base"
-            wrapperClassName="relative z-[25]"
-            disabled={loading}
-            autoComplete="off"
-          />
-        </div>
-        <div>
-          <label htmlFor="language-search" className="label-base">Languages</label>
+          </>)}
+        </Field>
+        <Field label="Album">
+          {control => (
+            <AutocompleteInput
+              id={control.id}
+              name="album"
+              value={typeof form.album === 'string' ? form.album : ''}
+              onValueChange={(v) => onChange({ target: { name: 'album', value: v } } as React.ChangeEvent<HTMLInputElement>)}
+              suggestions={suggestedAlbums}
+              inputClassName="input-base"
+              wrapperClassName="relative z-25"
+              disabled={loading}
+              autoComplete="off"
+            />
+          )}
+        </Field>
+        <Field label="Languages">
+          {control => (<>
           <div className="relative z-20">
             <input
-              id="language-search"
+              {...control}
               type="text"
               placeholder="Search or select a language"
               value={languageSearchQuery}
@@ -350,7 +361,7 @@ export function SongForm(props: SongFormProps) {
               {...comboboxInputAria('song-languages-list', languageSearchOpen, selectedLanguageIndex)}
             />
             {languageSearchOpen && (
-                <div ref={languageListRef} id="song-languages-list" role="listbox" className="absolute top-full left-0 right-0 z-50 mt-1 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 shadow-lg max-h-32 overflow-y-auto">
+                <div ref={languageListRef} id="song-languages-list" role="listbox" className={LISTBOX}>
                   {filteredLanguageOptions.map((language, index) => (
                       <button
                         key={language}
@@ -363,41 +374,39 @@ export function SongForm(props: SongFormProps) {
                           setLanguageSearchOpen(false);
                           setSelectedLanguageIndex(-1);
                         }}
-                        className={`w-full text-left px-3 py-2 text-gray-700 dark:text-gray-100 ${
-                          index === selectedLanguageIndex ? 'bg-brand-100 dark:bg-brand-900/40' : ''
-                        }`}
+                        className={option(index === selectedLanguageIndex)}
                         disabled={loading}
                       >
                         {language}
                       </button>
                     ))}
                   {filteredLanguageOptions.length === 0 && (
-                    <div className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">No languages found</div>
+                    <div className={NO_OPTION}>No languages found</div>
                   )}
                 </div>
             )}
           </div>
           {currentLanguages.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-between-sm flex flex-wrap gap-between-sm">
               {currentLanguages.map(language => (
                 <RemovableChip key={language} label={language} onRemove={() => onToggleLanguage(language)} disabled={loading} />
               ))}
             </div>
           )}
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label htmlFor="song-duration" className="label-base">Duration (m:ss)</label>
+          </>)}
+        </Field>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-between-lg">
+          {/* An invalid duration is painted by input-base from aria-invalid, which <Field> sets with its error. */}
+          <Field label="Duration (m:ss)" error={durationError}>
+            {control => (
             <input
+              {...control}
               ref={durationInputRef}
-              id="song-duration"
-              className={`input-base ${durationError ? 'border-red-500 focus:border-red-500 dark:border-red-500 dark:focus:border-red-500' : ''}`}
+              className="input-base"
               name="durationSeconds"
               type="text"
               inputMode="numeric"
               value={durationText}
-              aria-invalid={durationError ? true : undefined}
-              aria-describedby={durationError ? 'song-duration-error' : undefined}
               onChange={(e) => {
                 setDurationText(e.target.value);
                 if (durationError) setDurationError(null);
@@ -425,87 +434,90 @@ export function SongForm(props: SongFormProps) {
               }}
               disabled={loading}
             />
-            {durationError && (
-              <p id="song-duration-error" role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">{durationError}</p>
             )}
-          </div>
-          <div>
-            <label htmlFor="song-bpm" className="label-base">BPM</label>
-            <input
-              id="song-bpm"
-              className="input-base"
-              name="bpm"
-              type="number"
-              value={form.bpm ?? ''}
-              onChange={onChange}
-              min={0}
-              disabled={loading}
-            />
-          </div>
-          <div>
-            <label htmlFor="song-time-signature" className="label-base">Time Signature</label>
-            <select
-              id="song-time-signature"
-              className="input-base"
-              name="timeSignature"
-              value={form.timeSignature || ''}
-              onChange={onChange}
-              disabled={loading}
-            >
-              <option value="">Select a time signature</option>
-              {timeSignatureOptions.map(ts => (
-                <option key={ts} value={ts}>{ts}</option>
-              ))}
-            </select>
-          </div>
+          </Field>
+          <Field label="BPM">
+            {control => (
+              <input
+                {...control}
+                className="input-base"
+                name="bpm"
+                type="number"
+                value={form.bpm ?? ''}
+                onChange={onChange}
+                min={0}
+                disabled={loading}
+              />
+            )}
+          </Field>
+          <Field label="Time Signature">
+            {control => (
+              <select
+                {...control}
+                className="input-base"
+                name="timeSignature"
+                value={form.timeSignature || ''}
+                onChange={onChange}
+                disabled={loading}
+              >
+                <option value="">Select a time signature</option>
+                {timeSignatureOptions.map(ts => (
+                  <option key={ts} value={ts}>{ts}</option>
+                ))}
+              </select>
+            )}
+          </Field>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label htmlFor="song-key" className="label-base">Key</label>
-            <select
-              id="song-key"
-              className="input-base"
-              name="key"
-              value={form.key || ''}
-              onChange={onChange}
-              disabled={loading}
-            >
-              <option value="">Select a key</option>
-              {keyOptions.map(k => (
-                <option key={k} value={k}>{k}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="song-mode" className="label-base">Mode</label>
-            <select
-              id="song-mode"
-              className="input-base"
-              name="mode"
-              value={form.mode || ''}
-              onChange={onChange}
-              disabled={loading}
-            >
-              <option value="">Select a mode</option>
-              {modeOptions.map(m => (
-                <option key={m} value={m}>{m}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="song-pitch-standard" className="label-base">Pitch Standard (Hz)</label>
-            <input
-              id="song-pitch-standard"
-              className="input-base"
-              name="pitchStandard"
-              type="number"
-              value={form.pitchStandard ?? 440}
-              onChange={onChange}
-              min={400}
-              max={500}
-              disabled={loading}
-            />
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-between-lg">
+          <Field label="Key">
+            {control => (
+              <select
+                {...control}
+                className="input-base"
+                name="key"
+                value={form.key || ''}
+                onChange={onChange}
+                disabled={loading}
+              >
+                <option value="">Select a key</option>
+                {keyOptions.map(k => (
+                  <option key={k} value={k}>{k}</option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label="Mode">
+            {control => (
+              <select
+                {...control}
+                className="input-base"
+                name="mode"
+                value={form.mode || ''}
+                onChange={onChange}
+                disabled={loading}
+              >
+                <option value="">Select a mode</option>
+                {modeOptions.map(m => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label="Pitch Standard (Hz)">
+            {control => (
+              <input
+                {...control}
+                className="input-base"
+                name="pitchStandard"
+                type="number"
+                value={form.pitchStandard ?? 440}
+                onChange={onChange}
+                min={400}
+                max={500}
+                disabled={loading}
+              />
+            )}
+          </Field>
         </div>
       </Disclosure>
       <StreamingLinksEditor
@@ -514,7 +526,7 @@ export function SongForm(props: SongFormProps) {
         disabled={loading}
       />
       <div>
-        <span className="label-base">Instruments</span>
+        <span className={GROUP_CAPTION}>Instruments</span>
         <SongFormInstruments
           currentInstruments={currentInstruments}
           capo={form.capo ?? null}
@@ -548,10 +560,10 @@ export function SongForm(props: SongFormProps) {
           setExpandedInstruments={setExpandedInstruments}
         />
         
-        <div className="mt-4">
-          <label htmlFor="add-instrument" className="label-base">Add an instrument</label>
+        <Field label="Add an instrument" className="mt-between-lg">
+          {control => (
           <select
-            id="add-instrument"
+            {...control}
             value={selectedInstrumentType}
             onChange={(e) => {
               const value = e.target.value;
@@ -569,24 +581,26 @@ export function SongForm(props: SongFormProps) {
               <option key={inst} value={inst}>{inst}</option>
             ))}
           </select>
-        </div>
+          )}
+        </Field>
       </div>
 
       {playlistSlot}
 
-      <div>
-        <label htmlFor="song-notes" className="label-base">Notes</label>
-        <textarea
-          id="song-notes"
-          className="input-base"
-          name="notes"
-          value={form.notes}
-          onChange={onChange}
-          rows={2}
-          disabled={loading}
-        />
-      </div>
-      <div className="flex items-center justify-between gap-2">
+      <Field label="Notes">
+        {control => (
+          <textarea
+            {...control}
+            className="input-base"
+            name="notes"
+            value={form.notes}
+            onChange={onChange}
+            rows={2}
+            disabled={loading}
+          />
+        )}
+      </Field>
+      <div className="flex items-center justify-between gap-between-sm">
         <div>
           {mode === 'edit' && onDelete && (
             <button

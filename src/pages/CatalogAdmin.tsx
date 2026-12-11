@@ -15,6 +15,8 @@ import { Toast } from '../components/Toast';
 import { StreamingLinksEditor } from '../components/StreamingLinksEditor';
 import { listOf } from '../utils/listOf';
 import { Page, PageTitle } from '../components/Page';
+import { Card } from '../components/Card';
+import { Field } from '../components/Field';
 import { RemovableChip } from '../components/Chip';
 import { songLabel } from '../utils/songLabel';
 
@@ -251,13 +253,13 @@ export default function CatalogAdmin() {
 
   // Edit mode: loading / not-found interstitials (calm deep-link handling, AC8).
   if (isEdit && loading) {
-    return <Page width="content"><PageTitle className="sr-only">Catalog entry</PageTitle><p className="text-gray-500 dark:text-gray-400">Loading…</p></Page>;
+    return <Page width="content"><PageTitle className="sr-only">Catalog entry</PageTitle><p className="text-text-subtle">Loading…</p></Page>;
   }
   if (isEdit && notFound) {
     return (
       <Page width="content" title="Catalog entry not found">
-        <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">It may have been removed from the Catalog.</p>
-        <Link to="/catalog/manage" className="text-brand-600 dark:text-brand-400 hover:underline">← Back to manage</Link>
+        <p className="text-sm text-text-subtle mb-between-lg">It may have been removed from the Catalog.</p>
+        <Link to="/catalog/manage" className="text-accent-text hover:underline">← Back to manage</Link>
       </Page>
     );
   }
@@ -364,18 +366,19 @@ export default function CatalogAdmin() {
     const value = (form[param] as string | null) ?? '';
     const opts = value && !options.includes(value) ? [value, ...options] : options;
     return (
-      <div>
-        <label className="label-base" htmlFor={`cat-${param}`}>{label}</label>
-        <select
-          id={`cat-${param}`}
-          className="input-base"
-          value={value}
-          onChange={e => { setForm(prev => ({ ...prev, [param]: e.target.value || null }) as CreateCatalogDTO); setConflictMessage(null); }}
-        >
-          <option value="">—</option>
-          {opts.map(o => <option key={o} value={o}>{o}</option>)}
-        </select>
-      </div>
+      <Field label={label}>
+        {control => (
+          <select
+            {...control}
+            className="input-base"
+            value={value}
+            onChange={e => { setForm(prev => ({ ...prev, [param]: e.target.value || null }) as CreateCatalogDTO); setConflictMessage(null); }}
+          >
+            <option value="">—</option>
+            {opts.map(o => <option key={o} value={o}>{o}</option>)}
+          </select>
+        )}
+      </Field>
     );
   };
 
@@ -384,25 +387,26 @@ export default function CatalogAdmin() {
     const selected = listOf(form[param] as string[] | string | null);
     const change = (next: string[]) => { setForm(prev => ({ ...prev, [param]: next }) as CreateCatalogDTO); setConflictMessage(null); };
     return (
-      <div>
-        <label className="label-base" htmlFor={`cat-${param}`}>{label}</label>
-        <select
-          id={`cat-${param}`}
-          className="input-base"
-          value=""
-          onChange={e => { const v = e.target.value; if (v && !selected.includes(v)) change([...selected, v]); }}
-        >
-          <option value="">Add {label.toLowerCase()}…</option>
-          {options.filter(o => !selected.includes(o)).map(o => <option key={o} value={o}>{o}</option>)}
-        </select>
-        {selected.length > 0 && (
-          <div className="flex flex-wrap gap-2 mt-2">
-            {selected.map(v => (
-              <RemovableChip key={v} label={v} onRemove={() => change(selected.filter(x => x !== v))} />
-            ))}
-          </div>
-        )}
-      </div>
+      <Field label={label}>
+        {control => <>
+          <select
+            {...control}
+            className="input-base"
+            value=""
+            onChange={e => { const v = e.target.value; if (v && !selected.includes(v)) change([...selected, v]); }}
+          >
+            <option value="">Add {label.toLowerCase()}…</option>
+            {options.filter(o => !selected.includes(o)).map(o => <option key={o} value={o}>{o}</option>)}
+          </select>
+          {selected.length > 0 && (
+            <div className="flex flex-wrap gap-between-sm mt-between-sm">
+              {selected.map(v => (
+                <RemovableChip key={v} label={v} onRemove={() => change(selected.filter(x => x !== v))} />
+              ))}
+            </div>
+          )}
+        </>}
+      </Field>
     );
   };
 
@@ -418,8 +422,8 @@ export default function CatalogAdmin() {
         <button type="button" className="btn-secondary" onClick={() => navigate('/catalog/manage')}>
           <span aria-hidden="true">←</span> Back to list
         </button>
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-gray-500 dark:text-gray-400" aria-live="polite">
+        <div className="flex items-center gap-between-md">
+          <span className="text-xs text-text-subtle" aria-live="polite">
             {saveStatus === 'saving' ? 'Saving…' : saveStatus === 'saved' ? 'Saved ✓' : saveStatus === 'error' ? 'Save failed' : ''}
           </span>
           {isDraft && !dupMessage && (
@@ -430,29 +434,31 @@ export default function CatalogAdmin() {
         </div>
       </StickyActionBar>
 
-      <form onSubmit={e => e.preventDefault()} className="card-base p-4 sm:p-6 space-y-4">
+      <Card as="form" onSubmit={e => e.preventDefault()} className="sm:p-inside-xl flex flex-col gap-between-lg">
         {/* Artist first (DL-18), then Title — same field order as the Song edit form. */}
-        <div>
-          <label className="label-base" htmlFor="cat-artist">Artist</label>
-          <AutocompleteInput
-            id="cat-artist"
-            value={form.artist ?? ''}
-            onValueChange={(v) => setField('artist', v)}
-            suggestions={facets?.artist ?? []}
-            inputClassName="input-base"
-          />
-        </div>
+        <Field label="Artist">
+          {control => (
+            <AutocompleteInput
+              id={control.id}
+              value={form.artist ?? ''}
+              onValueChange={(v) => setField('artist', v)}
+              suggestions={facets?.artist ?? []}
+              inputClassName="input-base"
+            />
+          )}
+        </Field>
 
-        <div>
-          <label className="label-base" htmlFor="cat-title">Title</label>
-          <input
-            id="cat-title"
-            className="input-base"
-            value={form.title}
-            onChange={e => setField('title', e.target.value)}
-            required
-          />
-        </div>
+        <Field label="Title">
+          {control => (
+            <input
+              {...control}
+              className="input-base"
+              value={form.title}
+              onChange={e => setField('title', e.target.value)}
+              required
+            />
+          )}
+        </Field>
 
         {/* Duplicate block right after artist+title (same component + spot as SongForm):
             the entry already exists (draft or published) → save is blocked and Publish
@@ -470,51 +476,51 @@ export default function CatalogAdmin() {
           >
             {metadataLoading ? 'Auto-filling…' : 'Auto-fill metadata'}
           </button>
-          {metadataSource && <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">source: {metadataSource}</span>}
+          {metadataSource && <span className="ml-between-sm text-xs text-text-subtle">source: {metadataSource}</span>}
         </div>
 
         {/* Genre → Album → Language, then the numeric grids — mirrors SongForm. */}
         {renderMulti('genre', 'Genre', genreOptions)}
 
-        <div>
-          <label className="label-base" htmlFor="cat-album">Album</label>
-          <AutocompleteInput
-            id="cat-album"
-            value={form.album ?? ''}
-            onValueChange={(v) => setField('album', v)}
-            suggestions={facets?.album ?? []}
-            inputClassName="input-base"
-          />
-        </div>
+        <Field label="Album">
+          {control => (
+            <AutocompleteInput
+              id={control.id}
+              value={form.album ?? ''}
+              onValueChange={(v) => setField('album', v)}
+              suggestions={facets?.album ?? []}
+              inputClassName="input-base"
+            />
+          )}
+        </Field>
 
         {renderMulti('language', 'Language', languageOptions)}
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label className="label-base" htmlFor="cat-duration">Duration (m:ss)</label>
-            <input
-              id="cat-duration"
-              className="input-base"
-              placeholder="3:45"
-              value={durationText}
-              onChange={e => setDurationText(e.target.value)}
-              onBlur={() => { const s = parseDurationToSeconds(durationText); setField('durationSeconds', s); setDurationText(s != null ? formatSecondsToMmss(s) : ''); }}
-            />
-          </div>
-          <div>
-            <label className="label-base" htmlFor="cat-bpm">BPM</label>
-            <input id="cat-bpm" type="number" className="input-base" value={form.bpm ?? ''} onChange={e => setField('bpm', parseNumber(e.target.value))} />
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-between-lg">
+          <Field label="Duration (m:ss)">
+            {control => (
+              <input
+                {...control}
+                className="input-base"
+                placeholder="3:45"
+                value={durationText}
+                onChange={e => setDurationText(e.target.value)}
+                onBlur={() => { const s = parseDurationToSeconds(durationText); setField('durationSeconds', s); setDurationText(s != null ? formatSecondsToMmss(s) : ''); }}
+              />
+            )}
+          </Field>
+          <Field label="BPM">
+            {control => <input {...control} type="number" className="input-base" value={form.bpm ?? ''} onChange={e => setField('bpm', parseNumber(e.target.value))} />}
+          </Field>
           {renderSelect('timeSignature', 'Time signature', timeSignatureOptions)}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-between-lg">
           {renderSelect('key', 'Key', keyOptions)}
           {renderSelect('mode', 'Mode', modeOptions)}
-          <div>
-            <label className="label-base" htmlFor="cat-pitch">Pitch standard (Hz)</label>
-            <input id="cat-pitch" type="number" className="input-base" value={form.pitchStandard ?? ''} onChange={e => setField('pitchStandard', parseNumber(e.target.value))} />
-          </div>
+          <Field label="Pitch standard (Hz)">
+            {control => <input {...control} type="number" className="input-base" value={form.pitchStandard ?? ''} onChange={e => setField('pitchStandard', parseNumber(e.target.value))} />}
+          </Field>
         </div>
 
         <StreamingLinksEditor
@@ -524,7 +530,7 @@ export default function CatalogAdmin() {
         />
 
         {isEdit && (
-          <div className="pt-2">
+          <div className="pt-inside-sm">
             <button
               type="button"
               className="btn-danger btn-sm"
@@ -535,7 +541,7 @@ export default function CatalogAdmin() {
             </button>
           </div>
         )}
-      </form>
+      </Card>
 
       {isEdit && (
         <ConfirmDialog
