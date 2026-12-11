@@ -63,6 +63,14 @@ test('a field pads its sides clear of the curve', () => {
   expect(block(/select\.input-base\s*\{/)).toMatch(/var\(--spacing-inside-lg\)/);
 });
 
+// #285 — a pill pads its sides clear of the curve, like a field: the small size too.
+test('every button size pads its sides like a field', () => {
+  for (const name of ['btn-primary', 'btn-secondary', 'btn-danger', 'btn-sm']) {
+    const rule = new RegExp(`\\.${name}\\s*\\{[^}]*@apply([^;]*);`).exec(CSS);
+    expect([name, rule?.[1].split(/\s+/).includes('px-inside-lg')]).toEqual([name, true]);
+  }
+});
+
 // #285 — the native select arrow sat against the edge and the native checkbox ignored the
 // theme (grey in dark). Both are drawn by our CSS, on tokens.
 const block = (selector: RegExp) => {

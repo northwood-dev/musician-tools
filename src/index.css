@@ -66,7 +66,7 @@
 
   /* Small size: after the variants so its padding and text size win. */
   .btn-sm {
-    @apply px-inside-md py-inside-sm text-sm;
+    @apply px-inside-lg py-inside-sm text-sm;
   }
 
   .input-base {
