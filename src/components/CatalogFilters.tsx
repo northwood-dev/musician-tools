@@ -38,7 +38,7 @@ export default function CatalogFilters({
             {g.values.map(v => {
               const active = selected[g.param].includes(v);
               return (
-                <ToggleChip key={v} pressed={active} onToggle={() => onToggle(g.param, v)}>
+                <ToggleChip key={v} pressed={active} pastel={v} onToggle={() => onToggle(g.param, v)}>
                   {v}
                 </ToggleChip>
               );

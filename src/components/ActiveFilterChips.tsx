@@ -40,6 +40,7 @@ export function ActiveFilterChips({ chips, onRemove, onClearAll, onEmptied }: {
             else buttons.current.delete(chip.key);
           }}
           label={chip.label}
+          pastel={chip.label}
           onRemove={() => {
             pending.current = { keys: chips.map(c => c.key), index };
             onRemove(chip);

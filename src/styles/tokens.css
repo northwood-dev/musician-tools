@@ -130,6 +130,8 @@
   --palette-ink-inset: #182238;
   --palette-ink-inset-edge: #26324d;
   --palette-mist-inset: #f4f7fb; /* a light slate tint, between slate-50 and white */
+  --palette-rose-200: #fecdd3;
+  --palette-yellow-200: #fef08a;
 }
 
 :root {
@@ -140,6 +142,12 @@
   --surface-sunken: light-dark(var(--palette-slate-50), var(--palette-ink-field)); /* fields */
   --surface-overlay: light-dark(var(--palette-white), var(--palette-ink-overlay)); /* dialogs, menus */
   --surface-inset: light-dark(var(--palette-mist-inset), var(--palette-ink-inset)); /* a card inside a card */
+  /* Pastels for the active filter chips (#284), the same in both themes, with dark text */
+  --pastel-rose: light-dark(var(--palette-rose-200), var(--palette-rose-200));
+  --pastel-yellow: light-dark(var(--palette-yellow-200), var(--palette-yellow-200));
+  --pastel-green: light-dark(var(--palette-green-200), var(--palette-green-200));
+  --pastel-blue: light-dark(var(--palette-blue-200), var(--palette-blue-200));
+  --text-on-pastel: light-dark(var(--palette-slate-900), var(--palette-slate-900));
   --glass: light-dark(color-mix(in srgb, var(--palette-white) 80%, transparent), color-mix(in srgb, var(--palette-ink-page) 80%, transparent)); /* a frosted surface (over a blur) */
   --glass-border: light-dark(var(--palette-slate-200), var(--palette-slate-800));
   --control: light-dark(var(--palette-slate-100), var(--palette-ink-hover)); /* a secondary button */
@@ -261,6 +269,11 @@
   --color-surface-sunken: var(--surface-sunken);
   --color-surface-overlay: var(--surface-overlay);
   --color-surface-inset: var(--surface-inset);
+  --color-pastel-rose: var(--pastel-rose);
+  --color-pastel-yellow: var(--pastel-yellow);
+  --color-pastel-green: var(--pastel-green);
+  --color-pastel-blue: var(--pastel-blue);
+  --color-text-on-pastel: var(--text-on-pastel);
   --color-glass: var(--glass);
   --color-glass-border: var(--glass-border);
   --color-control: var(--control);
