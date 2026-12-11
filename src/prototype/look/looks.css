@@ -333,3 +333,16 @@ html[data-look='B4'] .btn-primary {
   border-radius: 9999px;
   box-shadow: 0 0 0 4px var(--accent-soft), 0 8px 20px -8px color-mix(in oklab, var(--accent) 60%, transparent);
 }
+
+/* B2: a card inside a card (the Songlist sidebar's filter modules) stood out too little — same
+   shade, near-invisible edge. Nested cards take a step of their own: a tinted surface, a clear
+   edge, no shadow. Real-code version: a Card `tone="inset"` or a --surface-inset token. */
+html[data-look='B2'] {
+  --proto-inset: light-dark(#f4f7fb, #182238);
+  --proto-inset-edge: light-dark(#e2e8f0, #26324d);
+}
+html[data-look='B2'] :is(aside, .bg-surface-raised) .bg-surface-raised.border {
+  background: var(--proto-inset);
+  border-color: var(--proto-inset-edge);
+  box-shadow: none;
+}
