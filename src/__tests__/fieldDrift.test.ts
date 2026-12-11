@@ -80,7 +80,7 @@ test('the guards catch what they should (probe)', () => {
 
   const inputs = (source: string) => controlTags(source).filter(handWrittenInput);
   expect(inputs('<input\n  type="text"\n  className="w-full rounded-md border border-border-strong p-inside-sm"\n/>')).toHaveLength(1);
-  expect(inputs('<select className="bg-surface-sunken text-sm">')).toHaveLength(1);
+  expect(inputs('<select className="bg-surface-field text-sm">')).toHaveLength(1);
   expect(inputs('<textarea {...c} className="input-base text-sm" rows={2} />')).toEqual([]);
   expect(inputs('<input type="checkbox" className="rounded-sm border-border-strong accent-accent-control" />')).toEqual([]);
   expect(inputs('<input className={inputClassName} />')).toEqual([]);

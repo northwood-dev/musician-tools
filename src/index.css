@@ -38,11 +38,11 @@
   }
 
   .btn-primary {
-    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-full bg-accent text-text-on-accent font-medium hover:bg-accent-hover motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-full bg-accent text-text-on-accent font-medium shadow-action hover:bg-accent-hover enabled:hover:-translate-y-px motion-safe:transition-all motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-full bg-control text-text font-medium ring-1 ring-border-nested shadow-nested hover:bg-control-hover motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-full bg-control text-text font-medium ring-1 ring-border-nested shadow-control hover:bg-control-hover enabled:hover:-translate-y-px motion-safe:transition-all motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   /* The button block (#154): primary, secondary, danger and link, plus the btn-sm size.
@@ -50,7 +50,7 @@
      padding and text size may not — the drift guard (buttonDrift.test.ts) enforces it.
      The ✕ is the <CloseButton> component, whose name is required. */
   .btn-danger {
-    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-full bg-danger-solid text-text-on-accent font-medium hover:bg-danger-solid-hover motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-full bg-danger-solid text-text-on-accent font-medium shadow-action-danger hover:bg-danger-solid-hover enabled:hover:-translate-y-px motion-safe:transition-all motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   /* Underlined at rest: a link-looking button must not be told apart by colour alone
@@ -70,7 +70,7 @@
   }
 
   .input-base {
-    @apply w-full px-inside-md py-inside-sm rounded-md border border-border-strong bg-surface-sunken text-text placeholder-text-placeholder focus:border-accent-control focus:ring-2 focus:ring-focus-ring aria-invalid:border-danger aria-invalid:focus:border-danger motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply w-full px-inside-md py-inside-sm rounded-md border border-border-field bg-surface-field shadow-nested text-text placeholder-text-placeholder focus:border-accent-control focus:ring-2 focus:ring-focus-ring aria-invalid:border-danger aria-invalid:focus:border-danger motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   /* Select fields draw their own chevron (#285): the native arrow sat against the edge. Two
@@ -176,9 +176,9 @@
     flex-shrink: 0;
     width: 1rem;
     height: 1rem;
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border-field);
     border-radius: 0.3125rem;
-    background-color: var(--surface-sunken);
+    background-color: var(--surface-field);
     background-position: center;
     background-repeat: no-repeat;
     background-size: 0.75rem;
@@ -216,9 +216,9 @@
     flex-shrink: 0;
     width: 1rem;
     height: 1rem;
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border-field);
     border-radius: 9999px;
-    background-color: var(--surface-sunken);
+    background-color: var(--surface-field);
     cursor: pointer;
     vertical-align: middle;
   }
@@ -226,7 +226,7 @@
   input[type='radio']:checked {
     border-color: var(--accent-control);
     background-color: var(--accent-control);
-    box-shadow: inset 0 0 0 3px var(--surface-sunken);
+    box-shadow: inset 0 0 0 3px var(--surface-field);
   }
 
   input[type='radio']:focus-visible {

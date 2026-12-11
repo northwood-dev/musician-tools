@@ -61,17 +61,32 @@ test('a select field draws its own chevron, inset like the text', () => {
   expect(rule).toMatch(/var\(--text-subtle\)/);
 });
 
-test('a checkbox is drawn on the tokens: field surface, strong edge, accent when checked', () => {
+test('a checkbox is drawn on the tokens: field surface and edge, accent when checked', () => {
   const rule = block(/input\[type='checkbox'\]\s*\{/);
   expect(rule).toMatch(/appearance:\s*none/);
-  expect(rule).toMatch(/var\(--surface-sunken\)/);
-  expect(rule).toMatch(/var\(--border-strong\)/);
+  expect(rule).toMatch(/var\(--surface-field\)/);
+  expect(rule).toMatch(/var\(--border-field\)/);
   expect(block(/input\[type='checkbox'\]:checked[^{]*\{/)).toMatch(/var\(--accent-control\)/);
 });
 
 test('a radio is drawn on the tokens too: a round field, the accent with a dot when checked', () => {
   const rule = block(/input\[type='radio'\]\s*\{/);
   expect(rule).toMatch(/appearance:\s*none/);
-  expect(rule).toMatch(/var\(--surface-sunken\)/);
+  expect(rule).toMatch(/var\(--surface-field\)/);
   expect(block(/input\[type='radio'\]:checked[^{]*\{/)).toMatch(/var\(--accent-control\)/);
+});
+
+// #285 — fields rest ABOVE their card like every control (not holes): the field surface, the
+// field edge and the small lift shadow. Buttons rise too: the full ones cast a shadow tinted
+// with their own colour, the secondary one a soft one, and they lift by a pixel on hover.
+const applied = (name: string) => (new RegExp(`\\.${name}\\s*\\{[^}]*@apply([^;]*);`).exec(CSS)?.[1] ?? '').split(/\s+/);
+
+test('a field rests above its card: field surface and edge, a lift shadow', () => {
+  expect(applied('input-base')).toEqual(expect.arrayContaining(['bg-surface-field', 'border-border-field', 'shadow-nested']));
+});
+
+test('buttons rise: a tinted shadow for the full ones, a soft one for the secondary, a lift on hover', () => {
+  expect(applied('btn-primary')).toEqual(expect.arrayContaining(['shadow-action', 'enabled:hover:-translate-y-px']));
+  expect(applied('btn-danger')).toEqual(expect.arrayContaining(['shadow-action-danger', 'enabled:hover:-translate-y-px']));
+  expect(applied('btn-secondary')).toEqual(expect.arrayContaining(['shadow-control', 'enabled:hover:-translate-y-px']));
 });

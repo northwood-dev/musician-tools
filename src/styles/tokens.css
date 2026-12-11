@@ -121,7 +121,9 @@
   /* Deep slate-blues for the dark surfaces of the Calm · Airy look (#281, prototype B2) */
   --palette-ink-page: #0b1120;
   --palette-ink-card: #131c2e;
-  --palette-ink-field: #0f1726;
+  --palette-ink-field: #22304a; /* a field, one step above a nested card (#285) */
+  --palette-ink-field-edge: #33425f;
+  --palette-mist-field-edge: #d5dee9;
   --palette-ink-overlay: #172136;
   --palette-ink-muted: #18233a;
   --palette-ink-hover: #1c2842;
@@ -139,7 +141,7 @@
   --surface: light-dark(var(--palette-slate-50), var(--palette-ink-page)); /* a plain page area */
   --surface-raised: light-dark(var(--palette-white), var(--palette-ink-card)); /* cards, panels */
   --surface-muted: light-dark(var(--palette-slate-100), var(--palette-ink-muted)); /* a tinted area: a table head, a hovered row */
-  --surface-sunken: light-dark(var(--palette-slate-50), var(--palette-ink-field)); /* fields */
+  --surface-field: light-dark(var(--palette-white), var(--palette-ink-field)); /* fields: resting above their card, like every control (#285) */
   --surface-overlay: light-dark(var(--palette-white), var(--palette-ink-overlay)); /* dialogs, menus */
   --surface-nested: light-dark(var(--palette-white), var(--palette-ink-inset)); /* a card inside a card: one step above its parent (#283) */
   /* Pastels for the active filter chips (#284), the same in both themes, with dark text */
@@ -174,6 +176,7 @@
   /* Lines */
   --border: light-dark(var(--palette-slate-200), var(--palette-slate-800));
   --border-strong: light-dark(var(--palette-slate-300), var(--palette-slate-700)); /* field outlines */
+  --border-field: light-dark(var(--palette-mist-field-edge), var(--palette-ink-field-edge)); /* a field's edge */
   --border-subtle: light-dark(var(--palette-slate-100), var(--palette-ink-edge)); /* a card's edge */
   --border-nested: light-dark(var(--palette-slate-200), var(--palette-ink-inset-edge)); /* a nested card's edge */
   --focus-ring: light-dark(var(--palette-brand-200), var(--palette-brand-800));
@@ -266,7 +269,7 @@
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
   --color-surface-muted: var(--surface-muted);
-  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-field: var(--surface-field);
   --color-surface-overlay: var(--surface-overlay);
   --color-surface-nested: var(--surface-nested);
   --color-pastel-rose: var(--pastel-rose);
@@ -294,6 +297,7 @@
   --color-text-on-accent-control: var(--text-on-accent-control);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-border-field: var(--border-field);
   --color-border-subtle: var(--border-subtle);
   --color-border-nested: var(--border-nested);
   --color-focus-ring: var(--focus-ring);
@@ -399,4 +403,8 @@
   --shadow-overlay: 0 24px 56px -16px rgb(15 23 42 / 0.3);
   /* A card resting on another card: just enough to lift it in light (#283) */
   --shadow-nested: 0 1px 2px rgb(15 23 42 / 0.06), 0 2px 6px -2px rgb(15 23 42 / 0.08);
+  /* Buttons rise (#285): a full button casts a shadow tinted with its own colour, a secondary one a soft one */
+  --shadow-action: 0 1px 2px rgb(15 23 42 / 0.12), 0 6px 16px -6px color-mix(in oklab, var(--accent) 60%, transparent);
+  --shadow-action-danger: 0 1px 2px rgb(15 23 42 / 0.12), 0 6px 16px -6px color-mix(in oklab, var(--danger-solid) 60%, transparent);
+  --shadow-control: 0 1px 2px rgb(15 23 42 / 0.08), 0 4px 10px -4px rgb(15 23 42 / 0.22);
 }

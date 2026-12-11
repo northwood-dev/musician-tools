@@ -23,7 +23,7 @@ import { cn } from '../utils/cn';
 // The caption over a group of controls (links, instruments): not a field's own label.
 const GROUP_CAPTION = 'block text-sm font-medium text-text-muted mb-between-sm';
 // A combobox's dropdown and its options (genres, languages), as in <AutocompleteInput>.
-const LISTBOX = 'absolute top-full left-0 right-0 z-50 mt-between-xs rounded-md border border-border-strong bg-surface-sunken shadow-overlay max-h-32 overflow-y-auto';
+const LISTBOX = 'absolute top-full left-0 right-0 z-50 mt-between-xs rounded-md border border-border-strong bg-surface-field shadow-overlay max-h-32 overflow-y-auto';
 const option = (active: boolean) => cn('w-full text-left px-inside-md py-inside-sm text-text', active && 'bg-accent-soft');
 const NO_OPTION = 'px-inside-md py-inside-sm text-sm text-text-subtle';
 

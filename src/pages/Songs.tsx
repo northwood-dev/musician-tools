@@ -2412,7 +2412,7 @@ function Songs() {
                         {...comboboxInputAria('song-playlists-list', playlistSearchOpen, selectedPlaylistIndex)}
                       />
                       {playlistSearchOpen && (
-                          <div ref={playlistListRef} id="song-playlists-list" role="listbox" className="absolute top-full left-0 right-0 z-50 mt-between-xs rounded-md border border-border-strong bg-surface-sunken shadow-overlay max-h-32 overflow-y-auto">
+                          <div ref={playlistListRef} id="song-playlists-list" role="listbox" className="absolute top-full left-0 right-0 z-50 mt-between-xs rounded-md border border-border-strong bg-surface-field shadow-overlay max-h-32 overflow-y-auto">
                             {filteredPlaylists.map((playlist, index) => (
                                 <button
                                   key={playlist.uid}

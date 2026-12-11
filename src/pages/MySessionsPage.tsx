@@ -183,7 +183,7 @@ function EntryRefPicker({
           id={listId}
           role="listbox"
           aria-label={`Entry ${index + 1} suggestions`}
-          className="absolute z-20 top-full left-0 right-0 mt-between-xs max-h-64 overflow-y-auto rounded-md border border-border-strong bg-surface-sunken shadow-overlay"
+          className="absolute z-20 top-full left-0 right-0 mt-between-xs max-h-64 overflow-y-auto rounded-md border border-border-strong bg-surface-field shadow-overlay"
         >
           {groups.map(group => (
             <div role="group" aria-label={group.label} key={group.label}>
