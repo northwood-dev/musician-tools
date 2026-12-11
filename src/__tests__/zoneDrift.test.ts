@@ -10,16 +10,35 @@ import { join } from 'path';
 const SRC = join(__dirname, '..');
 
 export const MIGRATED: string[] = [
+  'components/ActiveFilterChips.tsx',
+  'components/AddAsInstrumentSelect.tsx',
+  'components/AutocompleteInput.tsx',
+  'components/BulkActionBar.tsx',
+  'components/BulkRecap.tsx',
+  'components/BulkSetInstrument.tsx',
   'components/CatalogAddButton.tsx',
   'components/CatalogFilters.tsx',
   'components/CatalogList.tsx',
+  'components/CatalogSourceBanner.tsx',
   'components/CollectionCard.tsx',
   'components/Disclosure.stories.tsx',
   'components/Disclosure.tsx',
+  'components/DuplicateBanner.tsx',
+  'components/EmptySonglistCollections.tsx',
   'components/FiltersDisclosureButton.tsx',
   'components/Header.tsx',
+  'components/LastPlayedValue.tsx',
   'components/MergeSuggestionDialog.tsx',
+  'components/SelectionCheckbox.tsx',
+  'components/SongForm.tsx',
+  'components/SongFormInstruments.tsx',
+  'components/SongName.stories.tsx',
+  'components/SongName.tsx',
+  'components/SonglistCatalogSuggestions.tsx',
+  'components/SongsList.tsx',
   'components/SongsSidebar.tsx',
+  'components/StickyActionBar.tsx',
+  'components/StreamingLinksEditor.tsx',
   'pages/Catalog.tsx',
   'pages/CatalogAdmin.tsx',
   'pages/CatalogArtistAliases.tsx',
@@ -28,6 +47,7 @@ export const MIGRATED: string[] = [
   'pages/CatalogEntry.tsx',
   'pages/CatalogManage.tsx',
   'pages/CatalogSuggestions.tsx',
+  'pages/Songs.tsx',
 ];
 
 const PALETTE = /^(gray|slate|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|brand|primary)-\d+$|^(white|black)$/;

@@ -3,6 +3,7 @@ import type React from 'react';
 import { CATALOG_PLATFORMS, isPlatformLink, linkName, songlistLinkError, type CatalogPlatform, type StreamingLink } from '../utils/streamingLinks';
 import { Chip } from './Chip';
 import { CloseButton } from './CloseButton';
+import { Field } from './Field';
 
 type Props = {
   links: StreamingLink[];
@@ -11,6 +12,9 @@ type Props = {
   /** "songlist": a free list of links. "catalog": the three official platform fields. */
   mode?: 'songlist' | 'catalog';
 };
+
+// The caption over a group of fields (not a field's own label: each field names itself).
+const GROUP_CAPTION = 'block text-sm font-medium text-text-muted mb-between-sm';
 
 // The streaming links of a song (#35), in one of two modes.
 export function StreamingLinksEditor({ mode = 'songlist', ...props }: Props) {
@@ -40,29 +44,29 @@ function CatalogLinkFields({ links, onChange, disabled = false }: Omit<Props, 'm
   };
 
   return (
-    <div className="space-y-3">
-      <span className="label-base">Streaming links</span>
+    <div className="space-y-between-md">
+      <span className={GROUP_CAPTION}>Streaming links</span>
       {CATALOG_PLATFORMS.map(platform => {
-        const id = `cat-link-${platform.toLowerCase()}`;
         const draft = drafts[platform];
         const saved = links.find(l => l.label === platform)?.url ?? '';
         return (
-          <div key={platform}>
-            <label htmlFor={id} className="label-base">{platform} link</label>
-            <input
-              id={id}
-              type="url"
-              className="input-base"
-              placeholder={`A ${platform} track link`}
-              value={draft ?? saved}
-              onChange={(e) => change(platform, e.target.value)}
-              disabled={disabled}
-              aria-invalid={draft !== undefined}
-            />
-            {draft !== undefined && (
-              <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">Not a {platform} track link{saved ? ': the saved link is kept' : ''}</p>
+          <Field
+            key={platform}
+            label={`${platform} link`}
+            error={draft !== undefined && `Not a ${platform} track link${saved ? ': the saved link is kept' : ''}`}
+          >
+            {control => (
+              <input
+                {...control}
+                type="url"
+                className="input-base"
+                placeholder={`A ${platform} track link`}
+                value={draft ?? saved}
+                onChange={(e) => change(platform, e.target.value)}
+                disabled={disabled}
+              />
             )}
-          </div>
+          </Field>
         );
       })}
     </div>
@@ -101,13 +105,13 @@ function SonglistLinks({ links, onChange, disabled = false }: Omit<Props, 'mode'
 
   return (
     <div>
-      <span className="label-base">Listen</span>
+      <span className={GROUP_CAPTION}>Listen</span>
       {links.length > 0 && (
-        <div className="flex flex-wrap gap-2 mb-2">
+        <div className="flex flex-wrap gap-between-sm mb-between-sm">
           {shown.map((link) => (
             <Chip key={`streaming-link-${link.url}-${link.label ?? ''}-${link.source ?? ''}`}>
               {link.source === 'catalog' && (
-                <span className="rounded bg-brand-500 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white" title="Official link from the Catalog">Catalog</span>
+                <span className="rounded bg-accent px-inside-sm text-[10px] font-medium uppercase tracking-wide text-text-on-accent" title="Official link from the Catalog">Catalog</span>
               )}
               <a href={link.url} target="_blank" rel="noopener noreferrer" className="hover:underline truncate max-w-[20rem]" title={link.url}>
                 {linkName(link)}
@@ -117,13 +121,13 @@ function SonglistLinks({ links, onChange, disabled = false }: Omit<Props, 'mode'
                 onClick={() => onChange(links.filter(l => l !== link))}
                 disabled={disabled}
                 tone="inherit"
-                className="-my-1 -mr-2"
+                className="-my-between-xs -mr-between-sm"
               />
             </Chip>
           ))}
         </div>
       )}
-      <div className="flex flex-col sm:flex-row gap-2">
+      <div className="flex flex-col sm:flex-row gap-between-sm">
         <input
           type="url"
           aria-label="Link URL"
@@ -153,7 +157,7 @@ function SonglistLinks({ links, onChange, disabled = false }: Omit<Props, 'mode'
           Add link
         </button>
       </div>
-      {error && <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p role="alert" className="mt-between-xs text-sm text-danger">{error}</p>}
     </div>
   );
 }

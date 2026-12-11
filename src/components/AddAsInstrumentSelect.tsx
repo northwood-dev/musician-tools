@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { cn } from '../utils/cn';
 import { instrumentTypeOptions } from '../constants/instrumentTypes';
 import { NO_INSTRUMENT_CHOICE } from '../hooks/useAddAsInstrument';
 import type { AddAsInstrument } from '../hooks/useAddAsInstrument';
@@ -14,8 +15,9 @@ export default function AddAsInstrumentSelect({ addAs, disabled = false, classNa
   const messageId = `${id}-message`;
 
   return (
-    <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${className}`}>
-      <label htmlFor={id} className="label-base mb-0">Add as</label>
+    <div className={cn('flex flex-wrap items-center gap-x-between-md gap-y-between-xs', className)}>
+      {/* An inline label, beside its select (not <Field>, which stacks the label above). */}
+      <label htmlFor={id} className="text-sm font-medium text-text-muted">Add as</label>
       <div className="w-full sm:w-56">
         <select
           id={id}
@@ -34,7 +36,7 @@ export default function AddAsInstrumentSelect({ addAs, disabled = false, classNa
         </select>
       </div>
       {addAs.needsChoice && (
-        <span id={messageId} role="alert" className="text-sm text-amber-700 dark:text-amber-300">Choose an instrument first.</span>
+        <span id={messageId} role="alert" className="text-sm text-warning">Choose an instrument first.</span>
       )}
     </div>
   );

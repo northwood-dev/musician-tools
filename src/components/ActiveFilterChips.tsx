@@ -31,7 +31,7 @@ export function ActiveFilterChips({ chips, onRemove, onClearAll, onEmptied }: {
 
   if (chips.length === 0) return null;
   return (
-    <div role="group" aria-label="Active filters" className="mt-3 flex flex-wrap items-center gap-2">
+    <div role="group" aria-label="Active filters" className="mt-between-md flex flex-wrap items-center gap-between-sm">
       {chips.map((chip, index) => (
         <RemovableChip
           key={chip.key}

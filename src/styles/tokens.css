@@ -69,6 +69,8 @@
   --palette-amber-900: #78350f;
   --palette-amber-950: #451a03;
 
+  --palette-yellow-400: #facc15;
+
   --palette-purple-50: #faf5ff;
   --palette-purple-100: #f3e8ff;
   --palette-purple-200: #e9d5ff;
@@ -151,6 +153,8 @@
   --brand-mark-to: light-dark(var(--palette-purple-600), var(--palette-purple-600));
   --highlight-from: light-dark(var(--palette-brand-600), var(--palette-brand-600)); /* a featured tile's gradient (a curated collection), the same in both themes */
   --highlight-to: light-dark(var(--palette-sky-700), var(--palette-sky-700));
+  --rating-on: light-dark(var(--palette-yellow-400), var(--palette-yellow-400)); /* a filled difficulty star, the same in both themes */
+  --rating-off: light-dark(var(--palette-gray-300), var(--palette-gray-300)); /* an empty one */
 
   /* Statuses: the colour itself (text, icons), a solid fill, and the soft box of a Notice */
   --danger: light-dark(var(--palette-red-600), var(--palette-red-400));
@@ -235,6 +239,8 @@
   --color-brand-mark-to: var(--brand-mark-to);
   --color-highlight-from: var(--highlight-from);
   --color-highlight-to: var(--highlight-to);
+  --color-rating-on: var(--rating-on);
+  --color-rating-off: var(--rating-off);
   --color-danger: var(--danger);
   --color-danger-solid: var(--danger-solid);
   --color-danger-solid-hover: var(--danger-solid-hover);

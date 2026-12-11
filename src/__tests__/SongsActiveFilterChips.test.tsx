@@ -56,7 +56,7 @@ test('the active filters show as chips inside the Search card, one per value, in
   saved({ songsGenreFilters: JSON.stringify(['Rock', 'Jazz']), songsGenreMatchMode: 'any', songsBpmMinFilter: '90', songsKeyFilter: '' });
   renderSongs();
   await screen.findByText('Alpha');
-  const searchCard = screen.getByPlaceholderText('Search by artist, title, or album…').closest('.card-base')!;
+  const searchCard = screen.getByPlaceholderText('Search by artist, title, or album…').closest('.bg-surface-raised')!;
   expect(within(searchCard as HTMLElement).getByRole('group', { name: 'Active filters' })).toBeInTheDocument();
   expect(chipLabels()).toEqual(['Remove Rock', 'Remove Jazz', 'Remove ≥ 90 BPM']);
   expect(screen.queryByText('Beta')).not.toBeInTheDocument();

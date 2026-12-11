@@ -46,12 +46,12 @@ test('nounPlural switches on count (the Catalog says "1 entry" / "2 entries")', 
 test('applies the shared Songlist shell, and appends an optional className without dropping it', () => {
   const { container, unmount } = renderBar(<BulkActionBar count={1} noun="entry"><span>x</span></BulkActionBar>);
   const bar = container.firstChild as HTMLElement;
-  expect(bar).toHaveClass('card-base', 'glass-effect', 'p-4');
+  expect(bar).toHaveClass('bg-surface-raised', 'p-inside-lg', 'relative', 'z-30');
   unmount();
 
   const withExtra = renderBar(
-    <BulkActionBar count={1} noun="entry" className="mt-4"><span>x</span></BulkActionBar>
+    <BulkActionBar count={1} noun="entry" className="mt-between-lg"><span>x</span></BulkActionBar>
   );
   const bar2 = withExtra.container.firstChild as HTMLElement;
-  expect(bar2).toHaveClass('card-base', 'glass-effect', 'p-4', 'mt-4');
+  expect(bar2).toHaveClass('bg-surface-raised', 'p-inside-lg', 'relative', 'z-30', 'mt-between-lg');
 });

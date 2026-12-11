@@ -15,8 +15,8 @@ export function SongName({
   const line = truncate ? 'block truncate' : 'block';
   return (
     <span className={`block ${truncate ? 'min-w-0' : ''} ${className}`}>
-      {artist && <span className={`${line} text-gray-600 dark:text-gray-300`}>{artist}</span>}
-      <strong className={`${line} font-medium text-gray-900 dark:text-gray-100`}>{song.title}</strong>
+      {artist && <span className={`${line} text-text-muted`}>{artist}</span>}
+      <strong className={`${line} font-medium text-text`}>{song.title}</strong>
     </span>
   );
 }

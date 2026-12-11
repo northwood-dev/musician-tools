@@ -40,11 +40,6 @@ test('no field or label recipe is written by hand', () => {
 // the migration (#273–#277) hasn't reached yet are listed; the list only shrinks: a listed
 // file that no longer needs its exemption fails too, so it gets removed.
 const LEGACY_FIELDS = [
-  'components/AddAsInstrumentSelect.tsx',
-  'components/SongForm.tsx',
-  'components/SongFormInstruments.tsx',
-  'components/SongsList.tsx',
-  'components/StreamingLinksEditor.tsx',
   'pages/LoginPage.tsx',
   'pages/MyPlaylistsPage.tsx',
   'pages/RegisterPage.tsx',

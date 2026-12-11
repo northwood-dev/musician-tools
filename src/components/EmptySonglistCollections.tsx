@@ -25,9 +25,9 @@ export default function EmptySonglistCollections() {
   if (shown.length === 0) return null;
 
   return (
-    <div className="mt-10 text-left">
-      <h2 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 text-center">Or start from a collection</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div className="mt-section text-left">
+      <h2 className="text-sm font-medium text-text-muted mb-between-md text-center">Or start from a collection</h2>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-between-md">
         {shown.map(c => <CollectionCard key={c.uid} collection={c} />)}
       </div>
     </div>

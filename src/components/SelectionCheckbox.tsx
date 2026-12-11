@@ -13,7 +13,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 // The input styling is the Songlist one (epic 22, decision D): the Catalog's former
 // short variant (no bg/border/rounded) is gone.
 const INPUT =
-  'h-4 w-4 cursor-pointer accent-brand-500 dark:accent-brand-400 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded';
+  'h-4 w-4 cursor-pointer accent-accent-control bg-surface-raised border border-border-strong rounded';
 
 // Hit area: the <label> is stretched over the entire cell (padding included) and the
 // box is centred inside it — same pixels on screen (the cell paddings are symmetric),

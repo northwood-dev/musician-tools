@@ -120,14 +120,14 @@ export default function CatalogSourceBanner({
   });
 
   return (
-    <div className="mb-4 space-y-2">
+    <div className="mb-between-lg space-y-between-sm">
       {/* Provenance (Niveau 1) */}
       {source && (
-        <p className="flex flex-wrap items-center gap-x-1 text-sm text-gray-500 dark:text-gray-400">
+        <p className="flex flex-wrap items-center gap-x-between-xs text-sm text-text-subtle">
           <span aria-hidden="true">↳</span>{viaSuggestion ? 'In the' : 'Added from the'}
           <Link
             to={`/catalog/${source.uid}`}
-            className="inline-flex min-h-[44px] items-center text-brand-600 dark:text-brand-400 hover:underline"
+            className="inline-flex min-h-tap-target items-center text-accent-text hover:underline"
           >
             Catalog
           </Link>
@@ -140,10 +140,10 @@ export default function CatalogSourceBanner({
           tone="warning"
           announce="none"
           action={(
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-between-sm">
               <button
                 type="button"
-                className="btn-secondary btn-sm min-h-[44px]"
+                className="btn-secondary btn-sm min-h-tap-target"
                 onClick={() => setConfirmOpen(true)}
                 disabled={busy !== null}
               >
@@ -151,7 +151,7 @@ export default function CatalogSourceBanner({
               </button>
               <button
                 type="button"
-                className="btn-secondary btn-sm min-h-[44px]"
+                className="btn-secondary btn-sm min-h-tap-target"
                 onClick={handleKeepMine}
                 disabled={busy !== null}
               >

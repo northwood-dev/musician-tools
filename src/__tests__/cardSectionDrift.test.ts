@@ -8,13 +8,10 @@ import { join, relative } from 'path';
 const SRC = join(__dirname, '..');
 
 const LEGACY_CARDS = [
-  'components/BulkActionBar.tsx',
-  'components/SongsList.tsx',
   'pages/MyHeatmapPage.tsx',
   'pages/MyInstrumentsPage.tsx',
   'pages/MyPlaylistsPage.tsx',
   'pages/MySessionsPage.tsx',
-  'pages/Songs.tsx',
 ];
 
 const LEGACY_TITLES = [

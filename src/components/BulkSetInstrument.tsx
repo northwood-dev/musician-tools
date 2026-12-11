@@ -81,8 +81,8 @@ export function BulkSetInstrument({
               <option key={type} value={type}>{type}</option>
             ))}
           </select>
-          <p className="mt-2 mb-3 text-xs text-gray-500 dark:text-gray-400">Their other instruments stay.</p>
-          <div className="flex justify-end gap-2">
+          <p className="mt-between-sm mb-between-md text-xs text-text-subtle">Their other instruments stay.</p>
+          <div className="flex justify-end gap-between-sm">
             <button
               type="button"
               className="btn-secondary btn-sm"

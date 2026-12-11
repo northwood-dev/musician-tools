@@ -6,6 +6,11 @@ import { CloseButton } from './CloseButton';
 import { ToggleChip } from './Chip';
 import { LastPlayedValue } from './LastPlayedValue';
 import { Disclosure } from './Disclosure';
+import { Field } from './Field';
+import { cn } from '../utils/cn';
+
+// The caption over a group of controls (stars, chips, link fields): not a field's label.
+const GROUP_CAPTION = 'block text-sm font-medium text-text-muted mb-between-sm';
 
 interface SongFormInstrumentsProps {
   // Instruments data
@@ -92,7 +97,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
   const [hoveredDifficulty, setHoveredDifficulty] = useState<Record<string, number | null>>({});
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-between-sm">
       {currentInstruments.map((instrumentType) => {
         const isExpanded = expandedInstruments.has(instrumentType);
         const filteredMyInstruments = instrumentType && myInstruments && myInstruments.length > 0
@@ -103,7 +108,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
         return (
           <Disclosure
             key={instrumentType}
-            className="border border-gray-200 dark:border-gray-700 rounded-md overflow-hidden divide-y divide-gray-200 dark:divide-gray-700"
+            className="border border-border rounded-md overflow-hidden divide-y divide-border"
             title={instrumentType}
             open={isExpanded}
             onToggle={() => {
@@ -115,10 +120,10 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
               }
               setExpandedInstruments(next);
             }}
-            bodyClassName="p-3 space-y-3 bg-gray-50 dark:bg-gray-800"
+            bodyClassName="p-inside-md space-y-between-md bg-surface-muted"
             aside={<>
             {formatLastPlayed && (
-              <span className="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
+              <span className="text-sm text-text-muted whitespace-nowrap">
                 Last played: <span className="font-medium"><LastPlayedValue unknown={playsUnknown} value={getLastPlayedForInstrument(instrumentType, songPlays, formatLastPlayed)} /></span>
               </span>
             )}
@@ -147,8 +152,8 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
           >
             {/* Difficulty */}
             <div>
-              <label className="label-base">Difficulty</label>
-              <div className="flex items-center gap-2">
+              <span className={GROUP_CAPTION}>Difficulty</span>
+              <div className="flex items-center gap-between-sm">
                 {[1, 2, 3, 4, 5].map((val) => {
                   const current = instrumentDifficulty[instrumentType] ?? null;
                   const hovered = hoveredDifficulty[instrumentType];
@@ -157,8 +162,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
                     <button
                       key={val}
                       type="button"
-                      className="text-2xl focus:outline-hidden disabled:opacity-50"
-                      style={{ color: filled ? '#facc15' : '#d1d5db' }}
+                      className={cn('text-2xl focus:outline-hidden disabled:opacity-50', filled ? 'text-rating-on' : 'text-rating-off')}
                       onMouseEnter={() => setHoveredDifficulty(prev => ({ ...prev, [instrumentType]: val }))}
                       onMouseLeave={() => setHoveredDifficulty(prev => ({ ...prev, [instrumentType]: null }))}
                       onClick={() => {
@@ -179,71 +183,76 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
 
             {/* Tuning */}
             {getAvailableTunings(instrumentType).length > 0 && (
-              <div>
-                <label className="label-base">Tuning</label>
-                <select
-                  className="input-base"
-                  aria-label="Tuning"
-                  value={instrumentTuning[instrumentType] || ''}
-                  onChange={(e) => {
-                    if (onSetInstrumentTuning) {
-                      onSetInstrumentTuning(instrumentType, e.target.value || null);
-                    }
-                  }}
-                  disabled={loading}
-                >
-                  <option value="">Standard tuning</option>
-                  {getAvailableTunings(instrumentType).map((t) => (
-                    <option key={t.value} value={t.value}>{t.label}</option>
-                  ))}
-                </select>
-              </div>
+              <Field label="Tuning">
+                {control => (
+                  <select
+                    {...control}
+                    className="input-base"
+                    value={instrumentTuning[instrumentType] || ''}
+                    onChange={(e) => {
+                      if (onSetInstrumentTuning) {
+                        onSetInstrumentTuning(instrumentType, e.target.value || null);
+                      }
+                    }}
+                    disabled={loading}
+                  >
+                    <option value="">Standard tuning</option>
+                    {getAvailableTunings(instrumentType).map((t) => (
+                      <option key={t.value} value={t.value}>{t.label}</option>
+                    ))}
+                  </select>
+                )}
+              </Field>
             )}
 
             {/* Capo (Guitar only) */}
             {instrumentType === 'Guitar' && (
-              <div>
-                <div className="label-base">Capo</div>
-                <input
-                  className="input-base"
-                  type="number"
-                  min={1}
-                  max={12}
-                  step={1}
-                  value={capo ?? ''}
-                  onChange={(e) => {
-                    if (onSetCapo) {
-                      onSetCapo(e.target.value === '' ? null : Number(e.target.value));
-                    }
-                  }}
-                  disabled={loading}
-                />
-              </div>
+              <Field label="Capo">
+                {control => (
+                  <input
+                    {...control}
+                    className="input-base"
+                    type="number"
+                    min={1}
+                    max={12}
+                    step={1}
+                    value={capo ?? ''}
+                    onChange={(e) => {
+                      if (onSetCapo) {
+                        onSetCapo(e.target.value === '' ? null : Number(e.target.value));
+                      }
+                    }}
+                    disabled={loading}
+                  />
+                )}
+              </Field>
             )}
 
             {/* My Instrument */}
             {filteredMyInstruments.length > 0 && (
-              <div>
-                <label className="label-base">My Instrument</label>
-                <select
-                  className="input-base"
-                  value={myInstrumentUid || ''}
-                  onChange={(e) => onSetMyInstrumentUid(e.target.value || undefined)}
-                  disabled={loading}
-                >
-                  <option value="">Select one of my instruments</option>
-                  {filteredMyInstruments.map((mi) => (
-                    <option key={mi.uid} value={mi.uid}>{mi.name}</option>
-                  ))}
-                </select>
-              </div>
+              <Field label="My Instrument">
+                {control => (
+                  <select
+                    {...control}
+                    className="input-base"
+                    value={myInstrumentUid || ''}
+                    onChange={(e) => onSetMyInstrumentUid(e.target.value || undefined)}
+                    disabled={loading}
+                  >
+                    <option value="">Select one of my instruments</option>
+                    {filteredMyInstruments.map((mi) => (
+                      <option key={mi.uid} value={mi.uid}>{mi.name}</option>
+                    ))}
+                  </select>
+                )}
+              </Field>
             )}
 
             {/* Techniques */}
             {instrumentTechniques.length > 0 && (
               <div>
-                <label className="label-base">Techniques</label>
-                <div className="flex flex-wrap gap-2">
+                <span className={GROUP_CAPTION}>Techniques</span>
+                <div className="flex flex-wrap gap-between-sm">
                   {instrumentTechniques.map((tech) => {
                     const selected = currentTechniques.includes(tech);
                     return (
@@ -258,13 +267,13 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
 
             {/* Instrument Links */}
             <div>
-              <label className="label-base">Links for {instrumentType}</label>
+              <span className={GROUP_CAPTION}>Links for {instrumentType}</span>
               {(instrumentLinks?.[instrumentType]?.length ?? 0) > 0 && (
-                <div className="flex flex-wrap gap-2 mb-2">
+                <div className="flex flex-wrap gap-between-sm mb-between-sm">
                   {(instrumentLinks?.[instrumentType] || []).map((link, idx) => (
                     <div
                       key={`${link.url}-${idx}`}
-                      className="inline-flex items-center gap-2 rounded-md bg-gray-200 dark:bg-gray-700 px-3 py-1 text-sm text-gray-800 dark:text-gray-100"
+                      className="inline-flex items-center gap-between-sm rounded-md bg-control px-inside-md py-inside-xs text-sm text-text"
                     >
                       <a
                         href={link.url}
@@ -285,7 +294,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
                   ))}
                 </div>
               )}
-              <div className="space-y-2">
+              <div className="space-y-between-sm">
                 <input
                   className="input-base"
                   type="text"
@@ -294,7 +303,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
                   onChange={(e) => { setNewLinkInputs(prev => ({ ...prev, [instrumentType]: { ...(prev[instrumentType] || { label: '', url: '' }), label: e.target.value } })); setLinkErrors(prev => ({ ...prev, [instrumentType]: null })); }}
                   disabled={loading}
                 />
-                <div className="flex gap-2">
+                <div className="flex gap-between-sm">
                   <input
                     className="input-base flex-1"
                     type="url"
@@ -330,9 +339,9 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
                   </button>
                 </div>
                 {linkErrors[instrumentType] && (
-                  <p role="alert" className="text-sm text-red-600 dark:text-red-400">{linkErrors[instrumentType]}</p>
+                  <p role="alert" className="text-sm text-danger">{linkErrors[instrumentType]}</p>
                 )}
-                <p className="text-xs text-gray-500 dark:text-gray-400">Add resources for this instrument (videos, tabs, lessons).</p>
+                <p className="text-xs text-text-subtle">Add resources for this instrument (videos, tabs, lessons).</p>
               </div>
             </div>
           </Disclosure>
