@@ -1,3 +1,4 @@
+import { Card } from './Card';
 import { DisclosureArrow } from './Disclosure';
 
 export interface FiltersDisclosureButtonProps {
@@ -12,16 +13,18 @@ export interface FiltersDisclosureButtonProps {
 export default function FiltersDisclosureButton({ open, onToggle, activeFilterCount }: FiltersDisclosureButtonProps) {
   const label = activeFilterCount > 0 ? `Filters · ${activeFilterCount}` : 'Filters';
   return (
-    <button
+    <Card
+      as="button"
+      padding="none"
       type="button"
       onClick={onToggle}
       aria-expanded={open}
       aria-controls="songs-sidebar"
       aria-label={open ? 'Hide filters' : 'Show filters'}
-      className="lg:hidden w-full card-base glass-effect flex items-center justify-between px-3 h-10 text-sm font-semibold text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700 motion-safe:transition-colors"
+      className="lg:hidden w-full flex items-center justify-between px-inside-md h-10 text-sm font-semibold text-text hover:bg-surface-hover motion-safe:transition-colors"
     >
       <span>{label}</span>
       <DisclosureArrow open={open} />
-    </button>
+    </Card>
   );
 }

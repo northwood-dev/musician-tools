@@ -1,4 +1,4 @@
-import type { ElementType, HTMLAttributes, ReactNode } from 'react';
+import type { ComponentPropsWithoutRef, ElementType, ReactNode } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../utils/cn';
 
@@ -20,12 +20,15 @@ const card = cva('@container rounded-lg border border-border-subtle bg-surface-r
   defaultVariants: { padding: 'md' },
 });
 
-type CardProps = HTMLAttributes<HTMLElement> & VariantProps<typeof card> & {
-  as?: ElementType;
+// Polymorphic: `as="button"` takes a button's attributes (type…), `as="aside"` an aside's.
+type CardProps<E extends ElementType> = VariantProps<typeof card> & {
+  as?: E;
+  className?: string;
   children?: ReactNode;
-};
+} & Omit<ComponentPropsWithoutRef<E>, 'as' | 'className' | 'children'>;
 
-export function Card({ as: Element = 'div', padding, className, children, ...rest }: CardProps) {
+export function Card<E extends ElementType = 'div'>({ as, padding, className, children, ...rest }: CardProps<E>) {
+  const Element: ElementType = as ?? 'div';
   return (
     <Element className={cn(card({ padding }), className)} {...rest}>
       {children}

@@ -10,6 +10,11 @@ import { join } from 'path';
 const SRC = join(__dirname, '..');
 
 export const MIGRATED: string[] = [
+  'components/Disclosure.stories.tsx',
+  'components/Disclosure.tsx',
+  'components/FiltersDisclosureButton.tsx',
+  'components/Header.tsx',
+  'components/SongsSidebar.tsx',
 ];
 
 const PALETTE = /^(gray|slate|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|brand|primary)-\d+$|^(white|black)$/;

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { prefersDarkMode } from '../utils/theme';
 import { useDismissablePanel } from '../hooks/useDismissablePanel';
 import { Panel } from './Panel';
+import { cn } from '../utils/cn';
 
 // Single source of truth for the main nav links, mapped for both the desktop bar
 // and the mobile menu. Account items (Profile, Sign out) live in the account
@@ -17,6 +18,11 @@ const navLinks: { to: string; label: string }[] = [
   { to: '/my-topics', label: 'Topics' },
   { to: '/my-instruments', label: 'Instruments' },
 ];
+
+// The square icon buttons on the bar (menu, theme, account), and the rows of its menus.
+const ICON_BUTTON = 'w-9 h-9 rounded-lg bg-control hover:bg-control-hover flex items-center justify-center motion-safe:transition-colors';
+const MENU_ITEM = 'block px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-control hover:text-accent-text motion-safe:transition-colors';
+const MOBILE_ITEM = 'rounded-lg px-inside-md py-inside-md text-text-muted hover:bg-control hover:text-accent-text font-medium motion-safe:transition-colors';
 
 function Header() {
   const { isAuthenticated, logout, user } = useAuth();
@@ -70,16 +76,16 @@ function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-40 glass-effect border-b border-gray-200 dark:border-gray-700 shadow-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
+    <header className="sticky top-0 z-40 glass-effect border-b border-border shadow-xs">
+      <div className="max-w-7xl mx-auto px-gutter">
+        <div className="flex items-center justify-between h-header">
           {/* Left: hamburger (mobile, authenticated) + logo */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-between-sm">
             {isAuthenticated && (
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(open => !open)}
-                className="lg:hidden w-9 h-9 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 flex items-center justify-center motion-safe:transition-colors"
+                className={cn(ICON_BUTTON, 'lg:hidden')}
                 aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                 aria-expanded={mobileMenuOpen}
                 aria-controls="mobile-nav"
@@ -87,9 +93,9 @@ function Header() {
                 <span className="text-lg">{mobileMenuOpen ? '✕' : '☰'}</span>
               </button>
             )}
-            <Link to="/" className="flex items-center gap-2 group">
-              <div className="w-8 h-8 rounded-lg bg-linear-to-br from-brand-500 to-purple-600 flex items-center justify-center">
-                <span className="text-white font-bold text-lg">♪</span>
+            <Link to="/" className="flex items-center gap-between-sm group">
+              <div className="w-8 h-8 rounded-lg bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
+                <span className="text-text-on-accent font-bold text-lg">♪</span>
               </div>
               {/* Keep the title visible down to ~360px (all common phones); only the
                   very narrowest screens fall back to the ♪ icon alone */}
@@ -99,12 +105,12 @@ function Header() {
             </Link>
 
             {/* Navigation (desktop ≥ lg) — flush left, with breathing room after the title */}
-            <nav className="hidden lg:flex items-center gap-8 ml-10">
+            <nav className="hidden lg:flex items-center gap-between-xl ml-between-xl">
               {isAuthenticated && navLinks.map(link => (
                 <Link
                   key={link.to}
                   to={link.to}
-                  className="text-gray-700 hover:text-brand-600 font-medium motion-safe:transition-colors dark:text-gray-300 dark:hover:text-brand-400"
+                  className="text-text-muted hover:text-accent-text font-medium motion-safe:transition-colors"
                 >
                   {link.label}
                 </Link>
@@ -113,11 +119,11 @@ function Header() {
           </div>
 
           {/* Right side actions */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-between-lg">
             <button
               type="button"
               onClick={() => setDarkMode(!darkMode)}
-              className="w-9 h-9 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 flex items-center justify-center motion-safe:transition-colors"
+              className={ICON_BUTTON}
               title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
             >
               {darkMode ? (
@@ -136,7 +142,7 @@ function Header() {
                   ref={accountMenu.buttonRef}
                   type="button"
                   onClick={() => setAccountMenuOpen(open => !open)}
-                  className="w-9 h-9 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 flex items-center justify-center motion-safe:transition-colors"
+                  className={ICON_BUTTON}
                   aria-label="Account menu"
                   aria-expanded={accountMenuOpen}
                   aria-controls={accountMenu.panelId}
@@ -149,7 +155,7 @@ function Header() {
                       <Link
                         to="/catalog/manage"
                         onClick={() => setAccountMenuOpen(false)}
-                        className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-brand-600 motion-safe:transition-colors dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-brand-400"
+                        className={MENU_ITEM}
                       >
                         Curate
                       </Link>
@@ -157,14 +163,14 @@ function Header() {
                     <Link
                       to="/profile"
                       onClick={() => setAccountMenuOpen(false)}
-                      className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-brand-600 motion-safe:transition-colors dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-brand-400"
+                      className={MENU_ITEM}
                     >
                       Profile
                     </Link>
                     <button
                       type="button"
                       onClick={() => { setAccountMenuOpen(false); handleLogout(); }}
-                      className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-brand-600 motion-safe:transition-colors dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-brand-400"
+                      className={cn(MENU_ITEM, 'w-full text-left')}
                     >
                       Sign out
                     </button>
@@ -178,26 +184,26 @@ function Header() {
 
       {/* Navigation (mobile dropdown) */}
       {isAuthenticated && mobileMenuOpen && (
-        <nav id="mobile-nav" className="lg:hidden border-t border-gray-200 dark:border-gray-700">
-          <div className="max-w-7xl mx-auto px-2 sm:px-4 py-2 flex flex-col">
+        <nav id="mobile-nav" className="lg:hidden border-t border-border">
+          <div className="max-w-7xl mx-auto px-inside-sm sm:px-inside-lg py-inside-sm flex flex-col">
             {navLinks.map(link => (
               <Link
                 key={link.to}
                 to={link.to}
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-3 text-gray-700 hover:bg-gray-100 hover:text-brand-600 font-medium motion-safe:transition-colors dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-brand-400"
+                className={MOBILE_ITEM}
               >
                 {link.label}
               </Link>
             ))}
             {/* Account section (Profile + Sign out) — on mobile these live in the
                 menu since the desktop account dropdown is hidden below lg. */}
-            <div className="mt-1 pt-1 border-t border-gray-200 dark:border-gray-700">
+            <div className="mt-between-xs pt-inside-xs border-t border-border">
               {user?.isCurator && (
                 <Link
                   to="/catalog/manage"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block rounded-lg px-3 py-3 text-gray-700 hover:bg-gray-100 hover:text-brand-600 font-medium motion-safe:transition-colors dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-brand-400"
+                  className={cn(MOBILE_ITEM, 'block')}
                 >
                   Curate
                 </Link>
@@ -205,14 +211,14 @@ function Header() {
               <Link
                 to="/profile"
                 onClick={() => setMobileMenuOpen(false)}
-                className="block rounded-lg px-3 py-3 text-gray-700 hover:bg-gray-100 hover:text-brand-600 font-medium motion-safe:transition-colors dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-brand-400"
+                className={cn(MOBILE_ITEM, 'block')}
               >
                 Profile
               </Link>
               <button
                 type="button"
                 onClick={() => { setMobileMenuOpen(false); handleLogout(); }}
-                className="w-full rounded-lg px-3 py-3 text-left text-gray-700 hover:bg-gray-100 hover:text-brand-600 font-medium motion-safe:transition-colors dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-brand-400"
+                className={cn(MOBILE_ITEM, 'w-full text-left')}
               >
                 Sign out
               </button>

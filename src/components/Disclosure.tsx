@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { cn } from '../utils/cn';
 
 // The collapsible-header block of the design pass (#141, #180, #182): one header for every
 // section that folds (the Songlist sidebar sections, the song form's Details and instrument
@@ -31,23 +32,23 @@ export function Disclosure({
   return (
     <div className={className}>
       {/* The row lights up when its title or arrow is hovered, not its `aside` controls. */}
-      <div className={`flex items-center h-11 text-sm font-semibold text-gray-800 dark:text-gray-100 has-[>[data-toggle]:hover]:bg-gray-50 dark:has-[>[data-toggle]:hover]:bg-gray-700 motion-safe:transition-colors ${open ? 'rounded-t-md' : 'rounded-md'}`}>
-        {lead && <div className="flex items-center pl-1 font-normal">{lead}</div>}
+      <div className={cn('flex items-center h-11 text-sm font-semibold text-text has-[>[data-toggle]:hover]:bg-surface-hover motion-safe:transition-colors', open ? 'rounded-t-md' : 'rounded-md')}>
+        {lead && <div className="flex items-center pl-inside-xs font-normal">{lead}</div>}
         <button
           type="button"
           data-toggle
-          className={`flex-1 self-stretch flex items-center ${lead ? 'pl-1 pr-3' : 'px-3'} text-left`}
+          className={cn('flex-1 self-stretch flex items-center text-left', lead ? 'pl-inside-xs pr-inside-md' : 'px-inside-md')}
           aria-expanded={open}
           aria-controls={open ? bodyId : undefined}
           onClick={onToggle}
         >
           {title}
         </button>
-        {aside && <div className="flex items-center gap-2 font-normal">{aside}</div>}
+        {aside && <div className="flex items-center gap-between-sm font-normal">{aside}</div>}
         <span
           data-toggle
           onClick={onToggle}
-          className="self-stretch flex items-center px-3 cursor-pointer select-none"
+          className="self-stretch flex items-center px-inside-md cursor-pointer select-none"
         >
           <DisclosureArrow open={open} />
         </span>
@@ -66,6 +67,6 @@ export function Disclosure({
 // region (the whole sidebar) lives elsewhere in the page.
 export function DisclosureArrow({ open }: { open: boolean }) {
   return (
-    <span aria-hidden="true" className={`inline-block text-lg leading-none text-gray-500 dark:text-gray-400 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out ${open ? 'rotate-90' : ''}`}>▸</span>
+    <span aria-hidden="true" className={cn('inline-block text-lg leading-none text-text-subtle motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out', open && 'rotate-90')}>▸</span>
   );
 }

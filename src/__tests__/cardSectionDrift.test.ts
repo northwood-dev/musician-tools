@@ -9,10 +9,7 @@ const SRC = join(__dirname, '..');
 
 const LEGACY_CARDS = [
   'components/BulkActionBar.tsx',
-  'components/Disclosure.stories.tsx', // the songs sidebar's look, migrated with it (#273)
-  'components/FiltersDisclosureButton.tsx',
   'components/SongsList.tsx',
-  'components/SongsSidebar.tsx',
   'pages/CatalogAdmin.tsx',
   'pages/CatalogArtistAliases.tsx',
   'pages/CatalogEntry.tsx',

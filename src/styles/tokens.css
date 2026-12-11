@@ -116,6 +116,7 @@
   --glass-border: light-dark(color-mix(in srgb, var(--palette-white) 20%, transparent), color-mix(in srgb, var(--palette-gray-700) 20%, transparent));
   --control: light-dark(var(--palette-gray-100), var(--palette-gray-700)); /* a secondary button */
   --control-hover: light-dark(var(--palette-gray-200), var(--palette-gray-600));
+  --surface-hover: light-dark(var(--palette-gray-50), var(--palette-gray-700)); /* a hovered row or header on a raised surface */
 
   /* The app backdrop: a diagonal gradient through three colours */
   --backdrop-from: light-dark(var(--palette-gray-50), var(--palette-gray-900));
@@ -143,6 +144,8 @@
   --accent-control: light-dark(var(--palette-brand-500), var(--palette-brand-400)); /* a focused field's border, a checked box */
   --accent-gradient-from: light-dark(var(--palette-brand-600), var(--palette-brand-400)); /* gradient text */
   --accent-gradient-to: light-dark(var(--palette-purple-600), var(--palette-purple-400));
+  --brand-mark-from: light-dark(var(--palette-brand-500), var(--palette-brand-500)); /* the app's logo tile, the same in both themes */
+  --brand-mark-to: light-dark(var(--palette-purple-600), var(--palette-purple-600));
 
   /* Statuses: the colour itself (text, icons), a solid fill, and the soft box of a Notice */
   --danger: light-dark(var(--palette-red-600), var(--palette-red-400));
@@ -198,6 +201,7 @@
   --color-glass-border: var(--glass-border);
   --color-control: var(--control);
   --color-control-hover: var(--control-hover);
+  --color-surface-hover: var(--surface-hover);
   --color-backdrop-from: var(--backdrop-from);
   --color-backdrop-via: var(--backdrop-via);
   --color-backdrop-to: var(--backdrop-to);
@@ -217,6 +221,8 @@
   --color-accent-control: var(--accent-control);
   --color-accent-gradient-from: var(--accent-gradient-from);
   --color-accent-gradient-to: var(--accent-gradient-to);
+  --color-brand-mark-from: var(--brand-mark-from);
+  --color-brand-mark-to: var(--brand-mark-to);
   --color-danger: var(--danger);
   --color-danger-solid: var(--danger-solid);
   --color-danger-solid-hover: var(--danger-solid-hover);
