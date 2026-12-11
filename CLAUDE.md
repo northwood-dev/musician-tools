@@ -28,6 +28,14 @@ Wherever a song shows both, the **artist comes before the title** (#229):
 - Forms: the Artist field before the Title field.
 - Tables with separate columns: `Artist` before `Title`; the default sort doesn't change.
 
+## Design tokens
+
+No hard-coded colour or spacing: use the tokens and the bricks (ADR `docs/adr/0001-design-tokens-native-css.md`).
+- Colours: semantic utilities (`bg-surface-raised`, `text-text-muted`, `border-border`, `bg-accent`…). Never a raw palette shade, a hex value or a `dark:` colour; light and dark come with the token.
+- Spacing by intent: `inside-*` (padding in a component), `between-*` (gap between its elements), `section` and `gutter` (page layout).
+- Cards, sections, section titles and fields come from their bricks, never a hand-rolled recipe.
+- While #267 is migrating, older zones still use raw utilities: don't add new ones.
+
 ## Agent skills
 
 ### Workflow

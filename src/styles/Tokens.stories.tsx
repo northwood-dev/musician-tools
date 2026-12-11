@@ -1,0 +1,112 @@
+import type { ReactNode } from 'react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import sheet from './tokens.css?raw';
+
+// #269 — the living documentation of the design tokens (ADR 0001). Everything is read from
+// tokens.css itself, so this page can't drift from it. Colours are shown light AND dark side
+// by side: light-dark() follows the color-scheme of the box it is painted in.
+
+const code = sheet.replace(/\/\*[\s\S]*?\*\//g, '');
+const names = (pattern: RegExp) => [...new Set([...code.matchAll(pattern)].map(m => m[1]))];
+
+// The semantic colours: the :root tokens given with light-dark().
+const COLOURS = names(/(--[\w-]+)\s*:\s*light-dark\(/g);
+const INTENT = names(/(--spacing-(?:inside|between)-[\w-]+)\s*:/g);
+const LAYOUT = ['--section', '--gutter', '--spacing-tap-target', '--spacing-header', '--spacing-header-offset'];
+const RADII = names(/(--radius-[\w-]+)\s*:/g);
+const SHADOWS = names(/(--shadow-[\w-]+)\s*:/g);
+
+// The group a colour belongs to, from its name.
+const GROUPS: [string, RegExp][] = [
+  ['Surfaces', /^--(surface|backdrop)/],
+  ['Text', /^--text/],
+  ['Lines', /^--(border|focus)/],
+  ['Accent', /^--accent/],
+  ['Statuses', /^--(danger|warning|success|info)/],
+];
+
+function Heading({ children }: { children: ReactNode }) {
+  return <h2 className="mt-8 mb-3 text-lg font-semibold text-text first:mt-0">{children}</h2>;
+}
+
+function Swatch({ name, scheme }: { name: string; scheme: 'light' | 'dark' }) {
+  return (
+    <div style={{ colorScheme: scheme, background: 'var(--surface-raised)' }} className="flex items-center gap-2 rounded-md p-2">
+      <span className="h-8 w-8 shrink-0 rounded-md border border-black/10" style={{ background: `var(${name})` }} />
+      <code className="text-xs" style={{ color: 'var(--text)' }}>{name}</code>
+    </div>
+  );
+}
+
+function Colours() {
+  return (
+    <>
+      {GROUPS.map(([group, test]) => (
+        <section key={group}>
+          <Heading>{group}</Heading>
+          <div className="grid grid-cols-2 gap-1 text-text-subtle text-xs mb-1"><span>Light</span><span>Dark</span></div>
+          {COLOURS.filter(n => test.test(n)).map(n => (
+            <div key={n} className="grid grid-cols-2 gap-1 mb-1">
+              <Swatch name={n} scheme="light" />
+              <Swatch name={n} scheme="dark" />
+            </div>
+          ))}
+        </section>
+      ))}
+    </>
+  );
+}
+
+function Bar({ name }: { name: string }) {
+  return (
+    <div className="flex items-center gap-3 mb-2">
+      <code className="w-56 text-xs text-text-muted">{name}</code>
+      <span className="h-4 rounded-sm bg-accent" style={{ width: `var(${name})` }} />
+    </div>
+  );
+}
+
+function Spacing() {
+  return (
+    <>
+      <Heading>Spacing by intent</Heading>
+      <p className="mb-3 text-sm text-text-muted">inside: padding within a component · between: the gap between its elements.</p>
+      {INTENT.map(n => <Bar key={n} name={n} />)}
+      <Heading>Layout (section and gutter follow the screen)</Heading>
+      {LAYOUT.map(n => <Bar key={n} name={n} />)}
+    </>
+  );
+}
+
+function Shapes() {
+  return (
+    <>
+      <Heading>Radii</Heading>
+      <div className="flex gap-4">
+        {RADII.map(n => (
+          <div key={n} className="text-center">
+            <div className="h-16 w-16 border-2 border-border-strong bg-surface-raised" style={{ borderRadius: `var(${n})` }} />
+            <code className="text-xs text-text-muted">{n}</code>
+          </div>
+        ))}
+      </div>
+      <Heading>Shadows</Heading>
+      <div className="flex gap-6">
+        {SHADOWS.map(n => (
+          <div key={n} className="text-center">
+            <div className="h-16 w-28 rounded-lg bg-surface-raised" style={{ boxShadow: `var(${n})` }} />
+            <code className="text-xs text-text-muted">{n}</code>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+const meta = { title: 'Foundations/Tokens' } satisfies Meta;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Colour: Story = { render: () => <Colours /> };
+export const Spacings: Story = { render: () => <Spacing /> };
+export const RadiiAndShadows: Story = { render: () => <Shapes /> };
