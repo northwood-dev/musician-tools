@@ -109,6 +109,7 @@
   /* Surfaces */
   --surface: light-dark(var(--palette-gray-50), var(--palette-gray-900)); /* a plain page area */
   --surface-raised: light-dark(var(--palette-white), var(--palette-gray-800)); /* cards, panels */
+  --surface-muted: light-dark(var(--palette-gray-50), var(--palette-gray-800)); /* a tinted area: a table head, a hovered row */
   --surface-sunken: light-dark(var(--palette-white), var(--palette-gray-700)); /* fields */
   --surface-overlay: light-dark(var(--palette-white), var(--palette-gray-800)); /* dialogs, menus */
   --glass: light-dark(color-mix(in srgb, var(--palette-white) 80%, transparent), color-mix(in srgb, var(--palette-gray-800) 80%, transparent)); /* a frosted surface (over a blur) */
@@ -190,6 +191,7 @@
 @theme inline {
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
+  --color-surface-muted: var(--surface-muted);
   --color-surface-sunken: var(--surface-sunken);
   --color-surface-overlay: var(--surface-overlay);
   --color-glass: var(--glass);
