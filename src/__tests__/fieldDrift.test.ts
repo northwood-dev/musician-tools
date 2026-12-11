@@ -34,3 +34,44 @@ test('no field or label recipe is written by hand', () => {
   }
   expect(offenders).toEqual([]);
 });
+
+// #272: a labelled field comes from <Field> (label, control, help, error, tied together for
+// assistive tech). A `label-base` label written at a call site is a hand-rolled field. Files
+// the migration (#273–#277) hasn't reached yet are listed; the list only shrinks: a listed
+// file that no longer needs its exemption fails too, so it gets removed.
+const LEGACY_FIELDS = [
+  'components/AddAsInstrumentSelect.tsx',
+  'components/CatalogFilters.tsx',
+  'components/SongForm.tsx',
+  'components/SongFormInstruments.tsx',
+  'components/SongsList.tsx',
+  'components/StreamingLinksEditor.tsx',
+  'pages/CatalogAdmin.tsx',
+  'pages/CatalogArtistAliases.tsx',
+  'pages/CatalogCollectionCompose.tsx',
+  'pages/LoginPage.tsx',
+  'pages/MyPlaylistsPage.tsx',
+  'pages/RegisterPage.tsx',
+];
+
+export const handRolledField = (line: string) => /\blabel-base\b/.test(line);
+
+function filesWithHandRolledFields(): string[] {
+  return sourceFiles(SRC).map(f => relative(SRC, f))
+    .filter(rel => rel !== 'components/Field.tsx' && rel !== 'index.css')
+    .filter(rel => readFileSync(join(SRC, rel), 'utf8').split('\n').some(handRolledField));
+}
+
+test('the field guard catches what it should (probe)', () => {
+  expect(handRolledField('<label htmlFor="title" className="label-base">Title</label>')).toBe(true);
+  expect(handRolledField('<Field label="Title">{c => <input {...c} className="input-base" />}</Field>')).toBe(false);
+});
+
+test('no hand-rolled labelled field outside <Field>, except files not migrated yet', () => {
+  expect(filesWithHandRolledFields().filter(f => !LEGACY_FIELDS.includes(f))).toEqual([]);
+});
+
+test('the legacy field list only shrinks: every listed file still needs its exemption', () => {
+  const files = filesWithHandRolledFields();
+  expect(LEGACY_FIELDS.filter(f => !files.includes(f))).toEqual([]);
+});
