@@ -10,8 +10,6 @@ import { linesWith } from '../test/driftGuard';
 // A section title is an h2 / h3 that sets its own size and weight.
 const CARD_OWNERS = [
   'components/Card.tsx',
-  // A brick of its own: the bar that sticks under the header, translucent over the list.
-  'components/StickyActionBar.tsx',
 ];
 // The section brick, and the dialog's own title (a dialog title, not a section's).
 const TITLE_OWNERS = ['components/Section.tsx', 'components/Dialog.tsx'];

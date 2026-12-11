@@ -620,7 +620,7 @@ export function SongForm(props: SongFormProps) {
           )}
         </div>
         {/* Story 13.1 + 17.2: both add and edit auto-save — no Save/Cancel/Add
-            button here; the sticky "Back to songlist" header handles leaving. In
+            button here; the "← Songlist" link above the title handles leaving (#285). In
             add mode the song is created at the debounce, then the panel switches
             to edit mode invisibly. */}
       </div>

@@ -196,7 +196,7 @@ test('edit mode shows a calm not-found for a missing entry', async () => {
   cat.getCatalogEntry.mockRejectedValue(new CatalogNotFoundError());
   renderAt('/catalog/admin/gone');
   await screen.findByText(/not found/i);
-  expect(screen.getByText(/Back to manage/i)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Back to Manage the Catalog' })).toHaveAttribute('href', '/catalog/manage');
 });
 
 test('edit mode can delete the entry (confirm → back to manage)', async () => {

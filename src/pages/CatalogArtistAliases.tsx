@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ListSkeleton } from '../components/ListSkeleton';
@@ -99,6 +99,7 @@ export default function CatalogArtistAliases() {
   return (
     <Page
       width="content"
+      back={{ label: 'Manage the Catalog', to: '/catalog/manage' }}
       title="Artist aliases"
       description="Typing an alias in full also searches for its artist, in the Catalog and in every Songlist. It never decides that two songs are the same."
     >
@@ -163,8 +164,6 @@ export default function CatalogArtistAliases() {
           </table>
         </Card>
       )}
-
-      <Link to="/catalog/manage" className="inline-block mt-between-xl text-sm text-accent-text hover:underline">← Manage the Catalog</Link>
 
       <ConfirmDialog
         isOpen={toRemove !== null}

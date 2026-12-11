@@ -149,6 +149,7 @@ export default function CatalogCollection() {
     // column does not read as "the Songlist display" (epic 22, #155).
     <Page
       width="wide"
+      back={{ label: 'Catalog', to: '/catalog' }}
       title={collection.name}
       description={(
         <>
@@ -259,8 +260,6 @@ export default function CatalogCollection() {
           </table>
         </Card>
       )}
-
-      <Link to="/catalog" className="inline-block mt-between-xl text-sm text-accent-text hover:underline">← Browse the Catalog</Link>
 
       <ConfirmDialog
         isOpen={confirmAddOpen}

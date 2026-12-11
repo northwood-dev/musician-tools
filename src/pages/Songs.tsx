@@ -23,7 +23,6 @@ import { useAutosave } from '../hooks/useAutosave';
 import { useRowSelection } from '../hooks/useRowSelection';
 import { Toast } from '../components/Toast';
 import EmptySonglistCollections from '../components/EmptySonglistCollections';
-import { StickyActionBar } from '../components/StickyActionBar';
 import CatalogSourceBanner from '../components/CatalogSourceBanner';
 import { findDuplicateSong, songIdentityKey } from '../utils/songDuplicate';
 import { formatLocalDate } from '../utils/heatmap';
@@ -2298,41 +2297,34 @@ function Songs() {
           SortHeader={SortHeader}
         />
       ) : (
-        <Page width="content" title={editingUid ? 'Edit song' : 'Add song'}>
-          {/* Story 13.1: the sticky bar lives OUTSIDE the form's card, so it sticks to the
-              viewport. Keep it there: a card with a backdrop-filter (a glass card) becomes a
-              containing block, and a sticky child would stick to the card, which scrolls away. */}
-          <StickyActionBar>
-            <button
-              type="button"
-              className="btn-secondary btn-sm"
-              onClick={() => { void backToList(); }}
-            >
-              <span aria-hidden="true">←</span> Back to songlist
-            </button>
-            {(editingUid || saveStatus !== 'idle') && (
-              <span className="text-xs font-medium" role="status" aria-live="polite">
-                {saveStatus === 'saving' && (
-                  <span className="inline-flex items-center gap-between-sm text-text-subtle">
-                    <span className="w-1.5 h-1.5 rounded-full bg-current motion-safe:animate-pulse" aria-hidden="true" />
-                    Saving…
-                  </span>
-                )}
-                {saveStatus === 'saved' && (
-                  // key on the time so the fade-in replays on every save (a visible "blip").
-                  <span key={lastSavedAt ?? 'saved'} className="inline-flex items-center gap-between-xs text-text-subtle motion-safe:animate-fade-in">
-                    Saved ✓{lastSavedAt ? ` · ${lastSavedAt}` : ''}
-                  </span>
-                )}
-                {saveStatus === 'error' && (
-                  <span className="text-danger">⚠️ Not saved — retrying</span>
-                )}
-                {saveStatus === 'conflict' && (
-                  <span className="text-warning">⚠️ Not saved — already exists</span>
-                )}
-              </span>
-            )}
-          </StickyActionBar>
+        <Page
+          width="content"
+          title={editingUid ? 'Edit song' : 'Add song'}
+          back={{ label: 'Songlist', onClick: () => { void backToList(); } }}
+          // The save status sits on the right of the title (#285: the sticky bar is gone).
+          actions={(editingUid || saveStatus !== 'idle') && (
+            <span className="text-xs font-medium" role="status" aria-live="polite">
+              {saveStatus === 'saving' && (
+                <span className="inline-flex items-center gap-between-sm text-text-subtle">
+                  <span className="w-1.5 h-1.5 rounded-full bg-current motion-safe:animate-pulse" aria-hidden="true" />
+                  Saving…
+                </span>
+              )}
+              {saveStatus === 'saved' && (
+                // key on the time so the fade-in replays on every save (a visible "blip").
+                <span key={lastSavedAt ?? 'saved'} className="inline-flex items-center gap-between-xs text-text-subtle motion-safe:animate-fade-in">
+                  Saved ✓{lastSavedAt ? ` · ${lastSavedAt}` : ''}
+                </span>
+              )}
+              {saveStatus === 'error' && (
+                <span className="text-danger">⚠️ Not saved — retrying</span>
+              )}
+              {saveStatus === 'conflict' && (
+                <span className="text-warning">⚠️ Not saved — already exists</span>
+              )}
+            </span>
+          )}
+        >
           <Card padding="lg">
           {/* #242: the song's Last played and My instrument pickers depend on them too. */}
           {noDurationSongNotice}

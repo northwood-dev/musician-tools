@@ -287,10 +287,7 @@ export default function CatalogCollectionCompose() {
   const memberUids = collection?.songs.map(s => s.uid) ?? [];
 
   return (
-    <Page width="content">
-      <Link to="/catalog/manage?tab=collections" className="text-sm text-accent-text hover:underline">
-        ← Back to collections
-      </Link>
+    <Page width="content" back={{ label: 'Collections', to: '/catalog/manage?tab=collections' }}>
 
       {/* The page keeps its one h1 before the collection is known (loading, gone, error). */}
       {!collection && <PageTitle className="sr-only">Collection</PageTitle>}
@@ -311,7 +308,7 @@ export default function CatalogCollectionCompose() {
       {collection && (
         <>
           {/* Header: name + rename + delete */}
-          <div className="mt-between-lg flex flex-wrap items-center justify-between gap-between-md">
+          <div className="flex flex-wrap items-center justify-between gap-between-md">
             {renaming ? (
               <div className="flex items-center gap-between-sm">
                 <PageTitle className="sr-only">{collection.name}</PageTitle>

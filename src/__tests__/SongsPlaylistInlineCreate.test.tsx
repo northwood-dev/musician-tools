@@ -245,7 +245,7 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
     // only come from what the page kept of the server's answer.
     const reopenAlphaBeforeTheListReloads = async () => {
       mockedPlaylistService.getAllPlaylists.mockReturnValue(new Promise(() => {}));
-      fireEvent.click(screen.getByRole('button', { name: /Back to songlist/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Back to Songlist' }));
       fireEvent.click(await screen.findByText('Alpha'));
       await screen.findByPlaceholderText(PLACEHOLDER);
       await settle();
@@ -290,7 +290,7 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
   });
 
   describe('#55: an answer landing while another song is open, or the same one reopened', () => {
-    const backToSonglist = () => fireEvent.click(screen.getByRole('button', { name: /Back to songlist/ }));
+    const backToSonglist = () => fireEvent.click(screen.getByRole('button', { name: 'Back to Songlist' }));
     const openBeta = async () => {
       backToSonglist();
       fireEvent.click(await screen.findByText('Beta'));

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { cn } from '../utils/cn';
 
 // The page block of the design pass (#141, #155): the frame of every app page — its
@@ -9,6 +10,9 @@ import { cn } from '../utils/cn';
 //   wide     Songlist, the My* pages, Catalog lists
 // `title` is the page's h1 (the header's logo is not a heading), `description` a line
 // under it, `actions` the buttons on the right of the title (e.g. "New entry").
+// `back` is the way back, a small link above the title ("← Songlist", #285): a route
+// (`to`), or a handler when leaving does something first (the song form saves its last
+// edit). Its name says where it goes: "Back to Songlist".
 export type PageWidth = 'content' | 'wide';
 
 const WIDTH: Record<PageWidth, string> = {
@@ -17,6 +21,18 @@ const WIDTH: Record<PageWidth, string> = {
 };
 
 const PAGE_TITLE = 'text-2xl font-semibold text-text';
+
+export type PageBack = { label: string } & ({ to: string; onClick?: never } | { onClick: () => void; to?: never });
+
+const BACK = 'mb-between-sm inline-flex items-center gap-between-xs text-sm text-text-muted hover:text-accent-text';
+
+function BackLink({ back }: { back: PageBack }) {
+  const content = <><span aria-hidden="true">←</span> {back.label}</>;
+  const name = `Back to ${back.label}`;
+  return back.to !== undefined
+    ? <Link to={back.to} className={BACK} aria-label={name}>{content}</Link>
+    : <button type="button" className={BACK} aria-label={name} onClick={back.onClick}>{content}</button>;
+}
 
 // The main title on its own, for a page whose title is editable in place (a collection
 // being renamed): the page passes no `title` to <Page> and renders this where it needs it,
@@ -30,10 +46,12 @@ export function Page({
   title,
   description,
   actions,
+  back,
   children,
   className = '',
 }: {
   width: PageWidth;
+  back?: PageBack;
   title?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
@@ -42,6 +60,7 @@ export function Page({
 }) {
   return (
     <div className={cn('w-full', WIDTH[width], 'mx-auto px-gutter py-section', className)}>
+      {back && <BackLink back={back} />}
       {title && (
         <div className="mb-between-xl flex flex-wrap items-start justify-between gap-between-md">
           <div className="min-w-0">
