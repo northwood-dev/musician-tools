@@ -351,7 +351,7 @@ describe('#60: the last click on a playlist wins', () => {
 
     await pick('Gig set');
     fireEvent.click(await screen.findByTitle('Gig set'));
-    fireEvent.click(screen.getByRole('button', { name: /Back to songlist/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Songlist' }));
     await settle();
 
     await act(async () => { answer('add', 'p2').resolve({ ...gigSet, songUids: ['song-a'] }); });
@@ -384,7 +384,7 @@ describe('#60: the last click on a playlist wins', () => {
     await openPickerWithPlaylists([warmups, gigSet]);
 
     await pick('Gig set');
-    fireEvent.click(screen.getByRole('button', { name: /Back to songlist/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Songlist' }));
     await settle();
     fireEvent.click(await screen.findByText('Beta'));
     await screen.findByPlaceholderText('Search, select or create a playlist');
@@ -479,7 +479,7 @@ describe('#92: a playlist chip shows when it is being saved', () => {
     await openPickerWithPlaylists([warmups, gigSet]);
 
     fireEvent.click(screen.getByTitle('Warmups'));
-    fireEvent.click(screen.getByRole('button', { name: /Back to songlist/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Songlist' }));
     await settle();
     await act(async () => { answer('p1').resolve({ ...warmups, songUids: [] }); });
 
@@ -491,7 +491,7 @@ describe('#92: a playlist chip shows when it is being saved', () => {
   });
 
   const reopenAlpha = async () => {
-    fireEvent.click(screen.getByRole('button', { name: /Back to songlist/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Songlist' }));
     await settle();
     fireEvent.click(await screen.findByText('Alpha'));
     await screen.findByPlaceholderText('Search, select or create a playlist');
@@ -544,7 +544,7 @@ describe('#91 review: the playlist list loads through one path, newest request w
     expect(await screen.findByTitle('Warmups')).toBeInTheDocument();
 
     // The page reloads the list on the way back; the next song opened is still ticked.
-    fireEvent.click(screen.getByRole('button', { name: /Back to songlist/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Songlist' }));
     await settle();
     await act(async () => { loads.slice(1 + newer.length).forEach(l => l.resolve([warmups, gigSet])); });
     fireEvent.click(await screen.findByText('Alpha'));

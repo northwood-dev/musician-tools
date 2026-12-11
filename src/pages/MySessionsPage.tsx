@@ -183,7 +183,7 @@ function EntryRefPicker({
           id={listId}
           role="listbox"
           aria-label={`Entry ${index + 1} suggestions`}
-          className="absolute z-20 top-full left-0 right-0 mt-between-xs max-h-64 overflow-y-auto rounded-md border border-border-strong bg-surface-sunken shadow-overlay"
+          className="listbox-base z-20 max-h-64"
         >
           {groups.map(group => (
             <div role="group" aria-label={group.label} key={group.label}>
@@ -906,7 +906,7 @@ function MySessionsPage() {
               })}
               <button
                 type="button"
-                className="w-full inline-flex items-center justify-center gap-between-sm px-inside-lg py-inside-md rounded-lg border-2 border-dashed border-accent-border text-accent-text font-semibold hover:bg-accent-soft motion-safe:transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full inline-flex items-center justify-center gap-between-sm px-inside-lg py-inside-md rounded-full border-2 border-dashed border-accent-border text-accent-text font-semibold hover:bg-accent-soft motion-safe:transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 onClick={addEntry}
                 disabled={loading}
               >

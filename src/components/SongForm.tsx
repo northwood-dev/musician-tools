@@ -19,11 +19,12 @@ import { Disclosure } from './Disclosure';
 import { songLabel } from '../utils/songLabel';
 import { Field } from './Field';
 import { cn } from '../utils/cn';
+import { Card } from './Card';
 
 // The caption over a group of controls (links, instruments): not a field's own label.
 const GROUP_CAPTION = 'block text-sm font-medium text-text-muted mb-between-sm';
 // A combobox's dropdown and its options (genres, languages), as in <AutocompleteInput>.
-const LISTBOX = 'absolute top-full left-0 right-0 z-50 mt-between-xs rounded-md border border-border-strong bg-surface-sunken shadow-overlay max-h-32 overflow-y-auto';
+const LISTBOX = 'listbox-base max-h-32';
 const option = (active: boolean) => cn('w-full text-left px-inside-md py-inside-sm text-text', active && 'bg-accent-soft');
 const NO_OPTION = 'px-inside-md py-inside-sm text-sm text-text-subtle';
 
@@ -179,7 +180,7 @@ export function SongForm(props: SongFormProps) {
                 className="btn-primary btn-sm"
                 title={`${lnk.label || lnk.url} • ${lnk.type}`}
               >
-                <span className="mr-between-sm inline-flex items-center rounded-sm bg-text-on-accent/20 px-inside-sm text-xs">{lnk.type}</span>
+                <span className="mr-between-sm inline-flex items-center rounded-full bg-text-on-accent/20 px-inside-sm text-xs">{lnk.type}</span>
                 <span className="truncate max-w-48">{lnk.label || lnk.url}</span>
               </a>
             ))}
@@ -221,7 +222,6 @@ export function SongForm(props: SongFormProps) {
           <label className="inline-flex items-center gap-between-sm cursor-pointer text-sm">
             <input
               type="checkbox"
-              className="h-4 w-4 accent-accent-control"
               checked={form.catalogSuggestion === 'suggested' || form.catalogSuggestion === 'rejected'}
               onChange={(e) => onSetCatalogSuggestion(e.target.checked ? 'suggested' : 'private')}
               disabled={loading}
@@ -265,12 +265,16 @@ export function SongForm(props: SongFormProps) {
           {metadataSource ? `Metadata found: ${metadataSource}` : 'Artist + title required'}
         </p>
       </div>
+      {/* A card inside the form's card (#285), like the Songlist sidebar's filter modules. No
+          overflow-hidden here: the Genres and Languages lists drop below their field and must
+          not be clipped at the card's edge. */}
+      <Card tone="nested" padding="none">
       <Disclosure
-        className="border border-border rounded-md divide-y divide-border"
+        className="divide-y divide-border-nested"
         title="Details"
         open={detailsAccordionOpen}
         onToggle={() => setDetailsAccordionOpen(!detailsAccordionOpen)}
-        bodyClassName="space-y-between-lg p-inside-md bg-surface-muted rounded-b-md"
+        bodyClassName="space-y-between-lg p-inside-lg"
       >
         <Field label="Genres">
           {control => (<>
@@ -520,6 +524,7 @@ export function SongForm(props: SongFormProps) {
           </Field>
         </div>
       </Disclosure>
+      </Card>
       <StreamingLinksEditor
         links={form.streamingLinks || []}
         onChange={(links) => onSetStreamingLinks?.(links)}
@@ -614,7 +619,7 @@ export function SongForm(props: SongFormProps) {
           )}
         </div>
         {/* Story 13.1 + 17.2: both add and edit auto-save — no Save/Cancel/Add
-            button here; the sticky "Back to songlist" header handles leaving. In
+            button here; the "← Songlist" link above the title handles leaving (#285). In
             add mode the song is created at the debounce, then the panel switches
             to edit mode invisibly. */}
       </div>

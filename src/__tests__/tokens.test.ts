@@ -93,3 +93,36 @@ test('no component reads the private palette', () => {
   const readers = files(SRC).filter(f => relative(SRC, f) !== 'styles/tokens.css' && readFileSync(f, 'utf8').includes('--palette-'));
   expect(readers.map(f => relative(SRC, f))).toEqual([]);
 });
+
+// #281 — phase B: the backdrop is plain, its three stops are the page surface in both themes.
+test('the app backdrop is plain: its three stops are the page surface', () => {
+  const value = (name: string) => semantic.find(d => d.name === name)?.value;
+  for (const stop of ['--backdrop-from', '--backdrop-via', '--backdrop-to']) expect([stop, value(stop)]).toEqual([stop, value('--surface')]);
+});
+
+// #285 review — text that carries meaning reads at AA (4.5:1) on the surfaces it sits on, in
+// both themes: the cards and the nested cards. Contrast computed from the palette's hex values.
+describe('readable text', () => {
+  const hex = (name: string) => palette.find(d => d.name === name)?.value ?? '';
+  const resolve = (value: string) => hex(/var\((--palette-[\w-]+)\)/.exec(value)?.[1] ?? '');
+  const pair = (token: string) => lightDark(semantic.find(d => d.name === token)!.value)!.map(resolve) as [string, string];
+  const luminance = (value: string) => {
+    // #fff → #ffffff
+    const h = value.length === 4 ? `#${[...value.slice(1)].map(c => c + c).join('')}` : value;
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+      .map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  test.each(['--text', '--text-muted', '--text-subtle'])('%s reads at AA on cards and nested cards', token => {
+    const [light, dark] = pair(token);
+    for (const surface of ['--surface-raised', '--surface-nested']) {
+      const [lightBg, darkBg] = pair(surface);
+      expect([token, surface, 'light', contrast(light, lightBg) >= 4.5]).toEqual([token, surface, 'light', true]);
+      expect([token, surface, 'dark', contrast(dark, darkBg) >= 4.5]).toEqual([token, surface, 'dark', true]);
+    }
+  });
+});

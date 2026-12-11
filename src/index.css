@@ -38,11 +38,11 @@
   }
 
   .btn-primary {
-    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-lg bg-accent text-text-on-accent font-medium hover:bg-accent-hover motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-full bg-accent text-text-on-accent font-medium shadow-action hover:bg-accent-hover enabled:hover:-translate-y-px motion-safe:transition-all motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-lg bg-control text-text font-medium hover:bg-control-hover motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-full bg-control text-text font-medium ring-1 ring-border-nested shadow-control hover:bg-control-hover enabled:hover:-translate-y-px motion-safe:transition-all motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   /* The button block (#154): primary, secondary, danger and link, plus the btn-sm size.
@@ -50,7 +50,7 @@
      padding and text size may not — the drift guard (buttonDrift.test.ts) enforces it.
      The ✕ is the <CloseButton> component, whose name is required. */
   .btn-danger {
-    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-lg bg-danger-solid text-text-on-accent font-medium hover:bg-danger-solid-hover motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-full bg-danger-solid text-text-on-accent font-medium shadow-action-danger hover:bg-danger-solid-hover enabled:hover:-translate-y-px motion-safe:transition-all motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   /* Underlined at rest: a link-looking button must not be told apart by colour alone
@@ -66,11 +66,34 @@
 
   /* Small size: after the variants so its padding and text size win. */
   .btn-sm {
-    @apply px-inside-md py-inside-sm text-sm;
+    @apply px-inside-lg py-inside-sm text-sm;
   }
 
   .input-base {
-    @apply w-full px-inside-md py-inside-sm rounded-lg border border-border-strong bg-surface-sunken text-text placeholder-text-placeholder focus:border-accent-control focus:ring-2 focus:ring-focus-ring aria-invalid:border-danger aria-invalid:focus:border-danger motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply w-full px-inside-lg py-field-block rounded-lg border border-border-field bg-surface-field shadow-nested text-text placeholder-text-placeholder focus:border-accent-control focus:ring-2 focus:ring-focus-ring aria-invalid:border-danger aria-invalid:focus:border-danger motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  /* Select fields draw their own chevron (#285): the native arrow sat against the edge. Two
+     gradients make the chevron in the subtle text colour, inset like the text. */
+  select.input-base {
+    /* One half of the chevron (a small square cut on its diagonal); the chevron is two wide. */
+    --chevron-half: 0.3125rem;
+    appearance: none;
+    padding-right: calc(var(--spacing-inside-lg) * 2 + var(--chevron-half) * 2);
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--text-subtle) 50%),
+      linear-gradient(135deg, var(--text-subtle) 50%, transparent 50%);
+    background-position:
+      calc(100% - var(--spacing-inside-lg) - var(--chevron-half)) 50%,
+      calc(100% - var(--spacing-inside-lg)) 50%;
+    background-size: var(--chevron-half) var(--chevron-half);
+    background-repeat: no-repeat;
+  }
+
+  /* The list that drops under a field (an autocomplete, a picker; #285 review): one recipe,
+     on the field's surface, rounded like it, above everything. The height stays per list. */
+  .listbox-base {
+    @apply absolute top-full left-0 right-0 z-50 mt-between-xs overflow-y-auto rounded-lg border border-border-strong bg-surface-field shadow-overlay;
   }
 
   .label-base {
@@ -152,13 +175,84 @@
     @apply motion-safe:transition-colors motion-safe:duration-200;
   }
 
-  /* Keep checkboxes readable in both themes */
+  /* Checkboxes drawn on the tokens (#285): the native box ignored the theme (grey in dark).
+     Unchecked: the field surface and edge; checked or mixed: the accent. The tick or the dash
+     is a ::before painted in text-on-accent-control through a mask (the mask's SVG only gives
+     the shape: its stroke colour is never seen), so one rule serves both themes. */
   input[type='checkbox'] {
-    color-scheme: inherit;
-    accent-color: var(--accent-control);
-    background-color: var(--surface-raised);
-    border: 1px solid var(--border-strong);
+    appearance: none;
+    flex-shrink: 0;
+    display: inline-grid;
+    place-content: center;
+    width: 1rem;
+    height: 1rem;
+    border: 1px solid var(--border-field);
+    border-radius: var(--radius-cell);
+    background-color: var(--surface-field);
+    cursor: pointer;
+    vertical-align: middle;
   }
+
+  input[type='checkbox']::before {
+    content: '';
+    width: 0.75rem;
+    height: 0.75rem;
+    background-color: var(--text-on-accent-control);
+    mask: var(--checkbox-mark, none) center / contain no-repeat;
+    visibility: hidden;
+  }
+
+  input[type='checkbox']:checked,
+  input[type='checkbox']:indeterminate {
+    border-color: var(--accent-control);
+    background-color: var(--accent-control);
+  }
+
+  input[type='checkbox']:checked::before,
+  input[type='checkbox']:indeterminate::before {
+    visibility: visible;
+  }
+
+  input[type='checkbox']:checked {
+    --checkbox-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+  }
+
+  input[type='checkbox']:indeterminate {
+    --checkbox-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M4 8h8'/%3E%3C/svg%3E");
+  }
+
+  /* Radios drawn on the tokens (#285), like the checkboxes: a round field; checked, the accent
+     with a dot of the field surface in the middle. */
+  input[type='radio'] {
+    appearance: none;
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    border: 1px solid var(--border-field);
+    border-radius: 9999px;
+    background-color: var(--surface-field);
+    cursor: pointer;
+    vertical-align: middle;
+  }
+
+  input[type='radio']:checked {
+    border-color: var(--accent-control);
+    background-color: var(--accent-control);
+    box-shadow: inset 0 0 0 3px var(--surface-field);
+  }
+
+  /* Both drawn boxes: the same focus ring and disabled state. */
+  :is(input[type='checkbox'], input[type='radio']):focus-visible {
+    outline: 2px solid var(--accent-control);
+    outline-offset: 2px;
+  }
+
+  :is(input[type='checkbox'], input[type='radio']):disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+
 }
 
 /* Animations */

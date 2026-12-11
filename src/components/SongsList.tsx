@@ -348,7 +348,7 @@ export default function SongsList(props: SongsListProps) {
                               type="checkbox"
                               checked={props.bulkPlaylistSelection.has(pl.uid)}
                               onChange={() => props.toggleBulkPlaylistSelection(pl.uid)}
-                              className="rounded-sm border-border-strong accent-accent-control"
+                              className="cursor-pointer"
                             />
                             <span className="text-sm text-text">{pl.name}</span>
                             <span className="text-xs text-text-subtle">{(pl.songUids || []).length}</span>
@@ -428,7 +428,7 @@ export default function SongsList(props: SongsListProps) {
             <Card padding="none" className="overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-surface-muted text-text hover:bg-control">
+                  <thead className="bg-surface-muted text-text hover:bg-surface-hover">
                     <tr>
                       <th className={selectionCell('text-center p-inside-sm border-b border-border w-12')}>
                         <SelectAllCheckbox

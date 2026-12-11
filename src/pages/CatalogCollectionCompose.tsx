@@ -28,6 +28,7 @@ import { Page, PageTitle } from '../components/Page';
 import { EmptyState } from '../components/EmptyState';
 import { Tag } from '../components/Chip';
 import { songLabel } from '../utils/songLabel';
+import { Card } from '../components/Card';
 
 // Curator Collection composer (story 20.2). Lives at /catalog/manage/collections/:uid:
 // rename / delete the Collection, see its member entries (Remove each), and Add entries
@@ -286,10 +287,7 @@ export default function CatalogCollectionCompose() {
   const memberUids = collection?.songs.map(s => s.uid) ?? [];
 
   return (
-    <Page width="content">
-      <Link to="/catalog/manage?tab=collections" className="text-sm text-accent-text hover:underline">
-        ← Back to collections
-      </Link>
+    <Page width="content" back={{ label: 'Collections', to: '/catalog/manage?tab=collections' }}>
 
       {/* The page keeps its one h1 before the collection is known (loading, gone, error). */}
       {!collection && <PageTitle className="sr-only">Collection</PageTitle>}
@@ -310,7 +308,7 @@ export default function CatalogCollectionCompose() {
       {collection && (
         <>
           {/* Header: name + rename + delete */}
-          <div className="mt-between-lg flex flex-wrap items-center justify-between gap-between-md">
+          <div className="flex flex-wrap items-center justify-between gap-between-md">
             {renaming ? (
               <div className="flex items-center gap-between-sm">
                 <PageTitle className="sr-only">{collection.name}</PageTitle>
@@ -373,7 +371,7 @@ export default function CatalogCollectionCompose() {
                   ref={listRef}
                   id="collection-search-list"
                   role="listbox"
-                  className="absolute top-full left-0 right-0 mt-between-xs bg-surface-sunken border border-border-strong rounded-md shadow-overlay z-50 max-h-64 overflow-y-auto"
+                  className="listbox-base max-h-64"
                 >
                   {visibleResults.map((entry, index) => (
                     <button
@@ -433,7 +431,7 @@ export default function CatalogCollectionCompose() {
           {collection.songs.length === 0 ? (
             <EmptyState>No entries yet — search above to add some.</EmptyState>
           ) : (
-            <div className="mt-between-sm overflow-auto rounded-lg border border-border">
+            <Card padding="none" className="mt-between-sm overflow-auto">
               <table className="min-w-full text-sm">
                 <thead className="bg-surface-muted">
                   <tr className="text-left text-text-subtle">
@@ -478,7 +476,7 @@ export default function CatalogCollectionCompose() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </Card>
           )}
         </>
       )}

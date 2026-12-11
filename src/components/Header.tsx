@@ -20,9 +20,9 @@ const navLinks: { to: string; label: string }[] = [
 ];
 
 // The square icon buttons on the bar (menu, theme, account), and the rows of its menus.
-const ICON_BUTTON = 'w-9 h-9 rounded-lg bg-control hover:bg-control-hover flex items-center justify-center motion-safe:transition-colors';
-const MENU_ITEM = 'block px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-control hover:text-accent-text motion-safe:transition-colors';
-const MOBILE_ITEM = 'rounded-lg px-inside-md py-inside-md text-text-muted hover:bg-control hover:text-accent-text font-medium motion-safe:transition-colors';
+const ICON_BUTTON = 'w-9 h-9 rounded-full bg-control ring-1 ring-border-nested shadow-nested hover:bg-control-hover flex items-center justify-center motion-safe:transition-colors';
+const MENU_ITEM = 'block px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-surface-hover hover:text-accent-text motion-safe:transition-colors';
+const MOBILE_ITEM = 'rounded-sm px-inside-md py-inside-md text-text-muted hover:bg-surface-hover hover:text-accent-text font-medium motion-safe:transition-colors';
 
 function Header() {
   const { isAuthenticated, logout, user } = useAuth();
@@ -94,7 +94,7 @@ function Header() {
               </button>
             )}
             <Link to="/" className="flex items-center gap-between-sm group">
-              <div className="w-8 h-8 rounded-lg bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
+              <div className="w-8 h-8 rounded-sm bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
                 <span className="text-text-on-accent font-semibold text-lg">♪</span>
               </div>
               {/* Keep the title visible down to ~360px (all common phones); only the

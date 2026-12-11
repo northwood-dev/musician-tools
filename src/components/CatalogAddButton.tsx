@@ -16,9 +16,9 @@ import { songLabel } from '../utils/songLabel';
 // link (never nested in an <a>) and keeps a ≥44px hit area. Outcomes are announced
 // via role="status" (aria-live).
 
-// Green states shaped like the site's buttons (rounded-lg, btn padding, font-medium),
+// Green states shaped like the site's buttons (rounded-full, btn padding, font-medium),
 // NOT the rounded-full badge pill — consistent with btn-primary/btn-secondary. ≥44px.
-const HIT = 'min-h-tap-target inline-flex items-center justify-center gap-between-sm px-inside-lg py-inside-sm rounded-lg font-medium motion-safe:transition-colors';
+const HIT = 'min-h-tap-target inline-flex items-center justify-center gap-between-sm px-inside-lg py-inside-sm rounded-full font-medium motion-safe:transition-colors';
 const ALREADY = `${HIT} bg-success-soft text-success-soft-text hover:bg-success-soft-hover`;
 const ADDED = `${HIT} bg-success-solid text-text-on-accent`;
 

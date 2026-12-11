@@ -105,42 +105,83 @@
   --palette-brand-700: #2c3ea3;
   --palette-brand-800: #1f2a73;
   --palette-brand-900: #121845;
+
+  --palette-slate-50: #f8fafc;
+  --palette-slate-100: #f1f5f9;
+  --palette-slate-200: #e2e8f0;
+  --palette-slate-300: #cbd5e1;
+  --palette-slate-400: #94a3b8;
+  --palette-slate-500: #64748b;
+  --palette-slate-600: #475569;
+  --palette-slate-700: #334155;
+  --palette-slate-800: #1e293b;
+  --palette-slate-900: #0f172a;
+  --palette-slate-950: #020617;
+
+  /* Deep slate-blues for the dark surfaces of the Calm · Airy look (#281, prototype B2) */
+  --palette-ink-page: #0b1120;
+  --palette-ink-card: #131c2e;
+  --palette-ink-field: #22304a; /* a field, one step above a nested card (#285) */
+  --palette-ink-field-edge: #33425f;
+  --palette-mist-field-edge: #d5dee9;
+  --palette-ink-overlay: #172136;
+  --palette-ink-muted: #18233a;
+  --palette-ink-hover: #1c2842;
+  --palette-ink-edge: #172033;
+  --palette-ink-control: #243251;
+  --palette-ink-control-hover: #2c3a58;
+  --palette-ink-inset: #182238;
+  /* Subtle text in dark: between slate-500 and -400, the lightest that still reads quieter than
+     text-muted, at AA (4.5:1) on a card and on a nested card (#285 review). */
+  --palette-ink-subtle: #7a8aa3;
+  --palette-ink-inset-edge: #26324d;
+  --palette-rose-200: #fecdd3;
+  --palette-yellow-200: #fef08a;
 }
 
 :root {
   /* Surfaces */
-  --surface: light-dark(var(--palette-gray-50), var(--palette-gray-900)); /* a plain page area */
-  --surface-raised: light-dark(var(--palette-white), var(--palette-gray-800)); /* cards, panels */
-  --surface-muted: light-dark(var(--palette-gray-50), var(--palette-gray-800)); /* a tinted area: a table head, a hovered row */
-  --surface-sunken: light-dark(var(--palette-white), var(--palette-gray-700)); /* fields */
-  --surface-overlay: light-dark(var(--palette-white), var(--palette-gray-800)); /* dialogs, menus */
-  --glass: light-dark(color-mix(in srgb, var(--palette-white) 80%, transparent), color-mix(in srgb, var(--palette-gray-800) 80%, transparent)); /* a frosted surface (over a blur) */
-  --glass-border: light-dark(color-mix(in srgb, var(--palette-white) 20%, transparent), color-mix(in srgb, var(--palette-gray-700) 20%, transparent));
-  --control: light-dark(var(--palette-gray-100), var(--palette-gray-700)); /* a secondary button */
-  --control-hover: light-dark(var(--palette-gray-200), var(--palette-gray-600));
-  --surface-hover: light-dark(var(--palette-gray-50), var(--palette-gray-700)); /* a hovered row or header on a raised surface */
+  --surface: light-dark(var(--palette-slate-50), var(--palette-ink-page)); /* a plain page area */
+  --surface-raised: light-dark(var(--palette-white), var(--palette-ink-card)); /* cards, panels */
+  --surface-muted: light-dark(var(--palette-slate-100), var(--palette-ink-muted)); /* a tinted area: a table head, a hovered row */
+  --surface-field: light-dark(var(--palette-white), var(--palette-ink-field)); /* fields: resting above their card, like every control (#285) */
+  --surface-overlay: light-dark(var(--palette-white), var(--palette-ink-overlay)); /* dialogs, menus */
+  --surface-nested: light-dark(var(--palette-white), var(--palette-ink-inset)); /* a card inside a card: one step above its parent (#283) */
+  /* Pastels for the active filter chips (#284), the same in both themes, with dark text */
+  --pastel-rose: light-dark(var(--palette-rose-200), var(--palette-rose-200));
+  --pastel-yellow: light-dark(var(--palette-yellow-200), var(--palette-yellow-200));
+  --pastel-green: light-dark(var(--palette-green-200), var(--palette-green-200));
+  --pastel-blue: light-dark(var(--palette-blue-200), var(--palette-blue-200));
+  --text-on-pastel: light-dark(var(--palette-slate-900), var(--palette-slate-900));
+  --glass: light-dark(color-mix(in srgb, var(--palette-white) 80%, transparent), color-mix(in srgb, var(--palette-ink-page) 80%, transparent)); /* a frosted surface (over a blur) */
+  --glass-border: light-dark(var(--palette-slate-200), var(--palette-slate-800));
+  --control: light-dark(var(--palette-white), var(--palette-ink-control)); /* a control resting above its surface: lighter in dark, lifted in light (#285) */
+  --control-hover: light-dark(var(--palette-slate-50), var(--palette-ink-control-hover));
+  --surface-hover: light-dark(var(--palette-slate-100), var(--palette-ink-hover)); /* a hovered row or header on a raised surface */
   --selected: light-dark(var(--palette-blue-50), color-mix(in srgb, var(--palette-blue-900) 40%, transparent)); /* a selected table row */
   --selected-hover: light-dark(var(--palette-blue-100), color-mix(in srgb, var(--palette-blue-900) 60%, transparent));
   --scrim: light-dark(color-mix(in srgb, var(--palette-black) 20%, transparent), color-mix(in srgb, var(--palette-black) 20%, transparent)); /* darkens a picture or gradient under light text */
   --scrim-modal: light-dark(color-mix(in srgb, var(--palette-black) 50%, transparent), color-mix(in srgb, var(--palette-black) 70%, transparent)); /* dims the page behind a modal window */
 
-  /* The app backdrop: a diagonal gradient through three colours */
-  --backdrop-from: light-dark(var(--palette-gray-50), var(--palette-gray-900));
-  --backdrop-via: light-dark(var(--palette-blue-50), var(--palette-gray-800));
-  --backdrop-to: light-dark(var(--palette-purple-50), var(--palette-gray-950));
+  /* The app backdrop: plain since phase B (#281); the three stops stay so a gradient can return */
+  --backdrop-from: light-dark(var(--palette-slate-50), var(--palette-ink-page));
+  --backdrop-via: light-dark(var(--palette-slate-50), var(--palette-ink-page));
+  --backdrop-to: light-dark(var(--palette-slate-50), var(--palette-ink-page));
 
   /* Text */
-  --text: light-dark(var(--palette-gray-900), var(--palette-gray-100));
-  --text-muted: light-dark(var(--palette-gray-600), var(--palette-gray-300)); /* secondary text */
-  --text-subtle: light-dark(var(--palette-gray-500), var(--palette-gray-400)); /* hints, meta */
-  --text-placeholder: light-dark(var(--palette-gray-400), var(--palette-gray-500));
+  --text: light-dark(var(--palette-slate-900), var(--palette-slate-200));
+  --text-muted: light-dark(var(--palette-slate-600), var(--palette-slate-400)); /* secondary text */
+  --text-subtle: light-dark(var(--palette-slate-500), var(--palette-ink-subtle)); /* hints, meta */
+  --text-placeholder: light-dark(var(--palette-slate-400), var(--palette-slate-500));
   --text-on-accent: light-dark(var(--palette-white), var(--palette-white));
   --text-on-accent-control: light-dark(var(--palette-white), var(--palette-gray-900)); /* text on an accent-control fill: a count badge */
 
   /* Lines */
-  --border: light-dark(var(--palette-gray-200), var(--palette-gray-700));
-  --border-strong: light-dark(var(--palette-gray-300), var(--palette-gray-600)); /* field outlines */
-  --border-subtle: light-dark(var(--palette-gray-100), var(--palette-gray-700)); /* a card's edge */
+  --border: light-dark(var(--palette-slate-200), var(--palette-slate-800));
+  --border-strong: light-dark(var(--palette-slate-300), var(--palette-slate-700)); /* field outlines */
+  --border-field: light-dark(var(--palette-mist-field-edge), var(--palette-ink-field-edge)); /* a field's edge */
+  --border-subtle: light-dark(var(--palette-slate-100), var(--palette-ink-edge)); /* a card's edge */
+  --border-nested: light-dark(var(--palette-slate-200), var(--palette-ink-inset-edge)); /* a nested card's edge */
   --focus-ring: light-dark(var(--palette-brand-200), var(--palette-brand-800));
 
   /* Accent: the brand colour, for the main action */
@@ -161,23 +202,23 @@
   --rating-off: light-dark(var(--palette-gray-300), var(--palette-gray-300)); /* an empty one */
 
   /* Inverse: a dark band in both themes (the footer, a toast), and what sits on it */
-  --inverse: light-dark(var(--palette-gray-900), var(--palette-gray-950));
-  --inverse-to: light-dark(var(--palette-gray-800), var(--palette-gray-900)); /* the band's gradient end */
-  --inverse-border: light-dark(var(--palette-gray-700), var(--palette-gray-800));
+  --inverse: light-dark(var(--palette-slate-900), var(--palette-slate-950));
+  --inverse-to: light-dark(var(--palette-slate-800), var(--palette-slate-900)); /* the band's gradient end */
+  --inverse-border: light-dark(var(--palette-slate-700), var(--palette-slate-800));
   --text-on-inverse: light-dark(var(--palette-white), var(--palette-white));
-  --text-on-inverse-muted: light-dark(var(--palette-gray-400), var(--palette-gray-400));
+  --text-on-inverse-muted: light-dark(var(--palette-slate-400), var(--palette-slate-400));
   --accent-on-inverse: light-dark(var(--palette-brand-400), var(--palette-brand-400)); /* a link on the dark band */
   --accent-on-inverse-hover: light-dark(var(--palette-brand-300), var(--palette-brand-300));
 
   /* The practice heatmap: a day's activity, from none (0) to the most (4), and today's marker.
      Non-punitive: an empty day is a neutral cell, activity ramps green and starts saturated so
      level 1 reads as green in both themes. */
-  --heat-0: light-dark(var(--palette-gray-200), var(--palette-gray-700));
+  --heat-0: light-dark(var(--palette-slate-200), var(--palette-slate-700));
   --heat-1: light-dark(var(--palette-green-400), var(--palette-green-700));
   --heat-2: light-dark(var(--palette-green-500), var(--palette-green-600));
   --heat-3: light-dark(var(--palette-green-600), var(--palette-green-500));
   --heat-4: light-dark(var(--palette-green-800), var(--palette-green-300));
-  --heat-today: light-dark(var(--palette-gray-400), var(--palette-gray-500));
+  --heat-today: light-dark(var(--palette-slate-400), var(--palette-slate-500));
 
   /* Statuses: the colour itself (text, icons), a solid fill, and the soft box of a Notice */
   --danger: light-dark(var(--palette-red-600), var(--palette-red-400));
@@ -231,8 +272,14 @@
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
   --color-surface-muted: var(--surface-muted);
-  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-field: var(--surface-field);
   --color-surface-overlay: var(--surface-overlay);
+  --color-surface-nested: var(--surface-nested);
+  --color-pastel-rose: var(--pastel-rose);
+  --color-pastel-yellow: var(--pastel-yellow);
+  --color-pastel-green: var(--pastel-green);
+  --color-pastel-blue: var(--pastel-blue);
+  --color-text-on-pastel: var(--text-on-pastel);
   --color-glass: var(--glass);
   --color-glass-border: var(--glass-border);
   --color-control: var(--control);
@@ -253,7 +300,9 @@
   --color-text-on-accent-control: var(--text-on-accent-control);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-border-field: var(--border-field);
   --color-border-subtle: var(--border-subtle);
+  --color-border-nested: var(--border-nested);
   --color-focus-ring: var(--focus-ring);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
@@ -316,17 +365,20 @@
   --spacing-inside-xs: 0.25rem;
   --spacing-inside-sm: 0.5rem;
   --spacing-inside-md: 0.75rem;
-  --spacing-inside-lg: 1rem;
-  --spacing-inside-xl: 1.5rem;
+  --spacing-inside-lg: 1.25rem;
+  --spacing-inside-xl: 2rem;
 
   --spacing-between-xs: 0.25rem;
   --spacing-between-sm: 0.5rem;
-  --spacing-between-md: 0.75rem;
-  --spacing-between-lg: 1rem;
+  --spacing-between-md: 0.875rem;
+  --spacing-between-lg: 1.25rem;
   --spacing-between-xl: 1.5rem;
 
   /* The smallest comfortable touch target (WCAG 2.5.5) */
   --spacing-tap-target: 2.75rem;
+  /* A field's block padding (#285): a little more than inside-sm, so the text clears the
+     rounded-lg curve. */
+  --spacing-field-block: 0.625rem;
 
   /* The sticky header's height, and the gap under it */
   --spacing-header: 4rem;
@@ -347,12 +399,20 @@
      shadow-lg, or a bare `rounded` or `shadow`, generate nothing (rounded-full, rounded-none
      and shadow-none are not theme steps: they stay). zoneDrift refuses them in the source too. */
   --radius-*: initial;
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
+  --radius-sm: 0.625rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  /* A heatmap day (12 px): the small radius would make it a dot; it stays a small square. */
+  --radius-cell: 0.1875rem;
 
   /* A card or panel resting on the page; a dialog or menu above everything */
   --shadow-*: initial;
-  --shadow-raised: 0 4px 12px -2px rgb(0 0 0 / 0.08);
-  --shadow-overlay: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-raised: 0 1px 2px rgb(15 23 42 / 0.03), 0 12px 32px -16px rgb(15 23 42 / 0.16);
+  --shadow-overlay: 0 24px 56px -16px rgb(15 23 42 / 0.3);
+  /* A card resting on another card: just enough to lift it in light (#283) */
+  --shadow-nested: 0 1px 2px rgb(15 23 42 / 0.06), 0 2px 6px -2px rgb(15 23 42 / 0.08);
+  /* Buttons rise (#285): a full button casts a shadow tinted with its own colour, a secondary one a soft one */
+  --shadow-action: 0 1px 2px rgb(15 23 42 / 0.12), 0 6px 16px -6px color-mix(in oklab, var(--accent) 60%, transparent);
+  --shadow-action-danger: 0 1px 2px rgb(15 23 42 / 0.12), 0 6px 16px -6px color-mix(in oklab, var(--danger-solid) 60%, transparent);
+  --shadow-control: 0 1px 2px rgb(15 23 42 / 0.08), 0 4px 10px -4px rgb(15 23 42 / 0.22);
 }

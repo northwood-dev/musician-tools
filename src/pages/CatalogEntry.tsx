@@ -85,7 +85,7 @@ export default function CatalogEntry() {
   const links = entry.streamingLinks || [];
 
   return (
-    <Page width="content">
+    <Page width="content" back={{ label: 'Catalog', to: '/catalog' }}>
       {/* Artist-led header (DL-18). */}
       <p className="text-sm text-text-subtle">{entry.artist || '—'}</p>
       <PageTitle className="mb-between-lg">{entry.title}</PageTitle>
@@ -125,8 +125,6 @@ export default function CatalogEntry() {
           </div>
         </div>
       )}
-
-      <Link to="/catalog" className="inline-block mt-between-xl text-sm text-accent-text hover:underline">← Browse the Catalog</Link>
     </Page>
   );
 }

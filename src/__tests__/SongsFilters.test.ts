@@ -403,4 +403,11 @@ describe('describeActiveFilters', () => {
     const all = describeActiveFilters({ ...noFilters, genreFilters: new Set(['Rock']), languageFilters: new Set(['Rock']) }, names);
     expect(new Set(all.map(c => c.key)).size).toBe(2);
   });
+
+  // #284 review: a chip's pastel comes from its value, not its label, so a key or a mode
+  // has the same colour on the Songlist ("Key: A") as on the Catalog ("A").
+  test('a chip takes its pastel from the value, as the Catalog does', () => {
+    const chips = describeActiveFilters({ ...noFilters, keyFilter: 'A', modeFilter: 'Minor', timeSignatureFilter: '4/4', genreFilters: new Set(['Rock']) }, names);
+    expect(chips.map(c => c.pastel)).toEqual(['Rock', 'A', 'Minor', '4/4']);
+  });
 });

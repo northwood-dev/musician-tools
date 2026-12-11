@@ -32,12 +32,12 @@ export function Disclosure({
   return (
     <div className={className}>
       {/* The row lights up when its title or arrow is hovered, not its `aside` controls. */}
-      <div className={cn('flex items-center h-11 text-sm font-semibold text-text has-[>[data-toggle]:hover]:bg-surface-hover motion-safe:transition-colors', open ? 'rounded-t-md' : 'rounded-md')}>
-        {lead && <div className="flex items-center pl-inside-xs font-normal">{lead}</div>}
+      <div className={cn('flex items-center h-11 text-sm font-semibold text-text has-[>[data-toggle]:hover]:bg-surface-hover motion-safe:transition-colors', open ? 'rounded-t-lg' : 'rounded-lg')}>
+        {lead && <div className="flex items-center pl-inside-lg font-normal">{lead}</div>}
         <button
           type="button"
           data-toggle
-          className={cn('flex-1 self-stretch flex items-center text-left', lead ? 'pl-inside-xs pr-inside-md' : 'px-inside-md')}
+          className={cn('flex-1 self-stretch flex items-center text-left', lead ? 'pl-inside-xs pr-inside-lg' : 'px-inside-lg')}
           aria-expanded={open}
           aria-controls={open ? bodyId : undefined}
           onClick={onToggle}
@@ -48,7 +48,7 @@ export function Disclosure({
         <span
           data-toggle
           onClick={onToggle}
-          className="self-stretch flex items-center px-inside-md cursor-pointer select-none"
+          className="self-stretch flex items-center px-inside-lg cursor-pointer select-none"
         >
           <DisclosureArrow open={open} />
         </span>

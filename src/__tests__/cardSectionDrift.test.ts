@@ -10,8 +10,6 @@ import { linesWith } from '../test/driftGuard';
 // A section title is an h2 / h3 that sets its own size and weight.
 const CARD_OWNERS = [
   'components/Card.tsx',
-  // A brick of its own: the bar that sticks under the header, translucent over the list.
-  'components/StickyActionBar.tsx',
 ];
 // The section brick, and the dialog's own title (a dialog title, not a section's).
 const TITLE_OWNERS = ['components/Section.tsx', 'components/Dialog.tsx'];
@@ -46,4 +44,44 @@ test('no hand-rolled card outside <Card>', () => {
 
 test('no hand-styled section title outside <SectionTitle>', () => {
   expect(linesWith(handRolledTitle, TITLE_OWNERS)).toEqual([]);
+});
+
+// #285 — a FLAT frame: a box with an edge and a radius but no surface of its own (an outline on
+// the card's own colour). It doesn't rest above anything, against the superposition rule (above =
+// lighter in dark, lifted in light): a frame inside a card is a <Card tone="nested">, a table
+// frame a <Card padding="none">. Dashed boxes ("add here" drop zones) are flat on purpose.
+export const flatFrame = (line: string) =>
+  /(^|[\s'"`])rounded-(sm|md|lg)(?=[\s'"`]|$)/.test(line)
+  && /(^|[\s'"`])border(?=[\s'"`]|$)/.test(line)
+  && /(^|[\s'"`])border-border(-subtle|-strong)?(?=[\s'"`]|$)/.test(line)
+  && !/(^|[\s'"`:])bg-/.test(line)
+  && !/\bborder-dashed\b/.test(line)
+  && !/<(input|select|textarea)\b|input-base/.test(line);
+
+test('the flat-frame guard catches what it should (probe)', () => {
+  expect(flatFrame('className="border border-border rounded-md divide-y divide-border"')).toBe(true);
+  expect(flatFrame('<div className="overflow-auto max-h-table-pane rounded-lg border border-border">')).toBe(true);
+  expect(flatFrame('<li className="rounded-lg border border-border p-inside-md">')).toBe(true);
+  expect(flatFrame('<Card tone="nested" padding="none">')).toBe(false);
+  expect(flatFrame('className="rounded-lg border-2 border-dashed border-accent-border"')).toBe(false);
+  expect(flatFrame('className="rounded-md border border-border bg-surface-overlay"')).toBe(false);
+});
+
+test('no flat frame: a frame rests above its card (a nested or a raised Card)', () => {
+  expect(linesWith(flatFrame, CARD_OWNERS)).toEqual([]);
+});
+
+// #285 review — the list that drops under a field (an autocomplete, a picker) is one recipe,
+// `.listbox-base` in the stylesheet: its radius and surface had to be changed in five files.
+export const handRolledListbox = (line: string) =>
+  /(^|[\s'"`])top-full(?=[\s'"`]|$)/.test(line) && /(^|[\s'"`])shadow-overlay(?=[\s'"`]|$)/.test(line);
+
+test('the listbox guard catches what it should (probe)', () => {
+  expect(handRolledListbox('className="absolute top-full left-0 right-0 mt-between-xs bg-surface-field border border-border-strong rounded-lg shadow-overlay z-50"')).toBe(true);
+  expect(handRolledListbox('className="listbox-base max-h-64"')).toBe(false);
+  expect(handRolledListbox("cn('absolute right-0 shadow-overlay', 'rounded-lg')")).toBe(false);
+});
+
+test('no hand-rolled listbox: a list under a field is .listbox-base', () => {
+  expect(linesWith(handRolledListbox, [])).toEqual([]);
 });

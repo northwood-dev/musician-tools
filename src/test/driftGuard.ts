@@ -34,19 +34,20 @@ export const COLOUR = /^(bg|text|border(?:-[trblxy])?|ring|ring-offset|outline|f
 // A padding, margin or gap utility, and its value.
 export const SPACING = /^-?(p|px|py|pt|pr|pb|pl|ps|pe|m|mx|my|mt|mr|mb|ml|ms|me|gap|gap-x|gap-y|space-x|space-y)-(.+)$/;
 // The intent scale a spacing value must be on (and 0, auto).
-export const SPACING_SCALE = /^((inside|between)-(xs|sm|md|lg|xl)|section|gutter|header|header-offset|tap-target|0|auto)$/;
+export const SPACING_SCALE = /^((inside|between)-(xs|sm|md|lg|xl)|section|gutter|header|header-offset|tap-target|field-block|0|auto)$/;
 // A step of Tailwind's default spacing scale (4, 0.5, px): the values a spacing must not take.
 export const DEFAULT_SPACING_STEP = /^([1-9]\d*(\.\d+)?|0\.\d+|px)$/;
 // A utility whose value is arbitrary: `name-[…]`, Tailwind 4's `name-(--x)`, or an arbitrary
 // property `[prop:value]`.
 export const ARBITRARY = /^-?[a-z][a-z0-9-]*-(\[|\(--)|^\[[a-z-]+:/;
-// The closed scales (#267): radius sm, md, lg, full; shadows raised, overlay; type xs to 3xl
+// The closed scales (#267, widened in phase B #280): radius sm, md, lg, full (and the named
+// cell); shadows raised, overlay, nested, control, action, action-danger; type xs to 3xl
 // (and the named 2xs) in normal, medium or semibold. Tailwind's other default steps are refused:
 // a bare `rounded` or `shadow`, rounded-xs / -xl / -2xl (sides too), shadow-xs / -sm / -lg…,
 // font-bold, text-4xl and up.
 export const OFF_SCALE: [RegExp, string][] = [
-  [/^rounded(-[trblse]{1,2})?(-(xs|xl|[2-4]xl))?$/, 'a radius off the scale (rounded-sm, -md, -lg, -full)'],
-  [/^shadow(-(2xs|xs|sm|md|lg|xl|2xl))?$/, 'a shadow off the scale (shadow-raised, shadow-overlay)'],
+  [/^rounded(-[trblse]{1,2})?(-(xs|xl|[2-4]xl))?$/, 'a radius off the scale (rounded-sm, -md, -lg, -full, -cell)'],
+  [/^shadow(-(2xs|xs|sm|md|lg|xl|2xl))?$/, 'a shadow off the scale (shadow-raised, -overlay, -nested, -control, -action, -action-danger)'],
   [/^font-(thin|extralight|light|bold|extrabold|black)$/, 'a font weight off the scale (normal, medium, semibold)'],
   [/^text-([4-9]xl)$/, 'a text size off the scale (xs to 3xl)'],
 ];

@@ -3,11 +3,12 @@ import type { SongPlay } from '../services/songPlayService';
 import { instrumentTechniquesMap, instrumentTuningsMap } from '../constants/instrumentTypes';
 import { instrumentLinkError } from '../utils/streamingLinks';
 import { CloseButton } from './CloseButton';
-import { ToggleChip } from './Chip';
+import { Chip, ToggleChip } from './Chip';
 import { LastPlayedValue } from './LastPlayedValue';
 import { Disclosure } from './Disclosure';
 import { Field, FieldError } from './Field';
 import { cn } from '../utils/cn';
+import { Card } from './Card';
 
 // The caption over a group of controls (stars, chips, link fields): not a field's label.
 const GROUP_CAPTION = 'block text-sm font-medium text-text-muted mb-between-sm';
@@ -106,9 +107,10 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
         const instrumentTechniques = getAvailableTechniques(instrumentType);
         
         return (
+          // A card inside the form's card (#285); the body shares its surface.
+          <Card key={instrumentType} tone="nested" padding="none" className="overflow-hidden">
           <Disclosure
-            key={instrumentType}
-            className="border border-border rounded-md overflow-hidden divide-y divide-border"
+            className="divide-y divide-border-nested"
             title={instrumentType}
             open={isExpanded}
             onToggle={() => {
@@ -120,7 +122,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
               }
               setExpandedInstruments(next);
             }}
-            bodyClassName="p-inside-md space-y-between-md bg-surface-muted"
+            bodyClassName="p-inside-lg space-y-between-md"
             aside={<>
             {formatLastPlayed && (
               <span className="text-sm text-text-muted whitespace-nowrap">
@@ -271,10 +273,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
               {(instrumentLinks?.[instrumentType]?.length ?? 0) > 0 && (
                 <div className="flex flex-wrap gap-between-sm mb-between-sm">
                   {(instrumentLinks?.[instrumentType] || []).map((link, idx) => (
-                    <div
-                      key={`${link.url}-${idx}`}
-                      className="inline-flex items-center gap-between-sm rounded-md bg-control px-inside-md py-inside-xs text-sm text-text"
-                    >
+                    <Chip key={`${link.url}-${idx}`} className="text-text">
                       <a
                         href={link.url}
                         target="_blank"
@@ -290,7 +289,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
                             onSetInstrumentLinksForInstrument(instrumentType, nextLinks);
                           }
                         }} disabled={loading} />
-                    </div>
+                    </Chip>
                   ))}
                 </div>
               )}
@@ -345,6 +344,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
               </div>
             </div>
           </Disclosure>
+          </Card>
         );
       })}
     </div>

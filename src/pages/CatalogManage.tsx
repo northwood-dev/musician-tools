@@ -25,6 +25,7 @@ import { CountBadge, Tag } from '../components/Chip';
 import { songLabel } from '../utils/songLabel';
 import { cn } from '../utils/cn';
 import { SectionTitle } from '../components/Section';
+import { Card } from '../components/Card';
 
 // Curator hub to MANAGE the shared Catalog (story 19.5). Songlist-style table:
 // per-row checkboxes + a "Delete selected" bar on top (bulk delete), and a row click
@@ -440,7 +441,7 @@ export default function CatalogManage() {
             ) : collections.length === 0 ? (
               <EmptyState>No collections yet — create the first one.</EmptyState>
             ) : (
-              <ul className="divide-y divide-border-subtle rounded-lg border border-border">
+              <Card as="ul" padding="none" className="divide-y divide-border-subtle">
                 {collections.map(c => (
                   <li key={c.uid}>
                     <button
@@ -453,7 +454,7 @@ export default function CatalogManage() {
                     </button>
                   </li>
                 ))}
-              </ul>
+              </Card>
             )}
           </div>
         )}
@@ -619,7 +620,7 @@ export default function CatalogManage() {
               </div>
             ) : (
               <>
-                <div className="overflow-auto max-h-table-pane rounded-lg border border-border">
+                <Card padding="none" className="overflow-auto max-h-table-pane">
                   <table className="min-w-full text-sm">
                     <thead className="sticky top-0 z-10 bg-surface-muted">
                       <tr className="text-left text-text-subtle">
@@ -672,7 +673,7 @@ export default function CatalogManage() {
                       })}
                     </tbody>
                   </table>
-                </div>
+                </Card>
                 <Pagination page={page} totalPages={totalPages} onPageChange={p => patchParams({ page: String(p) })} />
               </>
             )}

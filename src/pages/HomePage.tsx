@@ -18,7 +18,7 @@ export default function HomePage() {
         ) : (
           <div className="space-y-between-lg">
             <div className="flex justify-center">
-              <div className="w-20 h-20 rounded-lg bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
+              <div className="w-20 h-20 rounded-sm bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
                 <span className="text-text-on-accent font-semibold text-3xl">♪</span>
               </div>
             </div>

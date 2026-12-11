@@ -20,10 +20,11 @@ import { cn } from '../utils/cn';
 // The small caption above a filter's control.
 const FILTER_LABEL = 'mb-between-sm text-xs font-semibold text-text-muted';
 
-// A filter section: a card holding a disclosure (its header, its body when open).
+// A filter section: a nested card (a card inside the sidebar's card, #283) holding a disclosure
+// (its header, its body when open).
 function FilterSection({ children, ...disclosure }: ComponentProps<typeof Disclosure>) {
   return (
-    <Card padding="none">
+    <Card tone="nested" padding="none">
       <Disclosure {...disclosure}>{children}</Disclosure>
     </Card>
   );
@@ -341,7 +342,6 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                       <label key={tech} className="inline-flex items-center gap-between-sm text-sm cursor-pointer">
                         <input
                           type="checkbox"
-                          className="h-4 w-4 accent-accent-control"
                           checked={props.technicianFilters.has(tech)}
                           onChange={() => props.toggleTechniqueFilter(tech)}
                         />
@@ -411,7 +411,6 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                     <label key={genre} className="inline-flex items-center gap-between-sm cursor-pointer">
                       <input
                         type="checkbox"
-                        className="h-4 w-4 accent-accent-control"
                         checked={props.genreFilters.has(genre)}
                         onChange={() => props.toggleGenreFilter(genre)}
                       />
@@ -487,7 +486,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                         type="checkbox"
                         checked={props.languageFilters.has(language)}
                         onChange={() => props.toggleLanguageFilter(language)}
-                        className="w-4 h-4 rounded-sm border-border-strong focus:ring-2 focus:ring-focus-ring accent-accent-control"
+                        className="cursor-pointer"
                       />
                       <span className="text-text-muted">{language}</span>
                     </label>
@@ -504,7 +503,6 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                           value="any"
                           checked={props.languageMatchMode === 'any'}
                           onChange={() => props.setLanguageMatchMode('any')}
-                          className="w-3 h-3 focus:ring-2 focus:ring-focus-ring accent-accent-control"
                         />
                         <span className="text-text-muted">Any</span>
                       </label>
@@ -515,7 +513,6 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                           value="all"
                           checked={props.languageMatchMode === 'all'}
                           onChange={() => props.setLanguageMatchMode('all')}
-                          className="w-3 h-3 focus:ring-2 focus:ring-focus-ring accent-accent-control"
                         />
                         <span className="text-text-muted">All</span>
                       </label>
@@ -806,7 +803,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                         key={id}
                         type="button"
                         onClick={() => { layout.onAdd(id); openSection[id](true); setAddMenuOpen(false); }}
-                        className="block w-full text-left px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-control hover:text-accent-text motion-safe:transition-colors"
+                        className="block w-full text-left px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-surface-hover hover:text-accent-text motion-safe:transition-colors"
                       >
                         {FILTER_SECTION_TITLES[id]}
                         {waitingReason(id) && (

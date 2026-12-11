@@ -46,3 +46,18 @@ test('a caller class wins over the brick on the same property', () => {
   expect(card).toHaveClass('p-inside-md', 'relative');
   expect(card).not.toHaveClass('p-inside-xl');
 });
+
+// #283 — a card inside a card (the Songlist sidebar's filter modules) sits one step above its
+// parent: in dark a lighter shade, in light the same white lifted by a clear edge and a small
+// shadow (elevation reads by lightness in dark, by shadow in light).
+test('the nested tone: its own surface, a clear edge and a small shadow', () => {
+  render(<Card tone="nested" data-testid="card">x</Card>);
+  const card = screen.getByTestId('card');
+  expect(card).toHaveClass('bg-surface-nested', 'border-border-nested', 'shadow-nested');
+  expect(card).not.toHaveClass('bg-surface-raised', 'shadow-raised', 'border-border-subtle');
+});
+
+test('the raised tone is the default', () => {
+  render(<Card data-testid="card">x</Card>);
+  expect(screen.getByTestId('card')).toHaveClass('bg-surface-raised', 'shadow-raised', 'border-border-subtle');
+});

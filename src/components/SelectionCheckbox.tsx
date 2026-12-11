@@ -10,10 +10,9 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 //   • a hit area covering the WHOLE cell, not just the 16px box,
 //   • stopPropagation on the row box: ticking it never triggers the row's onClick.
 //
-// The input styling is the Songlist one (epic 22, decision D): the Catalog's former
-// short variant (no bg/border/rounded) is gone.
-const INPUT =
-  'h-4 w-4 cursor-pointer accent-accent-control bg-surface-raised border border-border-strong rounded-sm';
+// The box itself (surface, edge, radius, the tick when checked) comes from the shared checkbox
+// style (index.css, #285), the same as every checkbox in the app; only its size is set here.
+const INPUT = 'h-4 w-4 cursor-pointer';
 
 // Hit area: the <label> is stretched over the entire cell (padding included) and the
 // box is centred inside it — same pixels on screen (the cell paddings are symmetric),

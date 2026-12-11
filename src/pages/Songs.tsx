@@ -23,7 +23,6 @@ import { useAutosave } from '../hooks/useAutosave';
 import { useRowSelection } from '../hooks/useRowSelection';
 import { Toast } from '../components/Toast';
 import EmptySonglistCollections from '../components/EmptySonglistCollections';
-import { StickyActionBar } from '../components/StickyActionBar';
 import CatalogSourceBanner from '../components/CatalogSourceBanner';
 import { findDuplicateSong, songIdentityKey } from '../utils/songDuplicate';
 import { formatLocalDate } from '../utils/heatmap';
@@ -2027,7 +2026,7 @@ function Songs() {
 
   const SortHeader = ({ column, label, align = 'left' }: { column: string; label: string; align?: 'left' | 'right' }) => (
     <th
-      className={cn('p-inside-sm border-b border-border cursor-pointer hover:bg-control whitespace-nowrap', align === 'right' ? 'text-right pr-inside-lg' : 'text-left')}
+      className={cn('p-inside-sm border-b border-border cursor-pointer hover:bg-surface-hover whitespace-nowrap', align === 'right' ? 'text-right pr-inside-lg' : 'text-left')}
       onClick={() => handleSort(column)}
     >
       <div className={cn('flex items-center gap-between-xs', align === 'right' && 'justify-end')}>
@@ -2298,41 +2297,34 @@ function Songs() {
           SortHeader={SortHeader}
         />
       ) : (
-        <Page width="content" title={editingUid ? 'Edit song' : 'Add song'}>
-          {/* Story 13.1: the sticky bar lives OUTSIDE the form's card, so it sticks to the
-              viewport. Keep it there: a card with a backdrop-filter (a glass card) becomes a
-              containing block, and a sticky child would stick to the card, which scrolls away. */}
-          <StickyActionBar>
-            <button
-              type="button"
-              className="btn-secondary btn-sm"
-              onClick={() => { void backToList(); }}
-            >
-              <span aria-hidden="true">←</span> Back to songlist
-            </button>
-            {(editingUid || saveStatus !== 'idle') && (
-              <span className="text-xs font-medium" role="status" aria-live="polite">
-                {saveStatus === 'saving' && (
-                  <span className="inline-flex items-center gap-between-sm text-text-subtle">
-                    <span className="w-1.5 h-1.5 rounded-full bg-current motion-safe:animate-pulse" aria-hidden="true" />
-                    Saving…
-                  </span>
-                )}
-                {saveStatus === 'saved' && (
-                  // key on the time so the fade-in replays on every save (a visible "blip").
-                  <span key={lastSavedAt ?? 'saved'} className="inline-flex items-center gap-between-xs text-text-subtle motion-safe:animate-fade-in">
-                    Saved ✓{lastSavedAt ? ` · ${lastSavedAt}` : ''}
-                  </span>
-                )}
-                {saveStatus === 'error' && (
-                  <span className="text-danger">⚠️ Not saved — retrying</span>
-                )}
-                {saveStatus === 'conflict' && (
-                  <span className="text-warning">⚠️ Not saved — already exists</span>
-                )}
-              </span>
-            )}
-          </StickyActionBar>
+        <Page
+          width="content"
+          title={editingUid ? 'Edit song' : 'Add song'}
+          back={{ label: 'Songlist', onClick: () => { void backToList(); } }}
+          // The save status sits on the right of the title (#285: the sticky bar is gone).
+          actions={(editingUid || saveStatus !== 'idle') && (
+            <span className="text-xs font-medium" role="status" aria-live="polite">
+              {saveStatus === 'saving' && (
+                <span className="inline-flex items-center gap-between-sm text-text-subtle">
+                  <span className="w-1.5 h-1.5 rounded-full bg-current motion-safe:animate-pulse" aria-hidden="true" />
+                  Saving…
+                </span>
+              )}
+              {saveStatus === 'saved' && (
+                // key on the time so the fade-in replays on every save (a visible "blip").
+                <span key={lastSavedAt ?? 'saved'} className="inline-flex items-center gap-between-xs text-text-subtle motion-safe:animate-fade-in">
+                  Saved ✓{lastSavedAt ? ` · ${lastSavedAt}` : ''}
+                </span>
+              )}
+              {saveStatus === 'error' && (
+                <span className="text-danger">⚠️ Not saved — retrying</span>
+              )}
+              {saveStatus === 'conflict' && (
+                <span className="text-warning">⚠️ Not saved — already exists</span>
+              )}
+            </span>
+          )}
+        >
           <Card padding="lg">
           {/* #242: the song's Last played and My instrument pickers depend on them too. */}
           {noDurationSongNotice}
@@ -2412,7 +2404,7 @@ function Songs() {
                         {...comboboxInputAria('song-playlists-list', playlistSearchOpen, selectedPlaylistIndex)}
                       />
                       {playlistSearchOpen && (
-                          <div ref={playlistListRef} id="song-playlists-list" role="listbox" className="absolute top-full left-0 right-0 z-50 mt-between-xs rounded-md border border-border-strong bg-surface-sunken shadow-overlay max-h-32 overflow-y-auto">
+                          <div ref={playlistListRef} id="song-playlists-list" role="listbox" className="listbox-base max-h-32">
                             {filteredPlaylists.map((playlist, index) => (
                                 <button
                                   key={playlist.uid}

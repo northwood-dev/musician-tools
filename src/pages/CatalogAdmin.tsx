@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { catalogService, CatalogConflictError, CatalogNotFoundError } from '../services/catalogService';
 import type { CreateCatalogDTO, CatalogSong, CatalogFacets } from '../services/catalogService';
 import { useAutosave, type SaveStatus } from '../hooks/useAutosave';
-import { StickyActionBar } from '../components/StickyActionBar';
 import { AutocompleteInput } from '../components/AutocompleteInput';
 import { songService } from '../services/songService';
 import { parseDurationToSeconds, formatSecondsToMmss } from '../utils/duration';
@@ -96,7 +95,7 @@ export default function CatalogAdmin() {
   // drives the Publish button. Refs guard re-entrancy / self-clobber (StrictMode-safe).
   const [workingUid, setWorkingUid] = useState<string | null>(uid ?? null);
   const [isDraft, setIsDraft] = useState(true); // a fresh entry is a draft until published
-  // saveStatus is owned here (rendered in the sticky bar); the shared useAutosave hook
+  // saveStatus is owned here (shown on the right of the page title); the shared useAutosave hook
   // only DRIVES it. Widened to the hook's SaveStatus union — 'conflict' is never used here.
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
   const [publishing, setPublishing] = useState(false);
@@ -257,9 +256,8 @@ export default function CatalogAdmin() {
   }
   if (isEdit && notFound) {
     return (
-      <Page width="content" title="Catalog entry not found">
-        <p className="text-sm text-text-subtle mb-between-lg">It may have been removed from the Catalog.</p>
-        <Link to="/catalog/manage" className="text-accent-text hover:underline">← Back to manage</Link>
+      <Page width="content" title="Catalog entry not found" back={{ label: 'Manage the Catalog', to: '/catalog/manage' }}>
+        <p className="text-sm text-text-subtle">It may have been removed from the Catalog.</p>
       </Page>
     );
   }
@@ -415,14 +413,11 @@ export default function CatalogAdmin() {
       width="content"
       title={isEdit ? 'Edit catalog entry' : 'Curate the Catalog'}
       description={isEdit ? 'Update this shared song entry. Only intrinsic song fields — no instrument settings.' : 'Add a shared song entry. Only intrinsic song fields — no instrument settings.'}
-    >
-      {/* Sticky action bar (autosave means there's nothing to cancel — just leave).
-          Must stay OUTSIDE the glass card (see StickyActionBar's gotcha note). */}
-      <StickyActionBar>
-        <button type="button" className="btn-secondary" onClick={() => navigate('/catalog/manage')}>
-          <span aria-hidden="true">←</span> Back to list
-        </button>
-        <div className="flex items-center gap-between-md">
+      back={{ label: 'Manage the Catalog', to: '/catalog/manage' }}
+      // Autosave: nothing to cancel, just leave by the link above; the save status and
+      // Publish sit on the right of the title (#285: the sticky bar is gone).
+      actions={
+        <>
           <span className="text-xs text-text-subtle" aria-live="polite">
             {saveStatus === 'saving' ? 'Saving…' : saveStatus === 'saved' ? 'Saved ✓' : saveStatus === 'error' ? 'Save failed' : ''}
           </span>
@@ -431,8 +426,9 @@ export default function CatalogAdmin() {
               {publishing ? 'Publishing…' : 'Publish'}
             </button>
           )}
-        </div>
-      </StickyActionBar>
+        </>
+      }
+    >
 
       <Card as="form" onSubmit={e => e.preventDefault()} className="sm:p-inside-xl flex flex-col gap-between-lg">
         {/* Artist first (DL-18), then Title — same field order as the Song edit form. */}

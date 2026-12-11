@@ -21,7 +21,7 @@ export default function FiltersDisclosureButton({ open, onToggle, activeFilterCo
       aria-expanded={open}
       aria-controls="songs-sidebar"
       aria-label={open ? 'Hide filters' : 'Show filters'}
-      className="lg:hidden w-full flex items-center justify-between px-inside-md h-10 text-sm font-semibold text-text hover:bg-surface-hover motion-safe:transition-colors"
+      className="lg:hidden w-full flex items-center justify-between px-inside-lg h-10 text-sm font-semibold text-text hover:bg-surface-hover motion-safe:transition-colors"
     >
       <span>{label}</span>
       <DisclosureArrow open={open} />
