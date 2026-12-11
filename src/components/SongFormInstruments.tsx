@@ -122,7 +122,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
               }
               setExpandedInstruments(next);
             }}
-            bodyClassName="p-inside-md space-y-between-md"
+            bodyClassName="p-inside-lg space-y-between-md"
             aside={<>
             {formatLastPlayed && (
               <span className="text-sm text-text-muted whitespace-nowrap">

@@ -55,6 +55,14 @@ test('a field has its own block padding', () => {
   expect(rule?.[1].split(/\s+/)).toContain('py-field-block');
 });
 
+// #285 — and the text sat in the left curve: a rounded-lg field pads its sides like a card
+// (inside-lg), the select's chevron too.
+test('a field pads its sides clear of the curve', () => {
+  const rule = /\.input-base\s*\{[^}]*@apply([^;]*);/.exec(CSS);
+  expect(rule?.[1].split(/\s+/)).toContain('px-inside-lg');
+  expect(block(/select\.input-base\s*\{/)).toMatch(/var\(--spacing-inside-lg\)/);
+});
+
 // #285 — the native select arrow sat against the edge and the native checkbox ignored the
 // theme (grey in dark). Both are drawn by our CSS, on tokens.
 const block = (selector: RegExp) => {

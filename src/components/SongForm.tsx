@@ -275,7 +275,7 @@ export function SongForm(props: SongFormProps) {
         title="Details"
         open={detailsAccordionOpen}
         onToggle={() => setDetailsAccordionOpen(!detailsAccordionOpen)}
-        bodyClassName="space-y-between-lg p-inside-md"
+        bodyClassName="space-y-between-lg p-inside-lg"
       >
         <Field label="Genres">
           {control => (<>
