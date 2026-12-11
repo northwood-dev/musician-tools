@@ -70,3 +70,18 @@ test('the flat-frame guard catches what it should (probe)', () => {
 test('no flat frame: a frame rests above its card (a nested or a raised Card)', () => {
   expect(linesWith(flatFrame, CARD_OWNERS)).toEqual([]);
 });
+
+// #285 review — the list that drops under a field (an autocomplete, a picker) is one recipe,
+// `.listbox-base` in the stylesheet: its radius and surface had to be changed in five files.
+export const handRolledListbox = (line: string) =>
+  /(^|[\s'"`])top-full(?=[\s'"`]|$)/.test(line) && /(^|[\s'"`])shadow-overlay(?=[\s'"`]|$)/.test(line);
+
+test('the listbox guard catches what it should (probe)', () => {
+  expect(handRolledListbox('className="absolute top-full left-0 right-0 mt-between-xs bg-surface-field border border-border-strong rounded-lg shadow-overlay z-50"')).toBe(true);
+  expect(handRolledListbox('className="listbox-base max-h-64"')).toBe(false);
+  expect(handRolledListbox("cn('absolute right-0 shadow-overlay', 'rounded-lg')")).toBe(false);
+});
+
+test('no hand-rolled listbox: a list under a field is .listbox-base', () => {
+  expect(linesWith(handRolledListbox, [])).toEqual([]);
+});

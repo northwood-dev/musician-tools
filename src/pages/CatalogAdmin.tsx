@@ -95,7 +95,7 @@ export default function CatalogAdmin() {
   // drives the Publish button. Refs guard re-entrancy / self-clobber (StrictMode-safe).
   const [workingUid, setWorkingUid] = useState<string | null>(uid ?? null);
   const [isDraft, setIsDraft] = useState(true); // a fresh entry is a draft until published
-  // saveStatus is owned here (rendered in the sticky bar); the shared useAutosave hook
+  // saveStatus is owned here (shown on the right of the page title); the shared useAutosave hook
   // only DRIVES it. Widened to the hook's SaveStatus union — 'conflict' is never used here.
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
   const [publishing, setPublishing] = useState(false);

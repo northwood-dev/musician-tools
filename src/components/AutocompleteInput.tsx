@@ -104,7 +104,7 @@ export function AutocompleteInput({
           ref={listRef}
           id={listId}
           role="listbox"
-          className="absolute top-full left-0 right-0 mt-between-xs bg-surface-field border border-border-strong rounded-lg shadow-overlay z-50 max-h-64 overflow-y-auto"
+          className="listbox-base max-h-64"
         >
           {filtered.map((option, index) => (
             <button

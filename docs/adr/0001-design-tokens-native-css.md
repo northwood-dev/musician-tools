@@ -45,7 +45,7 @@
   - **The default spacing scale is kept, for sizes.** In Tailwind 4 one `--spacing` base drives padding, margin and gap but also sizes (`w-4`, `h-10`, `size-*`, inset, translate); removing it would break every size. So `p-5` still exists in the CSS, and the app-wide drift guard (`zoneDrift.test.ts`) holds padding, margin and gap to the intent scale instead.
   - Arbitrary values `[...]` (and `name-(--x)`) are refused by the same guard; arbitrary variants (`min-[360px]:`, `has-[…]:`) are not values and stay. The legitimate values became theme entries: `tap-target`, `max-height-table-pane`, `width-dialog-sm` / `-md`, `text-2xs`, `grid-template-columns-short-long-action`.
   - The unused `shadow-card` / `shadow-elevated` theme entries were removed.
-  - The radius and shadow scales are closed (code review of #267): the theme resets `--radius-*` and `--shadow-*` before its own steps, so only `rounded-sm` / `-md` / `-lg` / `-full` and `shadow-raised` / `-overlay` generate; `zoneDrift.test.ts` also refuses Tailwind's other radius, shadow, weight (`font-bold`) and size (`text-4xl`+) steps.
+  - The radius and shadow scales are closed (code review of #267): the theme resets `--radius-*` and `--shadow-*` before its own steps, so only `rounded-sm` / `-md` / `-lg` / `-full` and `shadow-raised` / `-overlay` generate (phase B adds named steps, below); `zoneDrift.test.ts` also refuses Tailwind's other radius, shadow, weight (`font-bold`) and size (`text-4xl`+) steps.
 - **Look unchanged in phase A:**
   - Token values reproduce today's look, including Tailwind 3's palette.
   - Spacing snaps to the nearest step of the scale, so small shifts are expected and checked with before / after captures.
@@ -59,5 +59,12 @@
     - the system font (no web font).
   - Two brick changes:
     - `Card tone="nested"`, for a card inside a card: one step above its parent (lighter in dark, lifted by a clear edge and a small shadow in light);
-    - active filter chips in four pastels, each chosen from the filter's value by a stable hash.
+    - active filter chips in four pastels, each chosen from the filter's value by a stable hash (the raw value, so a key or a mode has the same pastel on the Songlist and the Catalog).
+  - Decided while reviewing the look on the real pages (#285):
+    - **Superposition:** what rests on a surface is above it, in both themes: lighter in dark, lifted by an edge and a shadow in light. Fields are raised too (`surface-field`, `border-field`), not wells; `surface-sunken` is gone. Coloured fills (buttons, chips) are exempt. Flat frames (an edge with no surface) are refused by a guard.
+    - **Shadows** widen the closed scale with named steps: `nested` (a nested card, a field, an off chip), `control` (a secondary button), `action` / `action-danger` (a full button, tinted by its colour). Buttons rise 1 px on hover.
+    - **Radii by role:** surfaces and fields `lg`, everything clicked like a button (buttons, icon buttons, chips, tags) `full`, small inner items `sm`; a heatmap day has its own `cell` step (3 px) so it stays a square. Rounded things pad their sides with `inside-lg`; a field has its own block padding (`field-block`).
+    - **Drawn controls:** the select draws its chevron, the checkbox and the radio are drawn on the tokens (the tick is a mask painted in `text-on-accent-control`, one rule for both themes). The list under a field is one recipe, `.listbox-base`.
+    - **The way back** is a small link above the page title (`<Page back>`: "← Songlist"), not a sticky bar; the save status and Publish sit on the title's right. Losing the sticky bar was accepted.
+    - **Readable text:** text, muted and subtle text read at AA (4.5:1) on cards and nested cards in both themes (a test computes it); subtle text in dark is its own shade for that.
   - The brand mark stays a rounded square (`rounded-sm`).

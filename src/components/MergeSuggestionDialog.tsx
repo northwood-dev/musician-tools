@@ -105,7 +105,6 @@ function MergeForm({ line, notice, busy, onCancel, onMerge }: {
                   <input
                     type="radio"
                     name={name}
-                    className="h-4 w-4 accent-accent-control"
                     checked={typeof current === 'object' && same(current.accept, option.value)}
                     onChange={() => choose({ accept: option.value })}
                     disabled={busy}
@@ -117,7 +116,6 @@ function MergeForm({ line, notice, busy, onCancel, onMerge }: {
                 <input
                   type="radio"
                   name={name}
-                  className="h-4 w-4 accent-accent-control"
                   checked={current === 'reject'}
                   onChange={() => choose('reject')}
                   disabled={busy}

@@ -66,7 +66,9 @@ export type ActiveFilterRemoval =
   | { filter: 'instrument' | 'myInstrument' | 'playlist' | 'difficulty' | 'capo' | 'tuning' | 'key' | 'mode' | 'timeSignature' | 'bpm' | 'pitch' }
   | { filter: 'technique' | 'genre' | 'language'; value: string };
 
-export type ActiveFilterChip = { key: string; label: string; remove: ActiveFilterRemoval };
+// `pastel`: the value its colour is drawn from (#284) — the raw value, not the label, so the
+// same key or mode has the same pastel here ("Key: A") as on the Catalog ("A").
+export type ActiveFilterChip = { key: string; label: string; pastel: string; remove: ActiveFilterRemoval };
 
 /** Names the filter state can't know by itself (it only holds uids and tuning values). */
 export type ActiveFilterNames = {
@@ -91,13 +93,13 @@ const OTHER = 'Other';
 // Search text and the All/Any match modes are never chips.
 export function describeActiveFilters(f: ActiveFilterState, names: ActiveFilterNames): ActiveFilterChip[] {
   const chips: ActiveFilterChip[] = [];
-  const single = (filter: Exclude<ActiveFilterRemoval['filter'], 'technique' | 'genre' | 'language'>, label: string) =>
-    chips.push({ key: filter, label, remove: { filter } });
+  const single = (filter: Exclude<ActiveFilterRemoval['filter'], 'technique' | 'genre' | 'language'>, label: string, pastel = label) =>
+    chips.push({ key: filter, label, pastel, remove: { filter } });
   const each = (filter: 'technique' | 'genre' | 'language', values: Set<string>, label: (value: string) => string = v => v) =>
-    values.forEach(value => chips.push({ key: `${filter}:${value}`, label: label(value), remove: { filter, value } }));
+    values.forEach(value => chips.push({ key: `${filter}:${value}`, label: label(value), pastel: value, remove: { filter, value } }));
 
   if (f.instrumentFilter) {
-    single('instrument', f.instrumentFilter === NO_INSTRUMENT ? 'No instrument' : f.instrumentFilter === OTHER ? 'Instrument: Other' : f.instrumentFilter);
+    single('instrument', f.instrumentFilter === NO_INSTRUMENT ? 'No instrument' : f.instrumentFilter === OTHER ? 'Instrument: Other' : f.instrumentFilter, f.instrumentFilter);
   }
   if (f.myInstrumentFilter) {
     const mine = names.myInstruments.find(i => i.uid === f.myInstrumentFilter);
@@ -111,14 +113,14 @@ export function describeActiveFilters(f: ActiveFilterState, names: ActiveFilterN
   if (f.capoFilter !== '') single('capo', `Capo ${f.capoFilter}`);
   if (f.tuningFilter) {
     const label = f.tuningFilter === OTHER ? 'Tuning: Other' : names.tunings.find(t => t.value === f.tuningFilter)?.label ?? f.tuningFilter;
-    single('tuning', label);
+    single('tuning', label, f.tuningFilter);
   }
   each('technique', f.techniqueFilters, v => (v === OTHER ? 'Technique: Other' : v));
   each('genre', f.genreFilters);
   each('language', f.languageFilters);
-  if (f.keyFilter) single('key', `Key: ${f.keyFilter}`);
-  if (f.modeFilter) single('mode', `Mode: ${f.modeFilter}`);
-  if (f.timeSignatureFilter) single('timeSignature', f.timeSignatureFilter === OTHER ? 'Time signature: Other' : f.timeSignatureFilter);
+  if (f.keyFilter) single('key', `Key: ${f.keyFilter}`, f.keyFilter);
+  if (f.modeFilter) single('mode', `Mode: ${f.modeFilter}`, f.modeFilter);
+  if (f.timeSignatureFilter) single('timeSignature', f.timeSignatureFilter === OTHER ? 'Time signature: Other' : f.timeSignatureFilter, f.timeSignatureFilter);
   const bpm = rangeLabel(f.bpmMinFilter, f.bpmMaxFilter, 'BPM');
   if (bpm) single('bpm', bpm);
   const pitch = rangeLabel(f.pitchStandardMinFilter, f.pitchStandardMaxFilter, 'Hz');

@@ -131,6 +131,9 @@
   --palette-ink-control: #243251;
   --palette-ink-control-hover: #2c3a58;
   --palette-ink-inset: #182238;
+  /* Subtle text in dark: between slate-500 and -400, the lightest that still reads quieter than
+     text-muted, at AA (4.5:1) on a card and on a nested card (#285 review). */
+  --palette-ink-subtle: #7a8aa3;
   --palette-ink-inset-edge: #26324d;
   --palette-rose-200: #fecdd3;
   --palette-yellow-200: #fef08a;
@@ -168,7 +171,7 @@
   /* Text */
   --text: light-dark(var(--palette-slate-900), var(--palette-slate-200));
   --text-muted: light-dark(var(--palette-slate-600), var(--palette-slate-400)); /* secondary text */
-  --text-subtle: light-dark(var(--palette-slate-500), var(--palette-slate-500)); /* hints, meta */
+  --text-subtle: light-dark(var(--palette-slate-500), var(--palette-ink-subtle)); /* hints, meta */
   --text-placeholder: light-dark(var(--palette-slate-400), var(--palette-slate-500));
   --text-on-accent: light-dark(var(--palette-white), var(--palette-white));
   --text-on-accent-control: light-dark(var(--palette-white), var(--palette-gray-900)); /* text on an accent-control fill: a count badge */

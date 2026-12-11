@@ -342,7 +342,6 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                       <label key={tech} className="inline-flex items-center gap-between-sm text-sm cursor-pointer">
                         <input
                           type="checkbox"
-                          className="h-4 w-4 accent-accent-control"
                           checked={props.technicianFilters.has(tech)}
                           onChange={() => props.toggleTechniqueFilter(tech)}
                         />
@@ -412,7 +411,6 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                     <label key={genre} className="inline-flex items-center gap-between-sm cursor-pointer">
                       <input
                         type="checkbox"
-                        className="h-4 w-4 accent-accent-control"
                         checked={props.genreFilters.has(genre)}
                         onChange={() => props.toggleGenreFilter(genre)}
                       />
@@ -505,7 +503,6 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                           value="any"
                           checked={props.languageMatchMode === 'any'}
                           onChange={() => props.setLanguageMatchMode('any')}
-                          className="w-3 h-3 focus:ring-2 focus:ring-focus-ring accent-accent-control"
                         />
                         <span className="text-text-muted">Any</span>
                       </label>
@@ -516,7 +513,6 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                           value="all"
                           checked={props.languageMatchMode === 'all'}
                           onChange={() => props.setLanguageMatchMode('all')}
-                          className="w-3 h-3 focus:ring-2 focus:ring-focus-ring accent-accent-control"
                         />
                         <span className="text-text-muted">All</span>
                       </label>

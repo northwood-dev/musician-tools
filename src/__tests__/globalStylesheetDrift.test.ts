@@ -99,6 +99,15 @@ test('a checkbox is drawn on the tokens: field surface and edge, accent when che
   expect(block(/input\[type='checkbox'\]:checked[^{]*\{/)).toMatch(/var\(--accent-control\)/);
 });
 
+// #285 review: the tick and the dash take their colour from the token (a mask over it), so
+// there is no colour written per theme, and the box takes the cell radius.
+test('a checkbox mark is coloured by its token, the same rule in both themes', () => {
+  expect(block(/input\[type='checkbox'\]\s*\{/)).toMatch(/border-radius:\s*var\(--radius-cell\)/);
+  expect(block(/input\[type='checkbox'\]::before\s*\{/)).toMatch(/background-color:\s*var\(--text-on-accent-control\)/);
+  expect(CSS).not.toMatch(/\.dark input\[type='checkbox'\]/);
+  expect(CSS).not.toMatch(/stroke='(white|%23[0-9a-f]+)'/i);
+});
+
 test('a radio is drawn on the tokens too: a round field, the accent with a dot when checked', () => {
   const rule = block(/input\[type='radio'\]\s*\{/);
   expect(rule).toMatch(/appearance:\s*none/);
