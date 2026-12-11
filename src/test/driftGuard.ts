@@ -34,7 +34,7 @@ export const COLOUR = /^(bg|text|border(?:-[trblxy])?|ring|ring-offset|outline|f
 // A padding, margin or gap utility, and its value.
 export const SPACING = /^-?(p|px|py|pt|pr|pb|pl|ps|pe|m|mx|my|mt|mr|mb|ml|ms|me|gap|gap-x|gap-y|space-x|space-y)-(.+)$/;
 // The intent scale a spacing value must be on (and 0, auto).
-export const SPACING_SCALE = /^((inside|between)-(xs|sm|md|lg|xl)|section|gutter|header|header-offset|tap-target|0|auto)$/;
+export const SPACING_SCALE = /^((inside|between)-(xs|sm|md|lg|xl)|section|gutter|header|header-offset|tap-target|field-block|0|auto)$/;
 // A step of Tailwind's default spacing scale (4, 0.5, px): the values a spacing must not take.
 export const DEFAULT_SPACING_STEP = /^([1-9]\d*(\.\d+)?|0\.\d+|px)$/;
 // A utility whose value is arbitrary: `name-[…]`, Tailwind 4's `name-(--x)`, or an arbitrary

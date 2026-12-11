@@ -13,7 +13,7 @@ const twMerge = extendTailwindMerge({
       spacing: [
         ...STEPS.map(step => `inside-${step}`),
         ...STEPS.map(step => `between-${step}`),
-        'section', 'gutter', 'tap-target', 'header', 'header-offset',
+        'section', 'gutter', 'tap-target', 'field-block', 'header', 'header-offset',
       ],
     },
     classGroups: {

@@ -373,6 +373,9 @@
 
   /* The smallest comfortable touch target (WCAG 2.5.5) */
   --spacing-tap-target: 2.75rem;
+  /* A field's block padding (#285): a little more than inside-sm, so the text clears the
+     rounded-lg curve. */
+  --spacing-field-block: 0.625rem;
 
   /* The sticky header's height, and the gap under it */
   --spacing-header: 4rem;

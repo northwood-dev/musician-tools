@@ -48,6 +48,13 @@ test('a field is rounded like a card', () => {
   expect(rule?.[1].split(/\s+/)).toContain('rounded-lg');
 });
 
+// #285 — with that radius the text sat in the curve: a field has its own, slightly taller,
+// block padding (between inside-sm and inside-md).
+test('a field has its own block padding', () => {
+  const rule = /\.input-base\s*\{[^}]*@apply([^;]*);/.exec(CSS);
+  expect(rule?.[1].split(/\s+/)).toContain('py-field-block');
+});
+
 // #285 — the native select arrow sat against the edge and the native checkbox ignored the
 // theme (grey in dark). Both are drawn by our CSS, on tokens.
 const block = (selector: RegExp) => {
