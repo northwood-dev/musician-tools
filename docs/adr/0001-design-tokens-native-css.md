@@ -58,6 +58,6 @@
     - Airy intent spacings (inside-lg 20 px, inside-xl 32 px, between-md 14 px, between-lg 20 px);
     - the system font (no web font).
   - Two brick changes:
-    - `Card tone="inset"`, for a card inside a card;
+    - `Card tone="nested"`, for a card inside a card: one step above its parent (lighter in dark, lifted by a clear edge and a small shadow in light);
     - active filter chips in four pastels, each chosen from the filter's value by a stable hash.
   - The brand mark stays a rounded square (`rounded-sm`).

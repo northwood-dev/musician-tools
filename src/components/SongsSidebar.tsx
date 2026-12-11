@@ -20,11 +20,11 @@ import { cn } from '../utils/cn';
 // The small caption above a filter's control.
 const FILTER_LABEL = 'mb-between-sm text-xs font-semibold text-text-muted';
 
-// A filter section: an inset card (a card inside the sidebar's card, #283) holding a disclosure
+// A filter section: a nested card (a card inside the sidebar's card, #283) holding a disclosure
 // (its header, its body when open).
 function FilterSection({ children, ...disclosure }: ComponentProps<typeof Disclosure>) {
   return (
-    <Card tone="inset" padding="none">
+    <Card tone="nested" padding="none">
       <Disclosure {...disclosure}>{children}</Disclosure>
     </Card>
   );

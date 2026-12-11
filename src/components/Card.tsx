@@ -10,13 +10,14 @@ import { cn } from '../utils/cn';
 //            md    the usual card (inside-lg)
 //            lg    a roomy one: a form, a recap (inside-xl)
 //   tone     raised  the usual card, resting on the page
-//            inset   a card inside a card (the Songlist sidebar's filter modules, #283): its own
-//                    tinted surface and a clear edge, no shadow, so it stands out from its parent
+//            nested  a card inside a card (the Songlist sidebar's filter modules, #283): one step
+//                    above its parent — a lighter shade in dark, a clear edge and a small shadow
+//                    in light (elevation reads by lightness in dark, by shadow in light)
 const card = cva('@container rounded-lg border', {
   variants: {
     tone: {
       raised: 'border-border-subtle bg-surface-raised shadow-raised',
-      inset: 'border-border-inset bg-surface-inset',
+      nested: 'border-border-nested bg-surface-nested shadow-nested',
     },
     padding: {
       none: '',
