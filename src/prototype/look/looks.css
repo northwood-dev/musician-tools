@@ -163,3 +163,97 @@ html[data-look='C'] .bg-linear-to-br.from-highlight-from {
   --text-on-accent: #17181c;
 }
 html[data-look='C'] .bg-linear-to-br.from-highlight-from .bg-scrim { display: none; }
+
+/* ---------- D. Calm+ : B's calm, with the capture's neutral anthracite and one playful spot ---------- */
+/* Shared by D1–D3: neutral (not navy) darks, warm off-white lights, mono musical values. */
+html:is([data-look='D1'], [data-look='D2'], [data-look='D3']) {
+  --backdrop-from: var(--surface);
+  --backdrop-via: var(--surface);
+  --backdrop-to: var(--surface);
+  --text: light-dark(#1a1a1d, #ededef);
+  --text-muted: light-dark(#4f5058, #a3a4ab);
+  --text-subtle: light-dark(#7a7b83, #75767d);
+  --control: light-dark(#f0efec, #27282d);
+  --control-hover: light-dark(#e6e5e1, #303137);
+}
+
+/* D1 · Outline: panels a step lighter with a thin visible edge, big radii, soft shadows. */
+html[data-look='D1'] {
+  --surface: light-dark(#f6f5f2, #141518);
+  --surface-raised: light-dark(#ffffff, #1c1d21);
+  --surface-sunken: light-dark(#fbfaf8, #17181b);
+  --surface-overlay: light-dark(#ffffff, #212226);
+  --surface-muted: light-dark(#f1f0ec, #202125);
+  --surface-hover: light-dark(#eeede8, #25262b);
+  --glass: light-dark(color-mix(in srgb, #f6f5f2 85%, transparent), color-mix(in srgb, #141518 85%, transparent));
+  --glass-border: light-dark(#e4e2dc, #2e2f35);
+  --border: light-dark(#e4e2dc, #34353c);
+  --border-subtle: light-dark(#e7e5df, #303137);
+  --border-strong: light-dark(#d3d0c8, #43444c);
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1.125rem;
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.04), 0 10px 24px -14px rgb(0 0 0 / 0.25);
+  --shadow-overlay: 0 20px 48px -12px rgb(0 0 0 / 0.4);
+}
+
+/* D2 · Tone on tone: no borders at all, panels stand out by their shade only. */
+html[data-look='D2'] {
+  --surface: light-dark(#f3f2ef, #0e0e10);
+  --surface-raised: light-dark(#ffffff, #19191c);
+  --surface-sunken: light-dark(#f3f2ef, #222226);
+  --surface-overlay: light-dark(#ffffff, #1f1f23);
+  --surface-muted: light-dark(#ecebe7, #1e1e22);
+  --surface-hover: light-dark(#e9e8e3, #232327);
+  --glass: light-dark(color-mix(in srgb, #f3f2ef 85%, transparent), color-mix(in srgb, #0e0e10 85%, transparent));
+  --glass-border: transparent;
+  --border: light-dark(#e6e5e0, #26262b);
+  --border-subtle: transparent;
+  --border-strong: light-dark(#e6e5e0, #2c2c31);
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --shadow-raised: 0 1px 3px rgb(0 0 0 / 0.06);
+  --shadow-overlay: 0 16px 40px -12px rgb(0 0 0 / 0.45);
+}
+
+/* D3 · Paper: very quiet, flat cards, fine lines, small radii. */
+html[data-look='D3'] {
+  --surface: light-dark(#fafaf8, #121214);
+  --surface-raised: light-dark(#ffffff, #161618);
+  --surface-sunken: light-dark(#ffffff, #121214);
+  --surface-overlay: light-dark(#ffffff, #1c1c1f);
+  --surface-muted: light-dark(#f4f4f1, #1a1a1d);
+  --surface-hover: light-dark(#f1f1ed, #1e1e21);
+  --glass: light-dark(color-mix(in srgb, #fafaf8 90%, transparent), color-mix(in srgb, #121214 90%, transparent));
+  --glass-border: light-dark(#e5e4df, #2a2a2e);
+  --border: light-dark(#e5e4df, #2a2a2e);
+  --border-subtle: light-dark(#e5e4df, #2a2a2e);
+  --border-strong: light-dark(#d4d3cc, #3a3a3f);
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --shadow-raised: none;
+  --shadow-overlay: 0 12px 32px -12px rgb(0 0 0 / 0.35);
+}
+
+/* The one playful spot. D1: the collection tile pastel with a hard shadow; D2: pastel, soft. */
+html:is([data-look='D1'], [data-look='D2']) .bg-linear-to-br.from-highlight-from {
+  background: var(--proto-tile, #fde68a);
+  --text-on-accent: #1a1a1d;
+}
+html:is([data-look='D1'], [data-look='D2']) .bg-linear-to-br.from-highlight-from .bg-scrim { display: none; }
+html[data-look='D1'] .bg-linear-to-br.from-highlight-from {
+  border: 2px solid #1a1a1d;
+  box-shadow: 4px 4px 0 0 #1a1a1d;
+}
+/* Pastel active chips for all three (genres, keys…), cycling four soft colours. */
+html:is([data-look='D1'], [data-look='D2'], [data-look='D3']) [role='group'] > button[aria-pressed]:nth-of-type(4n+1) { --proto-pastel: #fecdd3; }
+html:is([data-look='D1'], [data-look='D2'], [data-look='D3']) [role='group'] > button[aria-pressed]:nth-of-type(4n+2) { --proto-pastel: #fef08a; }
+html:is([data-look='D1'], [data-look='D2'], [data-look='D3']) [role='group'] > button[aria-pressed]:nth-of-type(4n+3) { --proto-pastel: #bbf7d0; }
+html:is([data-look='D1'], [data-look='D2'], [data-look='D3']) [role='group'] > button[aria-pressed]:nth-of-type(4n+4) { --proto-pastel: #bfdbfe; }
+html:is([data-look='D1'], [data-look='D2'], [data-look='D3']) [role='group'] > button[aria-pressed='true'] {
+  background: var(--proto-pastel);
+  color: #1a1a1d;
+  border-color: transparent;
+}
