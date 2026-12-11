@@ -157,7 +157,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
                     <button
                       key={val}
                       type="button"
-                      className="text-2xl focus:outline-none disabled:opacity-50"
+                      className="text-2xl focus:outline-hidden disabled:opacity-50"
                       style={{ color: filled ? '#facc15' : '#d1d5db' }}
                       onMouseEnter={() => setHoveredDifficulty(prev => ({ ...prev, [instrumentType]: val }))}
                       onMouseLeave={() => setHoveredDifficulty(prev => ({ ...prev, [instrumentType]: null }))}
@@ -270,7 +270,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
                         href={link.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="hover:underline truncate max-w-[12rem]"
+                        className="hover:underline truncate max-w-48"
                       >
                         {link.label || link.url}
                       </a>

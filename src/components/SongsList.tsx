@@ -427,7 +427,7 @@ export default function SongsList(props: SongsListProps) {
             <div className="card-base overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-gray-50 dark:bg-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-sm">
+                  <thead className="bg-gray-50 dark:bg-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 shadow-xs">
                     <tr>
                       <th className={selectionCell('text-center p-2 border-b dark:border-gray-700 w-12')}>
                         <SelectAllCheckbox

@@ -19,7 +19,7 @@ make up
 
 ## Styling (Tailwind CSS)
 
-Tailwind is configured for the frontend. Content paths are defined in [tailwind.config.ts](tailwind.config.ts) and Tailwind directives are enabled in [src/index.css](src/index.css).
+Tailwind 4 is configured for the frontend in CSS: the theme, the scanned sources and the component classes are all in [src/index.css](src/index.css). There is no `tailwind.config` file.
 
 To use Tailwind classes, just add utility classes to your components (see [src/App.tsx](src/App.tsx) for examples).
 

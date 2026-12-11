@@ -25,7 +25,7 @@ export function SessionEntryLine({ item, liveNames }: { item: SessionItem; liveN
     />
   );
   return (
-    <li className="text-sm text-gray-700 dark:text-gray-300 pl-3 border-l-2 border-gray-200 dark:border-gray-700 break-words">
+    <li className="text-sm text-gray-700 dark:text-gray-300 pl-3 border-l-2 border-gray-200 dark:border-gray-700 wrap-break-word">
       {to ? (
         <Link
           to={to}
@@ -109,7 +109,7 @@ export function SessionHistoryCard({ session, liveNames, showDate = true, action
         {actions ? <div className="flex gap-2 ml-auto">{actions}</div> : null}
       </div>
       {session.note && (
-        <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap break-words">{session.note}</p>
+        <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap wrap-break-word">{session.note}</p>
       )}
       {session.items && session.items.length > 0 && (
         // pt-3 only when a note precedes: breathing room between the note and entries (northwood feedback)

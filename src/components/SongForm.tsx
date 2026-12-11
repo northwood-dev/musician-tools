@@ -171,7 +171,7 @@ export function SongForm(props: SongFormProps) {
                 title={`${lnk.label || lnk.url} • ${lnk.type}`}
               >
                 <span className="mr-2 inline-flex items-center rounded bg-white/20 px-2 py-0.5 text-xs">{lnk.type}</span>
-                <span className="truncate max-w-[12rem]">{lnk.label || lnk.url}</span>
+                <span className="truncate max-w-48">{lnk.label || lnk.url}</span>
               </a>
             ))}
           </div>
@@ -325,7 +325,7 @@ export function SongForm(props: SongFormProps) {
             onValueChange={(v) => onChange({ target: { name: 'album', value: v } } as React.ChangeEvent<HTMLInputElement>)}
             suggestions={suggestedAlbums}
             inputClassName="input-base"
-            wrapperClassName="relative z-[25]"
+            wrapperClassName="relative z-25"
             disabled={loading}
             autoComplete="off"
           />

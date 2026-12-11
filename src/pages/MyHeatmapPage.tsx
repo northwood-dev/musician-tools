@@ -284,7 +284,7 @@ function MyHeatmapPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-950 text-gray-900 dark:text-gray-100">
+    <div className="min-h-screen bg-linear-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-950 text-gray-900 dark:text-gray-100">
       <ConfirmDialog
         isOpen={!!deleteSessionUid}
         title="Delete session"
@@ -387,7 +387,7 @@ function MyHeatmapPage() {
                                 // Clicking the selected day again closes the panel
                                 setSelectedDate(prev => (prev === date ? null : date));
                               }}
-                              className={`w-3 h-3 rounded-sm cursor-pointer ${LEVEL_CLASSES[levelFor(date)]} ${date === selectedDate ? 'ring-2 ring-brand-500 dark:ring-brand-400' : ''} ${date === todayStr ? 'outline outline-1 outline-gray-400 dark:outline-gray-500' : ''}`}
+                              className={`w-3 h-3 rounded-sm cursor-pointer ${LEVEL_CLASSES[levelFor(date)]} ${date === selectedDate ? 'ring-2 ring-brand-500 dark:ring-brand-400' : ''} ${date === todayStr ? 'outline-solid outline-1 outline-gray-400 dark:outline-gray-500' : ''}`}
                             />
                           );
                         })}
@@ -488,7 +488,7 @@ function MyHeatmapPage() {
             {visiblePlays !== null && visiblePlays.length > 0 && (
               <ul aria-label="Day plays" className="space-y-1">
                 {visiblePlays.map(play => (
-                  <li key={play.uid} className="text-sm text-gray-700 dark:text-gray-300 pl-3 border-l-2 border-gray-200 dark:border-gray-700 break-words">
+                  <li key={play.uid} className="text-sm text-gray-700 dark:text-gray-300 pl-3 border-l-2 border-gray-200 dark:border-gray-700 wrap-break-word">
                     <SongInline song={play} />
                     {play.instrumentType ? <span className="text-gray-500 dark:text-gray-400"> · {play.instrumentType}</span> : null}
                     <span className="text-gray-500 dark:text-gray-400 italic"> · Played</span>

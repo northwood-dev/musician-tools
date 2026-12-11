@@ -29,7 +29,7 @@ export interface AutocompleteInputProps {
   // The <input> className — REQUIRED because it differs per caller (SongForm's full
   // tailwind input vs the Catalog form's `input-base`); passing it keeps each iso-visual.
   inputClassName: string;
-  // Wrapper className — defaults to `relative`. The album field passes `relative z-[25]`
+  // Wrapper className — defaults to `relative`. The album field passes `relative z-25`
   // to stack its dropdown between the Genres (z-30) and Languages (z-20) blocks.
   wrapperClassName?: string;
   disabled?: boolean;

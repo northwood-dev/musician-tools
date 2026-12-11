@@ -12,7 +12,7 @@ export type CollectionCardData = {
 
 export default function CollectionCard({ collection }: { collection: CollectionCardData }) {
   return (
-    <div className="relative overflow-hidden rounded-lg bg-gradient-to-br from-brand-600 to-primary-700 min-h-[88px] shadow-sm">
+    <div className="relative overflow-hidden rounded-lg bg-linear-to-br from-brand-600 to-primary-700 min-h-[88px] shadow-xs">
       {/* Scrim for text contrast over the gradient (both themes). */}
       <div className="absolute inset-0 bg-black/20" aria-hidden="true" />
       <div className="relative p-4 flex h-full flex-col justify-between">
@@ -24,7 +24,7 @@ export default function CollectionCard({ collection }: { collection: CollectionC
       {/* Stretched-link: covers the whole tile. */}
       <Link
         to={`/catalog/collections/${collection.uid}`}
-        className="absolute inset-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-lg"
+        className="absolute inset-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/80 rounded-lg"
         aria-label={`Open the ${collection.name} collection`}
       />
     </div>

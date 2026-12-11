@@ -6,7 +6,7 @@ export default function HomePage() {
   const { isAuthenticated, user } = useAuth();
 
   return (
-    <div className="flex-1 bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-950 flex items-center justify-center px-6">
+    <div className="flex-1 bg-linear-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-950 flex items-center justify-center px-6">
       <div className="max-w-2xl w-full text-center space-y-8">
         {isAuthenticated && user ? (
           <div className="space-y-6">
@@ -18,7 +18,7 @@ export default function HomePage() {
         ) : (
           <div className="space-y-4">
             <div className="flex justify-center">
-              <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center">
+              <div className="w-20 h-20 rounded-2xl bg-linear-to-br from-brand-500 to-purple-600 flex items-center justify-center">
                 <span className="text-white font-bold text-4xl">♪</span>
               </div>
             </div>

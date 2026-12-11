@@ -690,7 +690,7 @@ function MySessionsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-950 text-gray-900 dark:text-gray-100">
+    <div className="min-h-screen bg-linear-to-br from-gray-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-950 text-gray-900 dark:text-gray-100">
       <ConfirmDialog
         isOpen={!!deleteSessionUid}
         title="Delete session"
@@ -806,7 +806,7 @@ function MySessionsPage() {
               </span>
               <output
                 aria-label="Total minutes"
-                className="text-sm flex items-center min-h-[2.5rem] text-gray-700 dark:text-gray-300"
+                className="text-sm flex items-center min-h-10 text-gray-700 dark:text-gray-300"
               >
                 {/* Neutral dash at 0 (no entries timed yet), matching the history
                     and heatmap which omit "· X min" when the sum is 0. */}

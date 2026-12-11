@@ -84,7 +84,7 @@ export function Tag({ children, title }: { children: ReactNode; title?: string }
 
 export function CountBadge({ count }: { count: number }) {
   return (
-    <span aria-hidden="true" className="ml-1.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-brand-500 px-1.5 text-xs font-semibold text-white dark:bg-brand-400 dark:text-gray-900">
+    <span aria-hidden="true" className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-brand-500 px-1.5 text-xs font-semibold text-white dark:bg-brand-400 dark:text-gray-900">
       {count}
     </span>
   );

@@ -10,7 +10,7 @@ function DevErrorDetails({ error }: { error: unknown }) {
   const stack = error instanceof Error ? error.stack : undefined;
   return (
     <div className="pt-4 text-left">
-      <p className="font-mono text-sm text-red-700 dark:text-red-300 break-words">{message}</p>
+      <p className="font-mono text-sm text-red-700 dark:text-red-300 wrap-break-word">{message}</p>
       {stack && (
         <details className="mt-2">
           <summary className="cursor-pointer text-sm text-gray-600 dark:text-gray-300">Stack trace</summary>
@@ -65,7 +65,7 @@ export function AppErrorScreen() {
   return (
     <div className={`flex flex-col min-h-screen ${APP_BACKGROUND}`}>
       <div className="flex items-center justify-center gap-3 pt-16">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center">
+        <div className="w-10 h-10 rounded-xl bg-linear-to-br from-brand-500 to-purple-600 flex items-center justify-center">
           <span className="text-white font-bold text-xl">♪</span>
         </div>
         <span className="text-2xl font-bold text-gradient">Musician Tools</span>

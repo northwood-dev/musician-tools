@@ -12,8 +12,9 @@ const SRC = join(__dirname, '..');
 // its variants. `transition-none` / `animate-none` are not motion.
 // Timings too: an unprefixed duration-200 is overridden by the motion-safe transition's
 // default 150ms, which is declared later (found measuring the buttons in Chrome).
-// Also arbitrary values (duration-[250ms]) and the important modifier (!transition-colors).
-const MOTION = /^!?(animate-(?!none)[\w[\]-]+|transition(-(?!none)[\w[\],-]+)?|scroll-smooth|duration-[\w[\]-]+|ease-[\w[\]-]+|delay-[\w[\]-]+)$/;
+// Also arbitrary values (duration-[250ms]) and the important modifier, before (Tailwind 3,
+// !transition-colors) or after (Tailwind 4, transition-colors!) the utility.
+const MOTION = /^!?(animate-(?!none)[\w[\]-]+|transition(-(?!none)[\w[\],-]+)?|scroll-smooth|duration-[\w[\]-]+|ease-[\w[\]-]+|delay-[\w[\]-]+)!?$/;
 function unsafeMotion(text: string): string[] {
   const tokens = text.split(/[\s'"`{}()]+/).filter(Boolean);
   return tokens.filter(t => {
@@ -73,6 +74,8 @@ test('the guard catches what it should (probe)', () => {
   expect(unsafeMotion('transition-none animate-none')).toEqual([]);
   expect(unsafeMotion('motion-safe:transition-colors duration-200')).toEqual(['duration-200']);
   expect(unsafeMotion('duration-[250ms] !transition-colors animate-[wiggle_1s]')).toEqual(['duration-[250ms]', '!transition-colors', 'animate-[wiggle_1s]']);
+  // Tailwind 4 writes the important modifier after the utility (#268).
+  expect(unsafeMotion('transition-colors! duration-200!')).toEqual(['transition-colors!', 'duration-200!']);
 });
 
 test('no motion property is forced with !important (#170)', () => {
