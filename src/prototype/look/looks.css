@@ -257,3 +257,79 @@ html:is([data-look='D1'], [data-look='D2'], [data-look='D3']) [role='group'] > b
   color: #1a1a1d;
   border-color: transparent;
 }
+
+/* ---------- B variants: B's calm and its slate blue, explored on other axes ---------- */
+/* Shared: B's colours, radii and shadows. */
+html:is([data-look='B2'], [data-look='B3'], [data-look='B4']) {
+  --surface: light-dark(#f8fafc, #0b1120);
+  --surface-raised: light-dark(#ffffff, #131c2e);
+  --surface-sunken: light-dark(#f8fafc, #0f1726);
+  --surface-overlay: light-dark(#ffffff, #172136);
+  --surface-muted: light-dark(#f1f5f9, #18233a);
+  --surface-hover: light-dark(#f1f5f9, #1c2842);
+  --glass: light-dark(color-mix(in srgb, #ffffff 80%, transparent), color-mix(in srgb, #0b1120 80%, transparent));
+  --glass-border: light-dark(#e2e8f0, #1e293b);
+  --backdrop-from: var(--surface);
+  --backdrop-via: var(--surface);
+  --backdrop-to: var(--surface);
+  --text: light-dark(#0f172a, #e2e8f0);
+  --text-muted: light-dark(#475569, #94a3b8);
+  --text-subtle: light-dark(#64748b, #64748b);
+  --border: light-dark(#e2e8f0, #1e293b);
+  --border-subtle: light-dark(#eef2f6, #1a2437);
+  --border-strong: light-dark(#cbd5e1, #334155);
+  --control: light-dark(#f1f5f9, #1c2842);
+  --control-hover: light-dark(#e2e8f0, #243251);
+}
+
+/* B2 · Airy: more room inside cards, bigger radii, softer shadows, pill buttons. */
+html[data-look='B2'] {
+  --radius-sm: 0.625rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --spacing-inside-lg: 1.25rem;
+  --spacing-inside-xl: 2rem;
+  --spacing-between-md: 0.875rem;
+  --spacing-between-lg: 1.25rem;
+  --shadow-raised: 0 1px 2px rgb(15 23 42 / 0.03), 0 12px 32px -16px rgb(15 23 42 / 0.16);
+  --shadow-overlay: 0 24px 56px -16px rgb(15 23 42 / 0.3);
+  --border-subtle: light-dark(#f1f5f9, #172033);
+}
+html[data-look='B2'] :is(.btn-primary, .btn-secondary, .btn-danger) { border-radius: 9999px; }
+
+/* B3 · Compact: tighter for dense screens, medium radii, edges a little more present. */
+html[data-look='B3'] {
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --spacing-inside-lg: 0.875rem;
+  --spacing-inside-xl: 1.25rem;
+  --spacing-between-md: 0.625rem;
+  --spacing-between-lg: 0.875rem;
+  --border-subtle: light-dark(#e2e8f0, #22304a);
+  --border: light-dark(#dbe2ea, #26344f);
+  --shadow-raised: 0 1px 2px rgb(15 23 42 / 0.06);
+  --shadow-overlay: 0 16px 40px -12px rgb(15 23 42 / 0.35);
+}
+
+/* B4 · Deep navy: deeper darks, outlined cards, a soft blue halo on the main action. */
+html[data-look='B4'] {
+  --surface: light-dark(#f5f8fc, #060b18);
+  --surface-raised: light-dark(#ffffff, #0d1527);
+  --surface-sunken: light-dark(#f5f8fc, #0a1122);
+  --surface-overlay: light-dark(#ffffff, #121c33);
+  --surface-muted: light-dark(#eef3f9, #111a30);
+  --surface-hover: light-dark(#eaf0f8, #152039);
+  --border: light-dark(#dde5ef, #1c2740);
+  --border-subtle: light-dark(#e3eaf3, #1a2540);
+  --border-strong: light-dark(#c8d3e1, #2c3a58);
+  --radius-sm: 0.5rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.25rem;
+  --shadow-raised: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.18);
+  --shadow-overlay: 0 20px 48px -12px rgb(2 6 23 / 0.55);
+}
+html[data-look='B4'] .btn-primary {
+  border-radius: 9999px;
+  box-shadow: 0 0 0 4px var(--accent-soft), 0 8px 20px -8px color-mix(in oklab, var(--accent) 60%, transparent);
+}

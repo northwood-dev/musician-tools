@@ -9,9 +9,9 @@ import './looks.css';
 const LOOKS = [
   ['off', 'Today'],
   ['B', 'B · Calm'],
-  ['D1', 'D1 · Outline'],
-  ['D2', 'D2 · Tone on tone'],
-  ['D3', 'D3 · Paper'],
+  ['B2', 'B2 · Airy'],
+  ['B3', 'B3 · Compact'],
+  ['B4', 'B4 · Deep navy'],
 ] as const;
 const ACCENTS = [['brand', 'Brand blue'], ['pink', 'Pink'], ['amber', 'Amber']] as const;
 const TITLES = [['system', 'System'], ['space', 'Space Grotesk'], ['bricolage', 'Bricolage']] as const;
@@ -23,6 +23,9 @@ const DEFAULTS: Record<string, { accent: string; title: string; mono: string }> 
   A: { accent: 'pink', title: 'space', mono: 'jetbrains' },
   B: { accent: 'amber', title: 'system', mono: 'none' },
   C: { accent: 'brand', title: 'bricolage', mono: 'plex' },
+  B2: { accent: 'brand', title: 'system', mono: 'none' },
+  B3: { accent: 'brand', title: 'system', mono: 'jetbrains' },
+  B4: { accent: 'brand', title: 'space', mono: 'none' },
   D1: { accent: 'brand', title: 'space', mono: 'jetbrains' },
   D2: { accent: 'amber', title: 'system', mono: 'jetbrains' },
   D3: { accent: 'brand', title: 'bricolage', mono: 'plex' },
