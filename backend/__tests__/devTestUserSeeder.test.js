@@ -41,7 +41,8 @@ describe('prod guard', () => {
 });
 
 describe('up', () => {
-  test('creates a verified, plain test user when it does not exist', async () => {
+  // A curator, so local testing reaches the Catalog admin pages too (#269); never an admin.
+  test('creates a verified test user, curator but not admin, when it does not exist', async () => {
     await seeder.up(queryInterfaceOn('db'));
     expect(User.create).toHaveBeenCalledWith(expect.objectContaining({
       name: 'testuser',
@@ -49,7 +50,7 @@ describe('up', () => {
       password: 'password123',
       emailVerified: true,
       isAdmin: false,
-      isCurator: false,
+      isCurator: true,
     }));
   });
 

@@ -53,7 +53,8 @@ module.exports = {
       password: 'password123',
       emailVerified: true,
       isAdmin: false,
-      isCurator: false,
+      // A curator, so local testing reaches the Catalog admin pages too (#269).
+      isCurator: true,
     });
   },
 
