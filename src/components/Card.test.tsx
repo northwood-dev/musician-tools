@@ -46,3 +46,17 @@ test('a caller class wins over the brick on the same property', () => {
   expect(card).toHaveClass('p-inside-md', 'relative');
   expect(card).not.toHaveClass('p-inside-xl');
 });
+
+// #283 — a card inside a card (the Songlist sidebar's filter modules) takes its own step: the
+// inset tone, a tinted surface with a clear edge and no shadow.
+test('the inset tone: its own surface and edge, no shadow', () => {
+  render(<Card tone="inset" data-testid="card">x</Card>);
+  const card = screen.getByTestId('card');
+  expect(card).toHaveClass('bg-surface-inset', 'border-border-inset');
+  expect(card).not.toHaveClass('bg-surface-raised', 'shadow-raised', 'border-border-subtle');
+});
+
+test('the raised tone is the default', () => {
+  render(<Card data-testid="card">x</Card>);
+  expect(screen.getByTestId('card')).toHaveClass('bg-surface-raised', 'shadow-raised', 'border-border-subtle');
+});

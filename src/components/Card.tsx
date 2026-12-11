@@ -9,15 +9,22 @@ import { cn } from '../utils/cn';
 //   padding  none  a table or list that runs edge to edge
 //            md    the usual card (inside-lg)
 //            lg    a roomy one: a form, a recap (inside-xl)
-const card = cva('@container rounded-lg border border-border-subtle bg-surface-raised shadow-raised', {
+//   tone     raised  the usual card, resting on the page
+//            inset   a card inside a card (the Songlist sidebar's filter modules, #283): its own
+//                    tinted surface and a clear edge, no shadow, so it stands out from its parent
+const card = cva('@container rounded-lg border', {
   variants: {
+    tone: {
+      raised: 'border-border-subtle bg-surface-raised shadow-raised',
+      inset: 'border-border-inset bg-surface-inset',
+    },
     padding: {
       none: '',
       md: 'p-inside-lg',
       lg: 'p-inside-xl',
     },
   },
-  defaultVariants: { padding: 'md' },
+  defaultVariants: { tone: 'raised', padding: 'md' },
 });
 
 // Polymorphic: `as="button"` takes a button's attributes (type…), `as="aside"` an aside's.
@@ -27,10 +34,10 @@ type CardProps<E extends ElementType> = VariantProps<typeof card> & {
   children?: ReactNode;
 } & Omit<ComponentPropsWithoutRef<E>, 'as' | 'className' | 'children'>;
 
-export function Card<E extends ElementType = 'div'>({ as, padding, className, children, ...rest }: CardProps<E>) {
+export function Card<E extends ElementType = 'div'>({ as, tone, padding, className, children, ...rest }: CardProps<E>) {
   const Element: ElementType = as ?? 'div';
   return (
-    <Element className={cn(card({ padding }), className)} {...rest}>
+    <Element className={cn(card({ tone, padding }), className)} {...rest}>
       {children}
     </Element>
   );

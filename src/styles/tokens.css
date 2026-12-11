@@ -127,6 +127,9 @@
   --palette-ink-hover: #1c2842;
   --palette-ink-edge: #172033;
   --palette-ink-control-hover: #243251;
+  --palette-ink-inset: #182238;
+  --palette-ink-inset-edge: #26324d;
+  --palette-mist-inset: #f4f7fb; /* a light slate tint, between slate-50 and white */
 }
 
 :root {
@@ -136,6 +139,7 @@
   --surface-muted: light-dark(var(--palette-slate-100), var(--palette-ink-muted)); /* a tinted area: a table head, a hovered row */
   --surface-sunken: light-dark(var(--palette-slate-50), var(--palette-ink-field)); /* fields */
   --surface-overlay: light-dark(var(--palette-white), var(--palette-ink-overlay)); /* dialogs, menus */
+  --surface-inset: light-dark(var(--palette-mist-inset), var(--palette-ink-inset)); /* a card inside a card */
   --glass: light-dark(color-mix(in srgb, var(--palette-white) 80%, transparent), color-mix(in srgb, var(--palette-ink-page) 80%, transparent)); /* a frosted surface (over a blur) */
   --glass-border: light-dark(var(--palette-slate-200), var(--palette-slate-800));
   --control: light-dark(var(--palette-slate-100), var(--palette-ink-hover)); /* a secondary button */
@@ -163,6 +167,7 @@
   --border: light-dark(var(--palette-slate-200), var(--palette-slate-800));
   --border-strong: light-dark(var(--palette-slate-300), var(--palette-slate-700)); /* field outlines */
   --border-subtle: light-dark(var(--palette-slate-100), var(--palette-ink-edge)); /* a card's edge */
+  --border-inset: light-dark(var(--palette-slate-200), var(--palette-ink-inset-edge)); /* an inset card's edge */
   --focus-ring: light-dark(var(--palette-brand-200), var(--palette-brand-800));
 
   /* Accent: the brand colour, for the main action */
@@ -255,6 +260,7 @@
   --color-surface-muted: var(--surface-muted);
   --color-surface-sunken: var(--surface-sunken);
   --color-surface-overlay: var(--surface-overlay);
+  --color-surface-inset: var(--surface-inset);
   --color-glass: var(--glass);
   --color-glass-border: var(--glass-border);
   --color-control: var(--control);
@@ -276,6 +282,7 @@
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-border-subtle: var(--border-subtle);
+  --color-border-inset: var(--border-inset);
   --color-focus-ring: var(--focus-ring);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
