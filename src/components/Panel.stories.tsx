@@ -42,8 +42,8 @@ export const BulkAction: Story = {
 export const AccountLinks: Story = {
   render: () => (
     <Demo label="Account" size="sm">
-      <a href="#profile" className="block px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-control">Profile</a>
-      <button type="button" className="block w-full px-inside-lg py-inside-sm text-left text-sm text-text-muted hover:bg-control">Sign out</button>
+      <a href="#profile" className="block px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-surface-hover">Profile</a>
+      <button type="button" className="block w-full px-inside-lg py-inside-sm text-left text-sm text-text-muted hover:bg-surface-hover">Sign out</button>
     </Demo>
   ),
 };
@@ -66,8 +66,8 @@ function InlineDemo() {
       <button ref={panel.buttonRef} type="button" className="btn-secondary btn-sm w-full" aria-expanded={open} aria-controls={panel.panelId} onClick={() => setOpen(o => !o)}>+ Add filter</button>
       {open && (
         <Panel panel={panel} size="sm" inline>
-          <button type="button" className="block w-full px-inside-lg py-inside-sm text-left text-sm text-text-muted hover:bg-control">Key filters</button>
-          <button type="button" className="block w-full px-inside-lg py-inside-sm text-left text-sm text-text-muted hover:bg-control">Mode filters</button>
+          <button type="button" className="block w-full px-inside-lg py-inside-sm text-left text-sm text-text-muted hover:bg-surface-hover">Key filters</button>
+          <button type="button" className="block w-full px-inside-lg py-inside-sm text-left text-sm text-text-muted hover:bg-surface-hover">Mode filters</button>
         </Panel>
       )}
     </div>

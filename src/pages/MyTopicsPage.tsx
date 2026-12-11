@@ -192,7 +192,7 @@ function MyTopicsPage() {
             <Card padding="none" className="overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-surface-muted text-text hover:bg-control">
+                  <thead className="bg-surface-muted text-text hover:bg-surface-hover">
                     <tr>
                       <th className="text-left p-inside-sm border-b border-border uppercase text-xs font-semibold tracking-wide">Name</th>
                       <th className="text-left p-inside-sm border-b border-border uppercase text-xs font-semibold tracking-wide">Category</th>
@@ -253,7 +253,7 @@ function MyTopicsPage() {
                                 renamed or deleted (the backend blocks it too) —
                                 show a discreet badge instead of the actions. */}
                             {item.isSystem ? (
-                              <span className="inline-flex items-center rounded-md px-inside-sm py-inside-xs text-xs font-medium text-text-subtle bg-control">
+                              <span className="inline-flex items-center rounded-md px-inside-sm py-inside-xs text-xs font-medium text-text-subtle bg-surface-muted">
                                 System
                               </span>
                             ) : (

@@ -9,7 +9,7 @@ import { cn } from '../utils/cn';
 // The icon-button recipe the ✕ uses, shared with the other small icon buttons (the ⋮⋮
 // drag handle of the Songlist sidebar, #185): 32px target, visible keyboard focus.
 export const ICON_BUTTON = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-sm motion-safe:transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-current disabled:opacity-50 disabled:cursor-not-allowed';
-export const ICON_BUTTON_QUIET = 'text-text-subtle hover:text-text hover:bg-control';
+export const ICON_BUTTON_QUIET = 'text-text-subtle hover:text-text hover:bg-surface-hover';
 
 export function CloseButton({
   label,

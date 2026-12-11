@@ -6,7 +6,7 @@ import { cn } from '../utils/cn';
 //
 // <ListSkeleton>       — a list/table placeholder: N grey bars.
 // <DetailPageSkeleton> — a detail page placeholder: a title bar + a content block.
-const BAR = 'rounded-sm bg-control motion-safe:animate-pulse';
+const BAR = 'rounded-sm bg-surface-muted motion-safe:animate-pulse';
 
 // `rows` matches what the surface usually shows (a page of entries, a shorter list of
 // collections); `className` lets a caller keep its own outer spacing.

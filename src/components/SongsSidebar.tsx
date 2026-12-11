@@ -807,7 +807,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                         key={id}
                         type="button"
                         onClick={() => { layout.onAdd(id); openSection[id](true); setAddMenuOpen(false); }}
-                        className="block w-full text-left px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-control hover:text-accent-text motion-safe:transition-colors"
+                        className="block w-full text-left px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-surface-hover hover:text-accent-text motion-safe:transition-colors"
                       >
                         {FILTER_SECTION_TITLES[id]}
                         {waitingReason(id) && (

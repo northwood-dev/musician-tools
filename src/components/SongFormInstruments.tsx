@@ -273,7 +273,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
                   {(instrumentLinks?.[instrumentType] || []).map((link, idx) => (
                     <div
                       key={`${link.url}-${idx}`}
-                      className="inline-flex items-center gap-between-sm rounded-md bg-control px-inside-md py-inside-xs text-sm text-text"
+                      className="inline-flex items-center gap-between-sm rounded-md bg-surface-muted px-inside-md py-inside-xs text-sm text-text"
                     >
                       <a
                         href={link.url}

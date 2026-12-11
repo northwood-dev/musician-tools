@@ -2027,7 +2027,7 @@ function Songs() {
 
   const SortHeader = ({ column, label, align = 'left' }: { column: string; label: string; align?: 'left' | 'right' }) => (
     <th
-      className={cn('p-inside-sm border-b border-border cursor-pointer hover:bg-control whitespace-nowrap', align === 'right' ? 'text-right pr-inside-lg' : 'text-left')}
+      className={cn('p-inside-sm border-b border-border cursor-pointer hover:bg-surface-hover whitespace-nowrap', align === 'right' ? 'text-right pr-inside-lg' : 'text-left')}
       onClick={() => handleSort(column)}
     >
       <div className={cn('flex items-center gap-between-xs', align === 'right' && 'justify-end')}>

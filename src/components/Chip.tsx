@@ -19,7 +19,7 @@ const ON = 'bg-accent text-text-on-accent hover:bg-accent-hover';
 // pass `pastel`; a song's own values (genres, languages, techniques) keep the accent.
 const onStyle = (pastel?: string) => (pastel ? cn(pastelFor(pastel), 'text-text-on-pastel hover:brightness-95') : ON);
 const OFF = 'border border-border-strong text-text-muted hover:bg-surface-hover';
-const NEUTRAL = 'bg-control text-text-muted';
+const NEUTRAL = 'bg-surface-muted text-text-muted';
 
 export function RemovableChip({
   label,

@@ -126,7 +126,8 @@
   --palette-ink-muted: #18233a;
   --palette-ink-hover: #1c2842;
   --palette-ink-edge: #172033;
-  --palette-ink-control-hover: #243251;
+  --palette-ink-control: #243251;
+  --palette-ink-control-hover: #2c3a58;
   --palette-ink-inset: #182238;
   --palette-ink-inset-edge: #26324d;
   --palette-rose-200: #fecdd3;
@@ -149,8 +150,8 @@
   --text-on-pastel: light-dark(var(--palette-slate-900), var(--palette-slate-900));
   --glass: light-dark(color-mix(in srgb, var(--palette-white) 80%, transparent), color-mix(in srgb, var(--palette-ink-page) 80%, transparent)); /* a frosted surface (over a blur) */
   --glass-border: light-dark(var(--palette-slate-200), var(--palette-slate-800));
-  --control: light-dark(var(--palette-slate-100), var(--palette-ink-hover)); /* a secondary button */
-  --control-hover: light-dark(var(--palette-slate-200), var(--palette-ink-control-hover));
+  --control: light-dark(var(--palette-white), var(--palette-ink-control)); /* a control resting above its surface: lighter in dark, lifted in light (#285) */
+  --control-hover: light-dark(var(--palette-slate-50), var(--palette-ink-control-hover));
   --surface-hover: light-dark(var(--palette-slate-100), var(--palette-ink-hover)); /* a hovered row or header on a raised surface */
   --selected: light-dark(var(--palette-blue-50), color-mix(in srgb, var(--palette-blue-900) 40%, transparent)); /* a selected table row */
   --selected-hover: light-dark(var(--palette-blue-100), color-mix(in srgb, var(--palette-blue-900) 60%, transparent));
