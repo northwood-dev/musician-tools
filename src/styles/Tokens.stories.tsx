@@ -16,13 +16,18 @@ const LAYOUT = ['--section', '--gutter', '--spacing-tap-target', '--spacing-head
 const RADII = names(/(--radius-[\w-]+)\s*:/g);
 const SHADOWS = names(/(--shadow-[\w-]+)\s*:/g);
 
-// The group a colour belongs to, from its name.
-const GROUPS: [string, RegExp][] = [
-  ['Surfaces', /^--(surface|backdrop)/],
+// The group a colour belongs to, from its name. A colour no group claims lands in Other, so
+// the page never hides a token.
+const PATTERNS: [string, RegExp][] = [
+  ['Surfaces', /^--(surface|backdrop|glass|control)/],
   ['Text', /^--text/],
   ['Lines', /^--(border|focus)/],
   ['Accent', /^--accent/],
   ['Statuses', /^--(danger|warning|success|info)/],
+];
+const GROUPS: [string, (name: string) => boolean][] = [
+  ...PATTERNS.map(([group, pattern]): [string, (name: string) => boolean] => [group, name => pattern.test(name)]),
+  ['Other', name => !PATTERNS.some(([, pattern]) => pattern.test(name))],
 ];
 
 function Heading({ children }: { children: ReactNode }) {
@@ -41,11 +46,11 @@ function Swatch({ name, scheme }: { name: string; scheme: 'light' | 'dark' }) {
 function Colours() {
   return (
     <>
-      {GROUPS.map(([group, test]) => (
+      {GROUPS.map(([group, belongs]) => (
         <section key={group}>
           <Heading>{group}</Heading>
           <div className="grid grid-cols-2 gap-1 text-text-subtle text-xs mb-1"><span>Light</span><span>Dark</span></div>
-          {COLOURS.filter(n => test.test(n)).map(n => (
+          {COLOURS.filter(belongs).map(n => (
             <div key={n} className="grid grid-cols-2 gap-1 mb-1">
               <Swatch name={n} scheme="light" />
               <Swatch name={n} scheme="dark" />

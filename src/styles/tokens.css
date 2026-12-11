@@ -111,6 +111,10 @@
   --surface-raised: light-dark(var(--palette-white), var(--palette-gray-800)); /* cards, panels */
   --surface-sunken: light-dark(var(--palette-white), var(--palette-gray-700)); /* fields */
   --surface-overlay: light-dark(var(--palette-white), var(--palette-gray-800)); /* dialogs, menus */
+  --glass: light-dark(color-mix(in srgb, var(--palette-white) 80%, transparent), color-mix(in srgb, var(--palette-gray-800) 80%, transparent)); /* a frosted surface (over a blur) */
+  --glass-border: light-dark(color-mix(in srgb, var(--palette-white) 20%, transparent), color-mix(in srgb, var(--palette-gray-700) 20%, transparent));
+  --control: light-dark(var(--palette-gray-100), var(--palette-gray-700)); /* a secondary button */
+  --control-hover: light-dark(var(--palette-gray-200), var(--palette-gray-600));
 
   /* The app backdrop: a diagonal gradient through three colours */
   --backdrop-from: light-dark(var(--palette-gray-50), var(--palette-gray-900));
@@ -121,11 +125,13 @@
   --text: light-dark(var(--palette-gray-900), var(--palette-gray-100));
   --text-muted: light-dark(var(--palette-gray-600), var(--palette-gray-300)); /* secondary text */
   --text-subtle: light-dark(var(--palette-gray-500), var(--palette-gray-400)); /* hints, meta */
+  --text-placeholder: light-dark(var(--palette-gray-400), var(--palette-gray-500));
   --text-on-accent: light-dark(var(--palette-white), var(--palette-white));
 
   /* Lines */
   --border: light-dark(var(--palette-gray-200), var(--palette-gray-700));
   --border-strong: light-dark(var(--palette-gray-300), var(--palette-gray-600)); /* field outlines */
+  --border-subtle: light-dark(var(--palette-gray-100), var(--palette-gray-700)); /* a card's edge */
   --focus-ring: light-dark(var(--palette-brand-200), var(--palette-brand-800));
 
   /* Accent: the brand colour, for the main action */
@@ -133,6 +139,9 @@
   --accent-hover: light-dark(var(--palette-brand-600), var(--palette-brand-700));
   --accent-soft: light-dark(var(--palette-brand-100), color-mix(in srgb, var(--palette-brand-900) 40%, transparent)); /* a light accent background */
   --accent-text: light-dark(var(--palette-brand-600), var(--palette-brand-400)); /* links and accent text on a surface */
+  --accent-control: light-dark(var(--palette-brand-500), var(--palette-brand-400)); /* a focused field's border, a checked box */
+  --accent-gradient-from: light-dark(var(--palette-brand-600), var(--palette-brand-400)); /* gradient text */
+  --accent-gradient-to: light-dark(var(--palette-purple-600), var(--palette-purple-400));
 
   /* Statuses: the colour itself (text, icons), a solid fill, and the soft box of a Notice */
   --danger: light-dark(var(--palette-red-600), var(--palette-red-400));
@@ -183,20 +192,29 @@
   --color-surface-raised: var(--surface-raised);
   --color-surface-sunken: var(--surface-sunken);
   --color-surface-overlay: var(--surface-overlay);
+  --color-glass: var(--glass);
+  --color-glass-border: var(--glass-border);
+  --color-control: var(--control);
+  --color-control-hover: var(--control-hover);
   --color-backdrop-from: var(--backdrop-from);
   --color-backdrop-via: var(--backdrop-via);
   --color-backdrop-to: var(--backdrop-to);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-text-subtle: var(--text-subtle);
+  --color-text-placeholder: var(--text-placeholder);
   --color-text-on-accent: var(--text-on-accent);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-border-subtle: var(--border-subtle);
   --color-focus-ring: var(--focus-ring);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
   --color-accent-text: var(--accent-text);
+  --color-accent-control: var(--accent-control);
+  --color-accent-gradient-from: var(--accent-gradient-from);
+  --color-accent-gradient-to: var(--accent-gradient-to);
   --color-danger: var(--danger);
   --color-danger-solid: var(--danger-solid);
   --color-danger-solid-hover: var(--danger-solid-hover);
