@@ -41,7 +41,7 @@ export function Page({
   className?: string;
 }) {
   return (
-    <div className={cn(WIDTH[width], 'mx-auto px-gutter py-section', className)}>
+    <div className={cn('w-full', WIDTH[width], 'mx-auto px-gutter py-section', className)}>
       {title && (
         <div className="mb-between-xl flex flex-wrap items-start justify-between gap-between-md">
           <div className="min-w-0">

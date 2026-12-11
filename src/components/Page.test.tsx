@@ -22,3 +22,11 @@ test.each(['content', 'wide'] as const)('the %s width renders', (width) => {
   render(<Page width={width} title="Profile"><p>x</p></Page>);
   expect(screen.getByRole('heading', { level: 1, name: 'Profile' })).toBeInTheDocument();
 });
+
+// In the app the frame sits in a flex column (<main>), where `mx-auto` alone shrinks it to
+// its content: a page of short fields (Profile) fell to a third of its width. It takes the
+// full width, up to its maximum.
+test('the frame takes the full width, up to its maximum', () => {
+  const { container } = render(<Page width="content" title="Profile"><input aria-label="x" /></Page>);
+  expect(container.firstElementChild).toHaveClass('w-full', 'max-w-3xl', 'mx-auto');
+});
