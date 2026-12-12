@@ -7,7 +7,7 @@ export default function HomePage() {
   const { isAuthenticated, user } = useAuth();
 
   return (
-    <div className="flex-1 bg-app flex items-center justify-center px-gutter">
+    <div className="flex-1 flex items-center justify-center px-gutter">
       <div className="max-w-2xl w-full text-center space-y-between-xl">
         {isAuthenticated && user ? (
           <div className="space-y-between-xl">

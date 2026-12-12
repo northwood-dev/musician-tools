@@ -76,7 +76,7 @@ function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-app flex items-center justify-center px-gutter py-section">
+    <div className="min-h-screen flex items-center justify-center px-gutter py-section">
       <div className="w-full max-w-md space-y-between-xl">
         {/* Logo & Header */}
         <div className="text-center space-y-between-lg">
@@ -195,7 +195,7 @@ function LoginPage() {
             <div className="w-full border-t border-border"></div>
           </div>
           <div className="relative flex justify-center text-sm">
-            <span className="px-inside-sm bg-app text-text-subtle">
+            <span className="px-inside-sm bg-surface text-text-subtle">
               Demo credentials available
             </span>
           </div>

@@ -128,12 +128,12 @@ test('buttons rise: a tinted shadow for the full ones, a soft one for the second
   expect(applied('btn-secondary')).toEqual(expect.arrayContaining(['shadow-control', 'enabled:hover:-translate-y-px']));
 });
 
-// #298 — the app backdrop (body, app frame, full-screen error fallback) is the page surface,
-// plain: no gradient left from before phase B.
-test('the app backdrop is the page surface, plain', () => {
-  const rule = /@utility\s+bg-app\s*\{([^}]*)\}/.exec(CSS)?.[1] ?? '';
-  expect(rule).toMatch(/@apply\s+bg-surface\s*;/);
-  expect(rule).not.toMatch(/gradient/);
+// #323 (#299, after #298) — the app backdrop is painted once, by the <body>, with the page surface
+// token; no alias utility for it (a page needn't repaint it).
+test('the body paints the backdrop with the page surface, and nothing else is the backdrop', () => {
+  const body = /\bbody\s*\{[^}]*@apply([^;]*);/.exec(CSS)?.[1].split(/\s+/) ?? [];
+  expect(body).toContain('bg-surface');
+  expect(CSS).not.toMatch(/@utility\s+bg-app\b/);
 });
 
 // #309 — two button heights (#287). A normal button is a field's height by construction: the

@@ -6,7 +6,6 @@ import VerifyEmailBanner from './components/VerifyEmailBanner';
 import Footer from './components/Footer';
 import { KeyboardShortcutsHelp } from './components/KeyboardShortcutsHelp';
 import { useKeyboardShortcut } from './hooks/useKeyboardShortcut';
-import { APP_BACKGROUND } from './constants/appBackground';
 
 // Story 18.1 — root layout element of the data-router: the app chrome
 // (header / verify-email banner / footer) around the routed page rendered in the
@@ -22,14 +21,14 @@ export function RootLayout() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-surface flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <p>Loading…</p>
       </div>
     );
   }
 
   return (
-    <div className={`flex flex-col min-h-screen ${APP_BACKGROUND}`}>
+    <div className="flex flex-col min-h-screen">
       <Header />
       <VerifyEmailBanner />
       <main className="flex-1 flex flex-col">

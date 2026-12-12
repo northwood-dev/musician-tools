@@ -106,7 +106,7 @@ function MyInstrumentsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-app text-text">
+    <div className="min-h-screen text-text">
       <ConfirmDialog
         isOpen={!!deleteUid}
         title="Delete instrument"

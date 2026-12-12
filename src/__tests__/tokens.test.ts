@@ -131,8 +131,8 @@ describe('readable text', () => {
 // #297, #298 — retired token names. The small resting shadow and its outline are named after
 // what they are (`rest`), not after the nested card they were first made for; the nested card's
 // dark palette entries follow its tone (`ink-nested`); the backdrop's three gradient stops, which
-// only copied the page surface since phase B (#281), are gone (the backdrop brick paints the
-// surface, globalStylesheetDrift). A retired name used in a component would generate no style
+// only copied the page surface since phase B (#281), are gone (the <body> paints the page
+// surface, #299, globalStylesheetDrift). A retired name used in a component would generate no style
 // and fail silently, so the source is checked too, not only the stylesheet.
 const RETIRED = /\b(shadow-nested|border-nested|ink-inset|backdrop-(from|via|to))\b/;
 

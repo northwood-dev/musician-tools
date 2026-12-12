@@ -695,7 +695,7 @@ function MySessionsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-app text-text">
+    <div className="min-h-screen text-text">
       <ConfirmDialog
         isOpen={!!deleteSessionUid}
         title="Delete session"
