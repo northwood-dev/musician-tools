@@ -6,6 +6,7 @@ import { GlobalToastProvider } from '../contexts/GlobalToastProvider';
 import { useAuth } from '../contexts/AuthContext';
 import { catalogService, CatalogNotFoundError, CollectionNotFoundError } from '../services/catalogService';
 import { ROUTER_FUTURE } from '../routerFuture';
+import { pressOutside } from '../test/pressOutside';
 
 jest.mock('../contexts/AuthContext', () => ({ useAuth: jest.fn() }));
 // Complete mock derived from the real service's keys — a page calling one more method
@@ -499,7 +500,7 @@ describe('#135: the Add to collection menu closes like its ✕ on an outside cli
 
   test('an outside click closes it', async () => {
     await openAddMenu();
-    fireEvent.mouseDown(screen.getByText('Zombie'));
+    await pressOutside(screen.getByText('Zombie'));
     expect(menuOpen()).toBe(false);
   });
 
@@ -515,7 +516,7 @@ describe('#135: the Add to collection menu closes like its ✕ on an outside cli
     await openAddMenu();
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(menuOpen()).toBe(false);
-    expect(screen.getByRole('button', { name: 'Add to collection' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add to collection' })).toHaveFocus());
   });
 });
 

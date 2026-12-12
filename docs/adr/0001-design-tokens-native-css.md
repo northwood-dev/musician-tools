@@ -26,10 +26,24 @@
    - Its theme maps utilities to them (`bg-surface-raised`, `p-inside-md`, `gap-between-sm`, `px-gutter`).
    - Native CSS (nesting, container queries, `:has()`) is welcome inside bricks.
    - Values that depend on neither theme nor screen (intent spacings, radii, shadows) are declared in Tailwind's theme directly. Tailwind emits each one as a custom property too.
-6. **Our own bricks, not shadcn/ui.**
-   - We keep the Storybook stories and drift guards we already have.
+6. **Our own bricks, not shadcn/ui; a Radix primitive inside a brick when it brings a real behaviour gain** (#308).
+   - We keep the Storybook stories and drift guards we already have, and each brick keeps its name: Radix replaces its inner mechanics, styled with our tokens; its interface follows the behaviour (`<Panel>` now owns its button and open state, #314). Radix is imported only inside the bricks (a guard checks it for Popover). shadcn/ui's copied components bring their own token names (`bg-background`, `border-input`…), which the guards refuse.
    - Variants use `cva` and `cn()` (clsx + tailwind-merge).
-   - A Radix primitive is added only when a widget needs it.
+   - A brick moves to Radix only for a real gain: focus, Escape and outside press, positioning, screen readers, a known bug. Each migration costs tests, so a simple brick without trouble stays as it is.
+   - **On Radix:** `<Select>` (Radix Select, #293) and `<Panel>` (Radix Popover, #308: the bulk-action panels, "+ Add filter", "Add to collection", the header's account menu), with its sheet form `<PanelSheet>` for a panel hanging from a whole bar (the header's mobile menu ☰).
+   - **Native or hand-written, on purpose:**
+     - `<Dialog>`: the native `<dialog>`, whose top layer and focus trap are the browser's (#203, #205);
+     - `<Tabs>`: hand-written keyboard, tested;
+     - `<Disclosure>`: a plain toggle;
+     - Toast / Notice / LiveNotice: always-mounted live regions (#225), unlike Radix Toast's provider model;
+     - tooltips: native `title=`, since Radix Tooltip doesn't work on touch.
+
+     The type-to-filter lists have no Radix primitive (#313).
+   - **The way back to native**, one brick at a time and with no screen change, since everything goes through the bricks:
+     - `<Select>` → `appearance: base-select` once Firefox ships it;
+     - `<Panel>` → the native Popover API + CSS anchor positioning once anchor positioning is complete in every browser (Baseline since January 2026, still partial in Safari 26 and some Firefox releases).
+
+     Watch caniuse ("appearance: base-select", "CSS Anchor Positioning").
 7. **Raw values can't come back.** Once every zone is migrated (#278):
    - Tailwind's default palette is removed, so `gray-700` doesn't exist; the spacing scale stays for sizes, and a guard keeps `p-5` out of padding, margin and gap (see Consequences);
    - arbitrary `[...]` values are refused;

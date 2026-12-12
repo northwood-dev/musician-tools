@@ -19,3 +19,35 @@ test('the guard catches what it should (probe)', () => {
 test('no button-opened panel frame is written by hand outside <Panel>', () => {
   expect(linesWith(handWrittenPanel, [OWNER])).toEqual([]);
 });
+
+// #317 (#308) — a panel's dismiss behaviour (outside press, Escape, focus back) comes from the
+// <Panel> brick on Radix Popover. A hand-written document press listener (the old
+// useDismissablePanel, the mobile menu's own handler) can't come back.
+export const handWrittenOutsidePress = (line: string) =>
+  /\.addEventListener\(\s*['"](mousedown|pointerdown|touchstart)['"]/.test(line);
+
+test('the outside-press guard catches what it should (probe)', () => {
+  expect(handWrittenOutsidePress("    document.addEventListener('mousedown', onPress);")).toBe(true);
+  expect(handWrittenOutsidePress('document.addEventListener("pointerdown", onPress, true);')).toBe(true);
+  expect(handWrittenOutsidePress("window.addEventListener('touchstart', close)")).toBe(true);
+  expect(handWrittenOutsidePress("document.addEventListener('keydown', onKey);")).toBe(false);
+  expect(handWrittenOutsidePress('<Panel open={open} onOpenChange={setOpen} trigger={button}>')).toBe(false);
+});
+
+test('no hand-written outside-press listener: a panel closes through <Panel>', () => {
+  expect(linesWith(handWrittenOutsidePress)).toEqual([]);
+});
+
+// #308 review — Radix Popover lives in the <Panel> brick only (ADR 0001, decision 6): a screen
+// that imports it re-implements the brick's behaviour (focus on open, no aria-haspopup…).
+export const importsPopover = (line: string) => /from\s+['"]@radix-ui\/react-popover['"]/.test(line);
+
+test('the Popover-import guard catches what it should (probe)', () => {
+  expect(importsPopover("import * as Popover from '@radix-ui/react-popover';")).toBe(true);
+  expect(importsPopover('import { Root } from "@radix-ui/react-popover";')).toBe(true);
+  expect(importsPopover("import * as RadixSelect from '@radix-ui/react-select';")).toBe(false);
+});
+
+test('Radix Popover is used only inside the <Panel> brick', () => {
+  expect(linesWith(importsPopover, [OWNER])).toEqual([]);
+});

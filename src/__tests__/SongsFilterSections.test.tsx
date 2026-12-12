@@ -1,5 +1,6 @@
-import { screen, fireEvent, within, act } from '@testing-library/react';
+import { screen, fireEvent, within, act, waitFor } from '@testing-library/react';
 import { renderSongs } from '../test/renderSongs';
+import { pressOutside } from '../test/pressOutside';
 import { chooseOption } from '../test/chooseOption';
 
 // #185 / #198: the user adds and removes Songlist sidebar sections; the layout is saved on the account.
@@ -135,10 +136,10 @@ test('the "+ Add filter" menu closes on Escape and on an outside click', async (
   openAddMenu();
   fireEvent.keyDown(document, { key: 'Escape' });
   expect(screen.queryByRole('group', { name: 'Add a filter' })).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: '+ Add filter' })).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole('button', { name: '+ Add filter' })).toHaveFocus());
 
   openAddMenu();
-  fireEvent.mouseDown(document.body);
+  await pressOutside(document.body);
   expect(screen.queryByRole('group', { name: 'Add a filter' })).not.toBeInTheDocument();
 });
 

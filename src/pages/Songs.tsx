@@ -142,12 +142,9 @@ function Songs() {
   };
   // #71: one bulk panel open at a time.
   const [bulkInstrumentOpen, setBulkInstrumentOpen] = useState(false);
-  const toggleBulkPlaylistPicker = () => {
-    if (bulkPlaylistOpen) closeBulkPlaylistPicker();
-    else {
-      setBulkInstrumentOpen(false);
-      setBulkPlaylistOpen(true);
-    }
+  const openBulkPlaylistPicker = () => {
+    setBulkInstrumentOpen(false);
+    setBulkPlaylistOpen(true);
   };
   const setBulkInstrumentPanel = (open: boolean) => {
     if (open) closeBulkPlaylistPicker();
@@ -2236,7 +2233,7 @@ function Songs() {
           setLanguageAccordionOpen={setLanguageAccordionOpen}
           languageFilterOptions={languageFilterOptions}
           bulkPlaylistOpen={bulkPlaylistOpen}
-          toggleBulkPlaylistPicker={toggleBulkPlaylistPicker}
+          openBulkPlaylistPicker={openBulkPlaylistPicker}
           closeBulkPlaylistPicker={closeBulkPlaylistPicker}
           playlists={playlists}
           playlistsLoadStatus={playlistsLoadStatus}
