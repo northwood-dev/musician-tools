@@ -260,3 +260,21 @@
     }
   }
 }
+
+/* PROTOTYPE #287 — throwaway (branch prototype/287-buttons). Unlayered, so it wins. */
+html[data-p287] :is(.btn-primary, .btn-secondary, .btn-danger) { padding-block: 0.625rem; border: 1px solid transparent; }
+html[data-p287] .btn-sm { padding-block: 0.4375rem; }
+html[data-p287="B"] li.bg-surface-nested :is(.btn-secondary, .btn-danger).btn-sm {
+  background: none; box-shadow: none; border: 0; padding: 0; transform: none;
+  color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px;
+}
+html[data-p287="B"] li.bg-surface-nested .btn-danger.btn-sm { color: var(--danger); }
+html[data-p287="C"] li.bg-surface-nested :is(.btn-secondary, .btn-danger).btn-sm {
+  font-size: 0; width: 2.25rem; height: 2.25rem; padding: 0; justify-content: center;
+  background: none; box-shadow: none; border: 0; transform: none; color: var(--text-subtle);
+}
+html[data-p287="C"] li.bg-surface-nested :is(.btn-secondary, .btn-danger).btn-sm:hover { background: var(--surface-hover); color: var(--text); }
+html[data-p287="C"] li.bg-surface-nested .btn-secondary.btn-sm::before { content: '✎'; font-size: 1rem; }
+html[data-p287="C"] li.bg-surface-nested .btn-danger.btn-sm::before { content: '🗑\FE0E'; font-size: 1rem; }
+html[data-p287="C"] li.bg-surface-nested .btn-danger.btn-sm:hover { color: var(--danger); }
+html:is([data-p287="B"], [data-p287="C"]) button.h-8.w-8 { width: 2.25rem; height: 2.25rem; }

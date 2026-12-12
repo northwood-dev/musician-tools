@@ -1,3 +1,4 @@
+import { PrototypeButtons287 } from './components/PrototypeButtons287';
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
@@ -35,6 +36,7 @@ export function RootLayout() {
       <main className="flex-1 flex flex-col">
         <Outlet />
       </main>
+      <PrototypeButtons287 />
       <Footer onShowShortcuts={isAuthenticated ? () => setShortcutsHelpOpen(true) : undefined} />
       {isAuthenticated && <KeyboardShortcutsHelp open={shortcutsHelpOpen} onClose={() => setShortcutsHelpOpen(false)} />}
     </div>
