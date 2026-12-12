@@ -376,7 +376,9 @@
   /* A field's block padding (#285): a little more than inside-sm, so the text clears the
      rounded-lg curve. */
   --spacing-field-block: 0.625rem;
-  --spacing-button-sm-block: 0.4375rem; /* a small button's block padding: 20 px line + 2 × 7 px + 2 px border = 36 px (#287) */
+
+  /* A small button's block padding (#287): 20 px line + 2 × 7 px + 2 px border = 36 px. */
+  --spacing-button-sm-block: 0.4375rem;
 
   /* The sticky header's height, and the gap under it */
   --spacing-header: 4rem;

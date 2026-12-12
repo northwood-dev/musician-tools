@@ -14,7 +14,7 @@ import {
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { FILTER_SECTION_TITLES, type FilterSectionId } from '../utils/filterSections';
-import { ICON_BUTTON, ICON_BUTTON_QUIET } from './CloseButton';
+import { ICON_BUTTON, ICON_BUTTON_QUIET } from './iconButton';
 
 // #199: the Songlist sidebar sections reorder by drag & drop, with dnd-kit (the standard
 // React library, no home-made drag code). A section is grabbed by the ⋮⋮ handle in its

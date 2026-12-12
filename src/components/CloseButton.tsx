@@ -1,19 +1,12 @@
 import type { MouseEvent } from 'react';
 import { cn } from '../utils/cn';
+import { ICON_BUTTON, ICON_BUTTON_QUIET } from './iconButton';
 
 // The ✕ of the button block (#154): close a panel, dismiss a message, clear a field,
 // remove an item. `label` is REQUIRED — it is the accessible name and the tooltip — so no
-// ✕ can ship as an unnamed "✕ button" again (three did before). A 36px target (a small button's
-// height, #287) with a visible keyboard focus. `tone="inherit"` takes the surrounding text colour (inside a
-// coloured Notice); the default is a quiet grey. Position it with `className`.
-// The icon-button recipe the ✕ uses, shared with the other small icon buttons (the ⋮⋮
-// drag handle of the Songlist sidebar, #185): 36px target (#287), visible keyboard focus.
-export const ICON_BUTTON = 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm motion-safe:transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-current disabled:opacity-50 disabled:cursor-not-allowed';
-export const ICON_BUTTON_QUIET = 'text-text-subtle hover:text-text hover:bg-surface-hover';
-// A raised round control, for an icon button that stands alone as a control rather than inside a
-// row: the header's menu, theme and account buttons, the Songlist sidebar's » / « toggles (#287).
-export const ICON_BUTTON_RAISED = 'bg-control text-text ring-1 ring-border-rest shadow-rest hover:bg-control-hover';
-
+// ✕ can ship as an unnamed "✕ button" again (three did before). An icon button (iconButton.ts:
+// 36 px round, visible keyboard focus). `tone="inherit"` takes the surrounding text colour (inside
+// a coloured Notice); the default is quiet. Position it with `className`.
 export function CloseButton({
   label,
   onClick,

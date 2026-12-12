@@ -18,6 +18,8 @@ const RECIPES: { what: string; all: RegExp[]; unless?: RegExp }[] = [
   { what: 'a size override on a btn-* class (use btn-sm)', all: [/\bbtn-(primary|secondary|danger|link)\b/, /(^|[\s'"`])(p[xy]?-(\d+(\.\d+)?|inside-\w+)|text-(xs|sm|base|lg))(?=[\s'"`]|$)/] },
   // #309: a button's height comes from its recipe (normal = a field's, small = btn-sm). Only the
   // tap target may raise it.
+  // #287 review: any block padding (py, pt, pb), named or not, sets the height too.
+  { what: 'a block padding written on a btn-* class (the recipe sets the height; use btn-sm for small)', all: [/\bbtn-(primary|secondary|danger|link)\b/, /(^|[\s'"`])p[ytb]-[\w.-]+(?=[\s'"`]|$)/] },
   { what: 'a height written on a btn-* class (the recipe sets it; use btn-sm for small)', all: [/\bbtn-(primary|secondary|danger|link)\b/, /(^|[\s'"`])(min-)?h-(?!tap-target(?=[\s'"`]|$))[\w./-]+(?=[\s'"`]|$)/] },
 ];
 
@@ -40,7 +42,11 @@ export function handWritten(line: string): string[] {
 test('the guard catches a height written on a button (probe)', () => {
   expect(handWritten('className="btn-primary h-10"')).toHaveLength(1);
   expect(handWritten('className="btn-secondary btn-sm min-h-9"')).toHaveLength(1);
-  expect(handWritten('className="btn-danger py-inside-xs"')).toHaveLength(1);
+  expect(handWritten('className="btn-danger py-inside-xs"')).not.toEqual([]);
+  // #287 review: any block padding, named or not, is the recipe's.
+  expect(handWritten('className="btn-primary py-button-sm-block"')).not.toEqual([]);
+  expect(handWritten('className="btn-secondary pt-inside-xs"')).not.toEqual([]);
+  expect(handWritten('className="btn-danger pb-field-block"')).not.toEqual([]);
   expect(handWritten('className="btn-primary btn-sm min-h-tap-target"')).toEqual([]);
   expect(handWritten('className="btn-primary w-full justify-center"')).toEqual([]);
   expect(handWritten('className="h-9 w-9 rounded-full"')).toEqual([]);

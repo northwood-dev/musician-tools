@@ -65,7 +65,7 @@ export default function SonglistCatalogSuggestions({
             {state.items.map(entry => (
               <li key={entry.uid} className="flex flex-col sm:flex-row sm:items-center gap-between-sm py-inside-sm">
                 <SongName song={entry} truncate className="flex-1" />
-                <CatalogAddButton entry={entry} existingSong={findExisting(entry)} addAs={addAs} onAdded={onAdded} />
+                <CatalogAddButton size="sm" entry={entry} existingSong={findExisting(entry)} addAs={addAs} onAdded={onAdded} />
               </li>
             ))}
           </ul>
