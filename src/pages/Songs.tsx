@@ -39,6 +39,7 @@ import { RemovableChip } from '../components/Chip';
 import { withSongIfAbsent } from '../hooks/useSonglistMatcher';
 import { songLabel } from '../utils/songLabel';
 import { SongInline } from '../components/SongName';
+import { Chevron } from '../components/Chevron';
 
 const initialSong: CreateSongDTO = {
   title: '',
@@ -2028,12 +2029,12 @@ function Songs() {
     <th
       className={cn('p-inside-sm border-b border-border cursor-pointer hover:bg-surface-hover whitespace-nowrap', align === 'right' ? 'text-right pr-inside-lg' : 'text-left')}
       onClick={() => handleSort(column)}
+      // The sorted column says so to assistive tech; its chevron is only the picture of it.
+      aria-sort={sortColumn === column ? (sortDirection === 'asc' ? 'ascending' : 'descending') : undefined}
     >
       <div className={cn('flex items-center gap-between-xs', align === 'right' && 'justify-end')}>
         {label}
-        {sortColumn === column && (
-          <span className="text-sm">{sortDirection === 'asc' ? '▲' : '▼'}</span>
-        )}
+        {sortColumn === column && <Chevron direction={sortDirection === 'asc' ? 'up' : 'down'} className="h-3.5 w-3.5" />}
       </div>
     </th>
   );

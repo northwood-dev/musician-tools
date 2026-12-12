@@ -1,6 +1,7 @@
 import * as RadixSelect from '@radix-ui/react-select';
 import type { Ref } from 'react';
 import { cn } from '../utils/cn';
+import { Chevron } from './Chevron';
 
 // The drop-down menu brick (#293): replaces the native <select>, whose list was the operating
 // system's menu and ignored the look. Built on Radix Select (keyboard, type-ahead, screen
@@ -44,15 +45,6 @@ export type SelectProps = SelectBaseProps & EmptyValue;
 // the brick; screens only ever see "".
 const EMPTY = '__empty__';
 
-// The chevron of the field, and of the scroll arrows at the ends of a long list (pointing up there).
-function Chevron({ up = false }: { up?: boolean }) {
-  return (
-    <svg aria-hidden viewBox="0 0 20 20" className={cn('h-4 w-4 shrink-0 text-text-subtle', up && 'rotate-180')} fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="M5 8l5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 // Radix hides the list's scrollbar: a long list shows an arrow at the end that has more rows
 // (only while there are), and scrolls on hover or press (#293 review).
 const SCROLL_ARROW = 'flex items-center justify-center h-6 cursor-default';
@@ -85,7 +77,7 @@ export function Select({ value, onValueChange, options, placeholder, emptyLabel,
           sideOffset={4}
           className="z-50 w-select-trigger max-h-96 overflow-hidden p-inside-sm listbox-surface"
         >
-          <RadixSelect.ScrollUpButton className={SCROLL_ARROW}><Chevron up /></RadixSelect.ScrollUpButton>
+          <RadixSelect.ScrollUpButton className={SCROLL_ARROW}><Chevron direction="up" /></RadixSelect.ScrollUpButton>
           <RadixSelect.Viewport>
             {items.map(item => (
               <RadixSelect.Item

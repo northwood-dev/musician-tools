@@ -137,3 +137,19 @@ describe('Songs — last played sort with an active instrument filter', () => {
     PLAYS['song-b'] = [{ uid: 'pb', songUid: 'song-b', instrumentType: 'Guitar', instrumentUid: null, playedAt: '2026-03-02T10:00:00.000Z' }];
   });
 });
+
+// #289 (arrows pass) — the sorted column says so to assistive tech (aria-sort), and its arrow is a
+// drawn chevron, hidden from screen readers (the ▲ ▼ glyphs sat low and were the only signal).
+test('the sorted column header announces its direction, with a drawn arrow', async () => {
+  renderSongs();
+  await screen.findByText('Alpha');
+  const sorted = () => screen.getAllByRole('columnheader').find(h => h.getAttribute('aria-sort') && h.getAttribute('aria-sort') !== 'none');
+  const header = sorted();
+  expect(header).toBeDefined();
+  const before = header!.getAttribute('aria-sort');
+  expect(['ascending', 'descending']).toContain(before);
+  expect(header!.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+  expect(header!.textContent).not.toMatch(/[▲▼]/);
+  fireEvent.click(header!);
+  await waitFor(() => expect(sorted()?.getAttribute('aria-sort')).toBe(before === 'ascending' ? 'descending' : 'ascending'));
+});
