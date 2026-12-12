@@ -30,9 +30,9 @@ test('toggling the header shows the body, linked by aria-controls, and hides it 
   expect(screen.queryByText('Body content')).not.toBeInTheDocument();
 });
 
-// #289 — the arrow is a drawn triangle, centred on the row: the ▸ glyph sat low in its line box,
-// which showed once the arrow moved next to the title.
-test('the arrow toggles too, is a drawn triangle (not a glyph), and is hidden from assistive tech', () => {
+// #289 — the arrow is the app's drawn chevron, centred on the row: the ▸ glyph sat low in its line
+// box, which showed once the arrow moved next to the title.
+test('the arrow toggles too, is drawn (not a glyph), and is hidden from assistive tech', () => {
   const { container } = render(<Demo />);
   const arrow = container.querySelector('[aria-hidden="true"]')!;
   expect(arrow.tagName.toLowerCase()).toBe('svg');

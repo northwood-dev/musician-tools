@@ -1,14 +1,15 @@
 import { useId, type ReactNode } from 'react';
 import { cn } from '../utils/cn';
+import { Chevron } from './Chevron';
 
 // The collapsible-header block of the design pass (#141, #180, #182): one header for every
 // section that folds (the Songlist sidebar sections, the song form's Details and instrument
 // headers). The header is a button named by its title, with aria-expanded / aria-controls;
-// the arrow sits on the left, before the title (#289): a drawn triangle pointing right when
-// closed, rotated to point down when open (animated only under motion-safe). `aside` puts extra controls on the right, outside the header button
-// (a button can't hold buttons); `lead` puts one on the left of the title (the Songlist
-// sidebar's ⋮⋮ drag handle, #185). The body keeps its context's style (`bodyClassName`), and
-// is only rendered while open. Controlled by the caller (open + onToggle).
+// the arrow sits on the left, before the title (#289): the chevron, pointing right when closed,
+// down when open (animated only under motion-safe). `aside` puts extra controls on the right,
+// outside the header button (a button can't hold buttons); `lead` puts one on the left of the
+// title (the Songlist sidebar's ⋮⋮ drag handle, #185). The body keeps its context's style
+// (`bodyClassName`), and is only rendered while open. Controlled by the caller (open + onToggle).
 export function Disclosure({
   title,
   open,
@@ -64,20 +65,15 @@ export function Disclosure({
   );
 }
 
-// The one arrow of every collapsible header: a small triangle pointing right when closed, rotated
-// to point down when open (animated only under motion-safe). Drawn in SVG, centred on the row: the
-// ▸ glyph sat low in its line box, which showed once the arrow moved next to the title (#289).
+// The arrow of every collapsible header: the app's chevron (the drop-down menus' and the sort's),
+// pointing right when closed, turning to point down when open (animated only under motion-safe).
 // Exported for the mobile "Filters" button, whose region (the whole sidebar) lives elsewhere in
 // the page.
 export function DisclosureArrow({ open }: { open: boolean }) {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 10 10"
-      className={cn('h-2.5 w-2.5 shrink-0 text-text-subtle motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out', open && 'rotate-90')}
-      fill="currentColor"
-    >
-      <path d="M3 1.5 L8.5 5 L3 8.5 Z" />
-    </svg>
+    <Chevron
+      direction={open ? 'down' : 'right'}
+      className="h-3.5 w-3.5 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out"
+    />
   );
 }
