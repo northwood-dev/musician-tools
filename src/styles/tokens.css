@@ -267,6 +267,9 @@
      list itself, so it is read inline there, not resolved once on :root (unlike the other named
      sizes, in @theme static below). */
   --width-select-trigger: var(--radix-select-trigger-width);
+  /* The header's ☰ menu, as wide as the header it opens under (#316): Radix measures its anchor
+     and sets this on the menu itself, read inline there like the one above. */
+  --width-popover-anchor: var(--radix-popper-anchor-width);
 
   --color-*: initial;
   --color-surface: var(--surface);

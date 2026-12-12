@@ -3,6 +3,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import Header from '../components/Header';
 import { useAuth } from '../contexts/AuthContext';
 import { ROUTER_FUTURE } from '../routerFuture';
+import { pressOutside } from '../test/pressOutside';
 
 jest.mock('../contexts/AuthContext', () => ({ useAuth: jest.fn() }));
 const mockedUseAuth = useAuth as jest.Mock;
@@ -153,21 +154,57 @@ test('account dropdown: Escape closes it, and Sign out logs out', async () => {
 describe('#136: the account menu closes like the other menus', () => {
   beforeEach(() => mockedUseAuth.mockReturnValue({ isAuthenticated: true, logout: jest.fn() }));
 
-  test('an outside click closes it, a click inside does not', () => {
+  test('an outside click closes it, a click inside does not', async () => {
     renderHeader();
     fireEvent.click(accountToggle());
-    fireEvent.mouseDown(within(accountPanel()!).getByRole('link', { name: 'Profile' }));
+    await pressOutside(within(accountPanel()!).getByRole('link', { name: 'Profile' }));
     expect(accountPanel()).toBeInTheDocument();
-    fireEvent.mouseDown(document.body);
+    await pressOutside(document.body);
     expect(accountPanel()).toBeNull();
   });
 
-  test('Escape puts focus back on the account button', () => {
+  test('Escape puts focus back on the account button', async () => {
     renderHeader();
     const toggle = accountToggle();
     fireEvent.click(toggle);
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(accountPanel()).toBeNull();
-    expect(toggle).toHaveFocus();
+    await waitFor(() => expect(toggle).toHaveFocus());
+  });
+});
+
+// #316 (#308): the ☰ menu closes like the panels, and focus goes back to ☰.
+describe('#316: the mobile menu closes like the other menus', () => {
+  beforeEach(() => mockedUseAuth.mockReturnValue({ isAuthenticated: true, logout: jest.fn() }));
+  const hamburger = () => screen.getByRole('button', { name: /navigation menu/i });
+  const mobileNav = () => document.getElementById('mobile-nav');
+
+  test('Escape closes it and puts focus back on ☰', async () => {
+    renderHeader();
+    fireEvent.click(hamburger());
+    expect(mobileNav()).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(mobileNav()).toBeNull();
+    expect(hamburger()).toHaveAttribute('aria-expanded', 'false');
+    await waitFor(() => expect(hamburger()).toHaveFocus());
+  });
+
+  // As the panels (Panel.test): after an outside press, focus goes where the person pressed.
+  test('an outside press closes it, a press inside does not', async () => {
+    renderHeader();
+    fireEvent.click(hamburger());
+    await pressOutside(within(mobileNav()!).getByRole('link', { name: 'Topics' }));
+    expect(mobileNav()).toBeInTheDocument();
+    await pressOutside(screen.getByTestId('current-path'));
+    expect(mobileNav()).toBeNull();
+    expect(hamburger()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('a second press on ☰ closes it', async () => {
+    renderHeader();
+    fireEvent.click(hamburger());
+    await pressOutside(hamburger()); // the press that comes before the click on ☰
+    fireEvent.click(hamburger());
+    expect(mobileNav()).toBeNull();
   });
 });
