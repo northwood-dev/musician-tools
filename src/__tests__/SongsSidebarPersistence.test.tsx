@@ -69,3 +69,17 @@ test('the sidebar toggles are round 36 px icon buttons, not text pills', async (
   expect(collapse).toHaveClass('h-9', 'w-9', 'rounded-full', 'bg-control');
   expect(collapse.className).not.toMatch(/\bbtn-/);
 });
+
+// #289 — one arrow in the app: the toggles hold the drawn chevron (right to expand, left to
+// collapse), not the » « glyphs.
+test('the sidebar toggles hold the drawn chevron, not a glyph', async () => {
+  localStorage.setItem('songsSidebarExpanded', 'false');
+  renderSongs();
+  const expand = screen.getByLabelText('Expand sidebar');
+  expect(expand.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+  expect(expand).toHaveTextContent('');
+  fireEvent.click(expand);
+  const collapse = await screen.findByLabelText('Collapse sidebar');
+  expect(collapse.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+  expect(collapse).toHaveTextContent('');
+});

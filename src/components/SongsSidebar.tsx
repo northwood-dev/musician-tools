@@ -9,6 +9,7 @@ import { CloseButton } from './CloseButton';
 import { ICON_BUTTON_RAISED_ROUND } from './iconButton';
 import { Notice } from './Notice';
 import { Panel, PANEL_ITEM } from './Panel';
+import { Chevron } from './Chevron';
 import { SectionDragHandle, SortableFilterSections, SortableSection } from './SortableFilterSections';
 import {
   FILTER_SECTION_IDS,
@@ -693,12 +694,12 @@ export default function SongsSidebar(props: SongsSidebarProps) {
             aria-label="Expand sidebar"
             onClick={() => props.setSidebarExpanded(true)}
           >
-            »
+            <Chevron direction="right" className="text-current" />
           </button>
         </div>
       )}
       <div className={cn('p-inside-lg space-y-between-md', !props.sidebarExpanded && 'lg:hidden')}>
-          {/* On mobile this row only ever holds "Clear all" (the title and «-collapse are
+          {/* On mobile this row only ever holds "Clear all" (the title and the collapse button are
               desktop-only), so hide it entirely when there's nothing to show — no ghost gap. */}
           <div className={cn(props.hasActiveFilters ? 'flex' : 'hidden', 'lg:flex items-center justify-between mb-between-sm')}>
             <div className="flex items-center gap-between-sm">
@@ -721,7 +722,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               aria-label="Collapse sidebar"
               onClick={() => props.setSidebarExpanded(false)}
             >
-              «
+              <Chevron direction="left" className="text-current" />
             </button>
           </div>
           {layout?.saveFailed && (
