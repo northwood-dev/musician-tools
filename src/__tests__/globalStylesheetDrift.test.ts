@@ -121,7 +121,7 @@ test('a radio is drawn on the tokens too: a round field, the accent with a dot w
 const applied = (name: string) => (new RegExp(`\\.${name}\\s*\\{[^}]*@apply([^;]*);`).exec(CSS)?.[1] ?? '').split(/\s+/);
 
 test('a field rests above its card: field surface and edge, a lift shadow', () => {
-  expect(applied('input-base')).toEqual(expect.arrayContaining(['bg-surface-field', 'border-border-field', 'shadow-nested']));
+  expect(applied('input-base')).toEqual(expect.arrayContaining(['bg-surface-field', 'border-border-field', 'shadow-rest']));
 });
 
 test('buttons rise: a tinted shadow for the full ones, a soft one for the secondary, a lift on hover', () => {

@@ -126,3 +126,11 @@ describe('readable text', () => {
     }
   });
 });
+
+// #297 — the small resting shadow and its outline are named after what they are, not after the
+// nested card they were first made for; the nested card's dark palette entries follow its tone.
+test('the resting shadow and outline have honest names; the old ones are gone', () => {
+  const names = [...rootDecls, ...theme].map(d => d.name);
+  expect(names).toEqual(expect.arrayContaining(['--shadow-rest', '--border-rest', '--color-border-rest', '--palette-ink-nested', '--palette-ink-nested-edge']));
+  for (const old of ['--shadow-nested', '--border-nested', '--color-border-nested', '--palette-ink-inset', '--palette-ink-inset-edge']) expect(names).not.toContain(old);
+});
