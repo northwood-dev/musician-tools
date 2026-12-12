@@ -53,3 +53,17 @@ test('content on the left comes before the title and stays outside the header bu
   expect(header).not.toContainElement(handle);
   expect(handle.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
+
+// #325 (#289) — the arrow sits on the left, before the title (a lead control, the sidebar's drag
+// handle, stays first); the row's own controls (aside) stay on the right.
+test('the arrow comes before the title, the aside controls after it', () => {
+  render(<Demo lead={<span>handle</span>} aside={<button type="button">Remove</button>} />);
+  const header = screen.getByRole('button', { name: 'Genre filters' });
+  const arrow = screen.getByText('▸');
+  const handle = screen.getByText('handle');
+  const remove = screen.getByRole('button', { name: 'Remove' });
+  const follows = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(follows(handle, arrow)).toBe(true);
+  expect(follows(arrow, header)).toBe(true);
+  expect(follows(header, remove)).toBe(true);
+});
