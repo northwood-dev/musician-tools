@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { SongForm } from '../components/SongForm';
 import type { CreateSongDTO } from '../services/songService';
+import { chooseOption } from '../test/chooseOption';
 
 const baseForm: CreateSongDTO = {
   title: '',
@@ -49,12 +50,35 @@ function renderForm(overrides: Partial<CreateSongDTO> = {}, extraProps: Partial<
   return { onChange, onSetDurationSeconds, onSetStreamingLinks };
 }
 
-test('updates time signature select and calls onChange', () => {
+// The changed field, as the form's onChange receives it.
+const changed = (onChange: jest.Mock) => onChange.mock.calls.map(([e]) => ({ name: e.target.name, value: e.target.value }));
+
+test('updates time signature select and calls onChange', async () => {
   const { onChange } = renderForm();
   fireEvent.click(screen.getByText('Details'));
-  const select = screen.getByLabelText('Time Signature') as HTMLSelectElement;
-  fireEvent.change(select, { target: { value: '4/4' } });
-  expect(onChange).toHaveBeenCalled();
+  await chooseOption(screen.getByRole('combobox', { name: 'Time Signature' }), '4/4');
+  expect(changed(onChange)).toEqual([{ name: 'timeSignature', value: '4/4' }]);
+});
+
+// #301 — Key, Mode and Time signature are styled menus (the Select brick): empty, each shows its
+// prompt; set, each can be cleared from its list.
+test('Key, Mode and Time signature show their prompt while empty', () => {
+  renderForm();
+  fireEvent.click(screen.getByText('Details'));
+  expect(screen.getByRole('combobox', { name: 'Key' })).toHaveTextContent('Select a key');
+  expect(screen.getByRole('combobox', { name: 'Mode' })).toHaveTextContent('Select a mode');
+  expect(screen.getByRole('combobox', { name: 'Time Signature' })).toHaveTextContent('Select a time signature');
+});
+
+test.each([
+  ['Key', { key: 'E' }, 'No key', 'key'],
+  ['Mode', { mode: 'Minor' }, 'No mode', 'mode'],
+  ['Time Signature', { timeSignature: '3/4' }, 'No time signature', 'timeSignature'],
+] as const)('a set %s is cleared from its list', async (label, overrides, clearLabel, name) => {
+  const { onChange } = renderForm(overrides);
+  fireEvent.click(screen.getByText('Details'));
+  await chooseOption(screen.getByRole('combobox', { name: label }), clearLabel);
+  expect(changed(onChange)).toEqual([{ name, value: '' }]);
 });
 
 test('renders the Duration (m:ss) field and shows stored seconds as m:ss', () => {

@@ -109,6 +109,9 @@
   }
 }
 
+/* The chosen option of a drop-down menu (#293): Radix marks it data-state="checked". */
+@custom-variant chosen (&[data-state="checked"]);
+
 /* The app's backdrop (#269): the body, the app frame and the full-screen error fallback.
    Plain since phase B (#281): the page surface (#298). */
 @utility bg-app {

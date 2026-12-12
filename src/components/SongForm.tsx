@@ -7,6 +7,7 @@ import SongFormInstruments from './SongFormInstruments';
 import { parseDurationToSeconds, formatSecondsToMmss } from '../utils/duration';
 import { DuplicateBanner } from './DuplicateBanner';
 // Shared option lists (story 19.5) — single source used by the Catalog curator form too.
+import { Select } from './Select';
 import { keyOptions, timeSignatureOptions, modeOptions, genreOptions, languageOptions } from '../utils/songFieldOptions';
 import { handleComboKeyDown, useScrollHighlightIntoView, comboboxInputAria, comboboxOptionAria } from '../utils/comboboxKeyboard';
 import { AutocompleteInput } from './AutocompleteInput';
@@ -456,55 +457,43 @@ export function SongForm(props: SongFormProps) {
           </Field>
           <Field label="Time Signature">
             {control => (
-              <select
+              <Select
                 {...control}
-                className="input-base"
-                name="timeSignature"
                 value={form.timeSignature || ''}
-                onChange={onChange}
+                onValueChange={value => onChange({ target: { name: 'timeSignature', value } } as React.ChangeEvent<HTMLSelectElement>)}
+                options={timeSignatureOptions}
+                placeholder="Select a time signature"
+                clearLabel="No time signature"
                 disabled={loading}
-              >
-                <option value="">Select a time signature</option>
-                {timeSignatureOptions.map(ts => (
-                  <option key={ts} value={ts}>{ts}</option>
-                ))}
-              </select>
+              />
             )}
           </Field>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-between-lg">
           <Field label="Key">
             {control => (
-              <select
+              <Select
                 {...control}
-                className="input-base"
-                name="key"
                 value={form.key || ''}
-                onChange={onChange}
+                onValueChange={value => onChange({ target: { name: 'key', value } } as React.ChangeEvent<HTMLSelectElement>)}
+                options={keyOptions}
+                placeholder="Select a key"
+                clearLabel="No key"
                 disabled={loading}
-              >
-                <option value="">Select a key</option>
-                {keyOptions.map(k => (
-                  <option key={k} value={k}>{k}</option>
-                ))}
-              </select>
+              />
             )}
           </Field>
           <Field label="Mode">
             {control => (
-              <select
+              <Select
                 {...control}
-                className="input-base"
-                name="mode"
                 value={form.mode || ''}
-                onChange={onChange}
+                onValueChange={value => onChange({ target: { name: 'mode', value } } as React.ChangeEvent<HTMLSelectElement>)}
+                options={modeOptions}
+                placeholder="Select a mode"
+                clearLabel="No mode"
                 disabled={loading}
-              >
-                <option value="">Select a mode</option>
-                {modeOptions.map(m => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
+              />
             )}
           </Field>
           <Field label="Pitch Standard (Hz)">
