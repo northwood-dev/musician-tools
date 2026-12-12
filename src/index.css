@@ -78,6 +78,18 @@
     @apply w-full px-inside-lg py-field-block rounded-lg border border-border-field bg-surface-field shadow-rest text-text placeholder-text-placeholder focus:border-accent-control focus:ring-2 focus:ring-focus-ring aria-invalid:border-danger aria-invalid:focus:border-danger motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
+  /* A text area (#286): grows with its content, with no resize grip (it sat outside the rounded
+     corner and can't be styled). 2 lines at least, so it reads as multi-line; 10 at most, then it
+     scrolls. Each limit is the line height plus the field's block padding and its 1 px border. An
+     older browser without field-sizing keeps the minimum and scrolls. */
+  textarea.input-base {
+    field-sizing: content;
+    resize: none;
+    min-height: calc(2lh + 2 * var(--spacing-field-block) + 2px);
+    max-height: calc(10lh + 2 * var(--spacing-field-block) + 2px);
+    overflow-y: auto;
+  }
+
   /* The list that drops under a field (an autocomplete, a picker; #285 review): one recipe,
      on the field's surface, rounded like it, above everything. The height stays per list.
      Its surface is listbox-surface, shared with the <Select> brick's list (#293), which Radix
