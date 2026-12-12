@@ -83,10 +83,12 @@
      scrolls. Each limit is the line height plus the field's block padding and its 1 px border. An
      older browser without field-sizing keeps the minimum and scrolls. */
   textarea.input-base {
+    /* What a field adds around its lines: its block padding and its two 1 px borders. */
+    --field-chrome: calc(2 * var(--spacing-field-block) + 2px);
     field-sizing: content;
     resize: none;
-    min-height: calc(2lh + 2 * var(--spacing-field-block) + 2px);
-    max-height: calc(10lh + 2 * var(--spacing-field-block) + 2px);
+    min-height: calc(2lh + var(--field-chrome));
+    max-height: calc(10lh + var(--field-chrome));
     overflow-y: auto;
   }
 

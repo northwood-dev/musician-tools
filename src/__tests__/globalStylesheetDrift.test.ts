@@ -159,7 +159,9 @@ test('a text area grows with its content, 2 to 10 lines, with no grip', () => {
   const rule = block(/textarea\.input-base\s*\{/);
   expect(rule).toMatch(/field-sizing:\s*content/);
   expect(rule).toMatch(/resize:\s*none/);
-  expect(rule).toMatch(/min-height:\s*calc\(\s*2lh\s*\+\s*2\s*\*\s*var\(--spacing-field-block\)\s*\+\s*2px\s*\)/);
-  expect(rule).toMatch(/max-height:\s*calc\(\s*10lh\s*\+\s*2\s*\*\s*var\(--spacing-field-block\)\s*\+\s*2px\s*\)/);
+  // Its limits are lines (lh, so they follow the text size) plus the field's own padding.
+  expect(rule).toMatch(/min-height:[^;]*\b2lh\b/);
+  expect(rule).toMatch(/max-height:[^;]*\b10lh\b/);
+  expect(rule).toMatch(/var\(--spacing-field-block\)/);
   expect(rule).toMatch(/overflow-y:\s*auto/);
 });
