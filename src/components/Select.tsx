@@ -6,10 +6,16 @@ import { cn } from '../utils/cn';
 // readers), styled with the tokens only. The look was chosen on the real pages (prototype
 // variant C): the list opens under the field, at its width; options are roomy pills, no tick;
 // the chosen one is tinted.
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+
 export interface SelectProps {
   value: string;
   onValueChange: (value: string) => void;
-  options: readonly string[];
+  // A value shown as itself, or a value with its own label (an instrument's uid and its name).
+  options: readonly (string | SelectOption)[];
   // The grey prompt shown while the value is empty ("Select a key").
   placeholder: string;
   // Makes the empty value a real choice, always listed ("All keys", "Standard tuning").
@@ -18,6 +24,8 @@ export interface SelectProps {
   // value is set.
   clearLabel?: string;
   disabled?: boolean;
+  // `sm`: the small text of the Songlist sidebar's filters.
+  size?: 'md' | 'sm';
   // The control props a <Field> hands its control (id, aria-describedby, aria-invalid).
   id?: string;
   'aria-label'?: string;
@@ -29,17 +37,17 @@ export interface SelectProps {
 // the brick; screens only ever see "".
 const EMPTY = '__empty__';
 
-export function Select({ value, onValueChange, options, placeholder, emptyLabel, clearLabel, disabled, ...rest }: SelectProps) {
+export function Select({ value, onValueChange, options, placeholder, emptyLabel, clearLabel, disabled, size = 'md', ...rest }: SelectProps) {
   const items = [
     ...(emptyLabel ? [{ value: EMPTY, label: emptyLabel, muted: false }] : []),
     ...(!emptyLabel && clearLabel && value ? [{ value: EMPTY, label: clearLabel, muted: true }] : []),
-    ...options.map(option => ({ value: option, label: option, muted: false })),
+    ...options.map(option => (typeof option === 'string' ? { value: option, label: option } : option)).map(option => ({ ...option, muted: false })),
   ];
   // An empty value is the "All …" option when there is one, else "" (Radix shows the prompt).
   const radixValue = value || (emptyLabel ? EMPTY : '');
   return (
     <RadixSelect.Root value={radixValue} onValueChange={v => onValueChange(v === EMPTY ? '' : v)} disabled={disabled}>
-      <RadixSelect.Trigger {...rest} className="input-base flex items-center justify-between gap-between-sm text-left data-placeholder:text-text-placeholder">
+      <RadixSelect.Trigger {...rest} className={cn('input-base flex items-center justify-between gap-between-sm text-left data-placeholder:text-text-placeholder', size === 'sm' && 'text-sm')}>
         <RadixSelect.Value placeholder={placeholder} />
         <RadixSelect.Icon asChild>
           <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-text-subtle" fill="none" stroke="currentColor" strokeWidth="2">

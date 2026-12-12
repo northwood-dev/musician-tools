@@ -80,3 +80,17 @@ test('a disabled menu does not open', () => {
   fireEvent.keyDown(key, { key: 'Enter' });
   expect(screen.queryByRole('listbox')).toBeNull();
 });
+
+test('an option can show a label other than its value', async () => {
+  const onValueChange = jest.fn();
+  render(<Select aria-label="My instrument" value="u1" onValueChange={onValueChange} options={[{ value: 'u1', label: 'Guitar - Fender' }, { value: 'u2', label: 'Bass - Jazz Bass' }]} placeholder="All my instruments" />);
+  const mine = screen.getByRole('combobox', { name: 'My instrument' });
+  expect(mine).toHaveTextContent('Guitar - Fender');
+  await chooseOption(mine, 'Bass - Jazz Bass');
+  expect(onValueChange).toHaveBeenCalledWith('u2');
+});
+
+test('a small menu (a sidebar filter) uses the small text', () => {
+  render(<Select aria-label="Filter by key" size="sm" value="" onValueChange={() => {}} options={KEYS} placeholder="All keys" emptyLabel="All keys" />);
+  expect(screen.getByRole('combobox', { name: 'Filter by key' })).toHaveClass('text-sm');
+});
