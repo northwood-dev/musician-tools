@@ -176,7 +176,7 @@
   --border-strong: light-dark(var(--palette-slate-300), var(--palette-slate-700)); /* field outlines */
   --border-field: light-dark(var(--palette-mist-field-edge), var(--palette-ink-field-edge)); /* a field's edge */
   --border-subtle: light-dark(var(--palette-slate-100), var(--palette-ink-edge)); /* a card's edge */
-  --border-rest: light-dark(var(--palette-slate-200), var(--palette-ink-nested-edge)); /* the outline of anything resting flat: a nested card's edge, an off chip, a secondary button (#297) */
+  --border-rest: light-dark(var(--palette-slate-200), var(--palette-ink-nested-edge)); /* the outline of anything resting flat: a nested card's edge, an off chip, a secondary button, a header icon button (#297) */
   --focus-ring: light-dark(var(--palette-brand-200), var(--palette-brand-800));
 
   /* Accent: the brand colour, for the main action */

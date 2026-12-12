@@ -84,22 +84,18 @@ test('the section and gutter spacings change with the screen, at the root', () =
   expect(responsive).toMatch(/--gutter\s*:/);
 });
 
+// Every source file (ts, tsx, css), tests left out.
+const sourceFiles = (dir: string): string[] => readdirSync(dir).flatMap(name => {
+  const path = join(dir, name);
+  if (statSync(path).isDirectory()) return name === '__tests__' ? [] : sourceFiles(path);
+  return /\.(tsx?|css)$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
+});
+
 test('no component reads the private palette', () => {
-  const files = (dir: string): string[] => readdirSync(dir).flatMap(name => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === '__tests__' ? [] : files(path);
-    return /\.(tsx?|css)$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
-  });
-  const readers = files(SRC).filter(f => relative(SRC, f) !== 'styles/tokens.css' && readFileSync(f, 'utf8').includes('--palette-'));
+  const readers = sourceFiles(SRC).filter(f => relative(SRC, f) !== 'styles/tokens.css' && readFileSync(f, 'utf8').includes('--palette-'));
   expect(readers.map(f => relative(SRC, f))).toEqual([]);
 });
 
-// #298 — the backdrop is plain since phase B (#281): its three gradient stops, which only
-// copied the page surface, are gone (the backdrop brick paints the surface, globalStylesheetDrift).
-test('no dead backdrop stops are left', () => {
-  const names = [...rootDecls, ...theme].map(d => d.name);
-  for (const stop of ['--backdrop-from', '--backdrop-via', '--backdrop-to', '--color-backdrop-from', '--color-backdrop-via', '--color-backdrop-to']) expect(names).not.toContain(stop);
-});
 
 // #285 review — text that carries meaning reads at AA (4.5:1) on the surfaces it sits on, in
 // both themes: the cards and the nested cards. Contrast computed from the palette's hex values.
@@ -128,10 +124,22 @@ describe('readable text', () => {
   });
 });
 
-// #297 — the small resting shadow and its outline are named after what they are, not after the
-// nested card they were first made for; the nested card's dark palette entries follow its tone.
-test('the resting shadow and outline have honest names; the old ones are gone', () => {
+// #297, #298 — retired token names. The small resting shadow and its outline are named after
+// what they are (`rest`), not after the nested card they were first made for; the nested card's
+// dark palette entries follow its tone (`ink-nested`); the backdrop's three gradient stops, which
+// only copied the page surface since phase B (#281), are gone (the backdrop brick paints the
+// surface, globalStylesheetDrift). A retired name used in a component would generate no style
+// and fail silently, so the source is checked too, not only the stylesheet.
+const RETIRED = /\b(shadow-nested|border-nested|ink-inset|backdrop-(from|via|to))\b/;
+
+test('the retired names are recognised (probe)', () => {
+  for (const intruder of ['ring-border-nested', 'shadow-nested', 'var(--palette-ink-inset-edge)', 'var(--backdrop-via)']) expect([intruder, RETIRED.test(intruder)]).toEqual([intruder, true]);
+  for (const current of ['shadow-rest', 'border-rest', 'bg-surface-nested', 'tone="nested"', '--palette-ink-nested', 'backdrop-blur-md']) expect([current, RETIRED.test(current)]).toEqual([current, false]);
+});
+
+test('the renamed tokens exist; no retired name is left in the stylesheet or the source', () => {
   const names = [...rootDecls, ...theme].map(d => d.name);
   expect(names).toEqual(expect.arrayContaining(['--shadow-rest', '--border-rest', '--color-border-rest', '--palette-ink-nested', '--palette-ink-nested-edge']));
-  for (const old of ['--shadow-nested', '--border-nested', '--color-border-nested', '--palette-ink-inset', '--palette-ink-inset-edge']) expect(names).not.toContain(old);
+  expect(names.filter(n => RETIRED.test(n))).toEqual([]);
+  expect(sourceFiles(SRC).filter(f => RETIRED.test(readFileSync(f, 'utf8'))).map(f => relative(SRC, f))).toEqual([]);
 });

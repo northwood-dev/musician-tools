@@ -23,7 +23,7 @@ const NAMED = [...code.matchAll(/(--(?:(?:max-height|width|grid-template-columns
 // The group a colour belongs to, from its name. A colour no group claims lands in Other, so
 // the page never hides a token.
 const PATTERNS: [string, RegExp][] = [
-  ['Surfaces', /^--(surface|backdrop|glass|control)/],
+  ['Surfaces', /^--(surface|glass|control)/],
   ['Text', /^--text/],
   ['Lines', /^--(border|focus)/],
   ['Accent', /^--accent/],
