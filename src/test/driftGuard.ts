@@ -41,7 +41,7 @@ export const DEFAULT_SPACING_STEP = /^([1-9]\d*(\.\d+)?|0\.\d+|px)$/;
 // property `[prop:value]`.
 export const ARBITRARY = /^-?[a-z][a-z0-9-]*-(\[|\(--)|^\[[a-z-]+:/;
 // The closed scales (#267, widened in phase B #280): radius sm, md, lg, full (and the named
-// cell); shadows raised, overlay, nested, control, action, action-danger; type xs to 3xl
+// cell); shadows raised, overlay, rest, control, action, action-danger; type xs to 3xl
 // (and the named 2xs) in normal, medium or semibold. Tailwind's other default steps are refused:
 // a bare `rounded` or `shadow`, rounded-xs / -xl / -2xl (sides too), shadow-xs / -sm / -lg…,
 // font-bold, text-4xl and up.

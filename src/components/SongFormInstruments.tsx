@@ -190,6 +190,8 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
                 {control => (
                   <Select
                     {...control}
+                    // Named after its row, so two open rows' menus are told apart (#305).
+                    aria-label={`${instrumentType} tuning`}
                     value={instrumentTuning[instrumentType] || ''}
                     onValueChange={(value) => {
                       if (onSetInstrumentTuning) {
@@ -234,6 +236,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
                 {control => (
                   <Select
                     {...control}
+                    aria-label={`My ${instrumentType}`}
                     // The song links one instrument of mine; another type's reads as unlinked here.
                     value={filteredMyInstruments.find(mi => mi.uid === myInstrumentUid)?.uid ?? ''}
                     onValueChange={(value) => onSetMyInstrumentUid(value || undefined)}
