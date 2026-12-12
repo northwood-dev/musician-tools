@@ -121,11 +121,19 @@ test('a radio is drawn on the tokens too: a round field, the accent with a dot w
 const applied = (name: string) => (new RegExp(`\\.${name}\\s*\\{[^}]*@apply([^;]*);`).exec(CSS)?.[1] ?? '').split(/\s+/);
 
 test('a field rests above its card: field surface and edge, a lift shadow', () => {
-  expect(applied('input-base')).toEqual(expect.arrayContaining(['bg-surface-field', 'border-border-field', 'shadow-nested']));
+  expect(applied('input-base')).toEqual(expect.arrayContaining(['bg-surface-field', 'border-border-field', 'shadow-rest']));
 });
 
 test('buttons rise: a tinted shadow for the full ones, a soft one for the secondary, a lift on hover', () => {
   expect(applied('btn-primary')).toEqual(expect.arrayContaining(['shadow-action', 'enabled:hover:-translate-y-px']));
   expect(applied('btn-danger')).toEqual(expect.arrayContaining(['shadow-action-danger', 'enabled:hover:-translate-y-px']));
   expect(applied('btn-secondary')).toEqual(expect.arrayContaining(['shadow-control', 'enabled:hover:-translate-y-px']));
+});
+
+// #298 — the app backdrop (body, app frame, full-screen error fallback) is the page surface,
+// plain: no gradient left from before phase B.
+test('the app backdrop is the page surface, plain', () => {
+  const rule = /@utility\s+bg-app\s*\{([^}]*)\}/.exec(CSS)?.[1] ?? '';
+  expect(rule).toMatch(/@apply\s+bg-surface\s*;/);
+  expect(rule).not.toMatch(/gradient/);
 });

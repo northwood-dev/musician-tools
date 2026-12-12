@@ -53,7 +53,7 @@ test('a caller class wins over the brick on the same property', () => {
 test('the nested tone: its own surface, a clear edge and a small shadow', () => {
   render(<Card tone="nested" data-testid="card">x</Card>);
   const card = screen.getByTestId('card');
-  expect(card).toHaveClass('bg-surface-nested', 'border-border-nested', 'shadow-nested');
+  expect(card).toHaveClass('bg-surface-nested', 'border-border-rest', 'shadow-rest');
   expect(card).not.toHaveClass('bg-surface-raised', 'shadow-raised', 'border-border-subtle');
 });
 

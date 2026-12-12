@@ -42,7 +42,7 @@
   }
 
   .btn-secondary {
-    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-full bg-control text-text font-medium ring-1 ring-border-nested shadow-control hover:bg-control-hover enabled:hover:-translate-y-px motion-safe:transition-all motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-full bg-control text-text font-medium ring-1 ring-border-rest shadow-control hover:bg-control-hover enabled:hover:-translate-y-px motion-safe:transition-all motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   /* The button block (#154): primary, secondary, danger and link, plus the btn-sm size.
@@ -70,7 +70,7 @@
   }
 
   .input-base {
-    @apply w-full px-inside-lg py-field-block rounded-lg border border-border-field bg-surface-field shadow-nested text-text placeholder-text-placeholder focus:border-accent-control focus:ring-2 focus:ring-focus-ring aria-invalid:border-danger aria-invalid:focus:border-danger motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply w-full px-inside-lg py-field-block rounded-lg border border-border-field bg-surface-field shadow-rest text-text placeholder-text-placeholder focus:border-accent-control focus:ring-2 focus:ring-focus-ring aria-invalid:border-danger aria-invalid:focus:border-danger motion-safe:transition-colors motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   /* Select fields draw their own chevron (#285): the native arrow sat against the edge. Two
@@ -109,9 +109,10 @@
   }
 }
 
-/* The app's backdrop (#269): the body, the app frame and the full-screen error fallback. */
+/* The app's backdrop (#269): the body, the app frame and the full-screen error fallback.
+   Plain since phase B (#281): the page surface (#298). */
 @utility bg-app {
-  background-image: linear-gradient(to bottom right in oklab, var(--backdrop-from), var(--backdrop-via), var(--backdrop-to));
+  @apply bg-surface;
 }
 
 /* Used as motion-safe:animate-fade-in; declared under the no-preference query too, so

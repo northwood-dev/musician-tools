@@ -110,7 +110,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
           // A card inside the form's card (#285); the body shares its surface.
           <Card key={instrumentType} tone="nested" padding="none" className="overflow-hidden">
           <Disclosure
-            className="divide-y divide-border-nested"
+            className="divide-y divide-border-rest"
             title={instrumentType}
             open={isExpanded}
             onToggle={() => {

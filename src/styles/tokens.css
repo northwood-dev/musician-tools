@@ -130,11 +130,11 @@
   --palette-ink-edge: #172033;
   --palette-ink-control: #243251;
   --palette-ink-control-hover: #2c3a58;
-  --palette-ink-inset: #182238;
+  --palette-ink-nested: #182238;
   /* Subtle text in dark: between slate-500 and -400, the lightest that still reads quieter than
      text-muted, at AA (4.5:1) on a card and on a nested card (#285 review). */
   --palette-ink-subtle: #7a8aa3;
-  --palette-ink-inset-edge: #26324d;
+  --palette-ink-nested-edge: #26324d;
   --palette-rose-200: #fecdd3;
   --palette-yellow-200: #fef08a;
 }
@@ -146,7 +146,7 @@
   --surface-muted: light-dark(var(--palette-slate-100), var(--palette-ink-muted)); /* a tinted area: a table head, a hovered row */
   --surface-field: light-dark(var(--palette-white), var(--palette-ink-field)); /* fields: resting above their card, like every control (#285) */
   --surface-overlay: light-dark(var(--palette-white), var(--palette-ink-overlay)); /* dialogs, menus */
-  --surface-nested: light-dark(var(--palette-white), var(--palette-ink-inset)); /* a card inside a card: one step above its parent (#283) */
+  --surface-nested: light-dark(var(--palette-white), var(--palette-ink-nested)); /* a card inside a card: one step above its parent (#283) */
   /* Pastels for the active filter chips (#284), the same in both themes, with dark text */
   --pastel-rose: light-dark(var(--palette-rose-200), var(--palette-rose-200));
   --pastel-yellow: light-dark(var(--palette-yellow-200), var(--palette-yellow-200));
@@ -163,11 +163,6 @@
   --scrim: light-dark(color-mix(in srgb, var(--palette-black) 20%, transparent), color-mix(in srgb, var(--palette-black) 20%, transparent)); /* darkens a picture or gradient under light text */
   --scrim-modal: light-dark(color-mix(in srgb, var(--palette-black) 50%, transparent), color-mix(in srgb, var(--palette-black) 70%, transparent)); /* dims the page behind a modal window */
 
-  /* The app backdrop: plain since phase B (#281); the three stops stay so a gradient can return */
-  --backdrop-from: light-dark(var(--palette-slate-50), var(--palette-ink-page));
-  --backdrop-via: light-dark(var(--palette-slate-50), var(--palette-ink-page));
-  --backdrop-to: light-dark(var(--palette-slate-50), var(--palette-ink-page));
-
   /* Text */
   --text: light-dark(var(--palette-slate-900), var(--palette-slate-200));
   --text-muted: light-dark(var(--palette-slate-600), var(--palette-slate-400)); /* secondary text */
@@ -181,7 +176,7 @@
   --border-strong: light-dark(var(--palette-slate-300), var(--palette-slate-700)); /* field outlines */
   --border-field: light-dark(var(--palette-mist-field-edge), var(--palette-ink-field-edge)); /* a field's edge */
   --border-subtle: light-dark(var(--palette-slate-100), var(--palette-ink-edge)); /* a card's edge */
-  --border-nested: light-dark(var(--palette-slate-200), var(--palette-ink-inset-edge)); /* a nested card's edge */
+  --border-rest: light-dark(var(--palette-slate-200), var(--palette-ink-nested-edge)); /* the outline of anything resting flat: a nested card's edge, an off chip, a secondary button, a header icon button (#297) */
   --focus-ring: light-dark(var(--palette-brand-200), var(--palette-brand-800));
 
   /* Accent: the brand colour, for the main action */
@@ -289,9 +284,6 @@
   --color-selected-hover: var(--selected-hover);
   --color-scrim: var(--scrim);
   --color-scrim-modal: var(--scrim-modal);
-  --color-backdrop-from: var(--backdrop-from);
-  --color-backdrop-via: var(--backdrop-via);
-  --color-backdrop-to: var(--backdrop-to);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-text-subtle: var(--text-subtle);
@@ -302,7 +294,7 @@
   --color-border-strong: var(--border-strong);
   --color-border-field: var(--border-field);
   --color-border-subtle: var(--border-subtle);
-  --color-border-nested: var(--border-nested);
+  --color-border-rest: var(--border-rest);
   --color-focus-ring: var(--focus-ring);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
@@ -409,8 +401,8 @@
   --shadow-*: initial;
   --shadow-raised: 0 1px 2px rgb(15 23 42 / 0.03), 0 12px 32px -16px rgb(15 23 42 / 0.16);
   --shadow-overlay: 0 24px 56px -16px rgb(15 23 42 / 0.3);
-  /* A card resting on another card: just enough to lift it in light (#283) */
-  --shadow-nested: 0 1px 2px rgb(15 23 42 / 0.06), 0 2px 6px -2px rgb(15 23 42 / 0.08);
+  /* Anything resting flat (a nested card, a field, an off chip, a header icon button): just enough to lift it in light (#283, #297) */
+  --shadow-rest: 0 1px 2px rgb(15 23 42 / 0.06), 0 2px 6px -2px rgb(15 23 42 / 0.08);
   /* Buttons rise (#285): a full button casts a shadow tinted with its own colour, a secondary one a soft one */
   --shadow-action: 0 1px 2px rgb(15 23 42 / 0.12), 0 6px 16px -6px color-mix(in oklab, var(--accent) 60%, transparent);
   --shadow-action-danger: 0 1px 2px rgb(15 23 42 / 0.12), 0 6px 16px -6px color-mix(in oklab, var(--danger-solid) 60%, transparent);

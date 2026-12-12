@@ -18,7 +18,7 @@ import { cn } from '../utils/cn';
 // (the heat-* tokens). No red, no streak counters, no guilt-tripping copy
 // anywhere on this page.
 const LEVEL_CLASSES = [
-  // Empty days must read as cells, not blend into the page gradient
+  // Empty days must read as cells, not blend into the page surface
   // (northwood's field feedback) — still neutral, never aggressive (FR18).
   // NOT shown in the legend: an empty day is not an activity level
   'bg-heat-0',

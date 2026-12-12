@@ -96,7 +96,7 @@ function MergeForm({ line, notice, busy, onCancel, onMerge }: {
         const current = decisions[difference.field];
         const choose = (decision: MergeDecision) => setDecisions(prev => ({ ...prev, [difference.field]: decision }));
         return (
-          <Card as="fieldset" key={difference.field} tone="nested" padding="none" className="p-inside-md">
+          <Card as="fieldset" key={difference.field} tone="nested">
             <legend className="px-inside-xs text-sm font-medium text-text">{label}</legend>
             <p className="text-sm text-text-muted mb-between-sm">Catalog: {show(difference.field, difference.catalog)}</p>
             <div className="flex flex-col gap-between-xs">

@@ -99,7 +99,7 @@ export function SessionDayGroup({ day, liveNames, renderActions }: SessionDayGro
 export function SessionHistoryCard({ session, liveNames, showDate = true, actions }: SessionHistoryCardProps) {
   const totalMinutes = sumSessionMinutes(session);
   return (
-    <Card as="li" tone="nested" padding="none" className="p-inside-md space-y-between-sm">
+    <Card as="li" tone="nested" className="space-y-between-sm">
       <div className="flex flex-wrap items-baseline gap-x-between-md gap-y-between-xs">
         {/* The DATEONLY string is displayed verbatim: new Date('YYYY-MM-DD') would
             parse as UTC midnight and shift the day in some timezones */}

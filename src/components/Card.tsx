@@ -17,7 +17,7 @@ const card = cva('@container rounded-lg border', {
   variants: {
     tone: {
       raised: 'border-border-subtle bg-surface-raised shadow-raised',
-      nested: 'border-border-nested bg-surface-nested shadow-nested',
+      nested: 'border-border-rest bg-surface-nested shadow-rest',
     },
     padding: {
       none: '',

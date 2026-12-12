@@ -20,7 +20,7 @@ const navLinks: { to: string; label: string }[] = [
 ];
 
 // The square icon buttons on the bar (menu, theme, account), and the rows of its menus.
-const ICON_BUTTON = 'w-9 h-9 rounded-full bg-control ring-1 ring-border-nested shadow-nested hover:bg-control-hover flex items-center justify-center motion-safe:transition-colors';
+const ICON_BUTTON = 'w-9 h-9 rounded-full bg-control ring-1 ring-border-rest shadow-rest hover:bg-control-hover flex items-center justify-center motion-safe:transition-colors';
 const MENU_ITEM = 'block px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-surface-hover hover:text-accent-text motion-safe:transition-colors';
 const MOBILE_ITEM = 'rounded-sm px-inside-md py-inside-md text-text-muted hover:bg-surface-hover hover:text-accent-text font-medium motion-safe:transition-colors';
 

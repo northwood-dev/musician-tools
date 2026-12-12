@@ -270,7 +270,7 @@ export function SongForm(props: SongFormProps) {
           not be clipped at the card's edge. */}
       <Card tone="nested" padding="none">
       <Disclosure
-        className="divide-y divide-border-nested"
+        className="divide-y divide-border-rest"
         title="Details"
         open={detailsAccordionOpen}
         onToggle={() => setDetailsAccordionOpen(!detailsAccordionOpen)}

@@ -20,7 +20,7 @@ const ON = 'bg-accent text-text-on-accent hover:bg-accent-hover';
 const onStyle = (pastel?: string) => (pastel ? cn(pastelFor(pastel), 'text-text-on-pastel hover:brightness-95') : ON);
 // Off, a toggle chip is a resting control (#285): the control surface, a ring (not a border, so
 // on and off chips are the same size) and a small shadow.
-const OFF = 'bg-control ring-1 ring-border-nested shadow-nested text-text-muted hover:bg-control-hover';
+const OFF = 'bg-control ring-1 ring-border-rest shadow-rest text-text-muted hover:bg-control-hover';
 const NEUTRAL = 'bg-surface-muted text-text-muted';
 
 export function RemovableChip({
