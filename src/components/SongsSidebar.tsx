@@ -10,7 +10,6 @@ import { ICON_BUTTON_RAISED_ROUND } from './iconButton';
 import { Notice } from './Notice';
 import { Panel } from './Panel';
 import { SectionDragHandle, SortableFilterSections, SortableSection } from './SortableFilterSections';
-import { useDismissablePanel } from '../hooks/useDismissablePanel';
 import {
   FILTER_SECTION_IDS,
   FILTER_SECTION_TITLES,
@@ -156,7 +155,6 @@ export interface SongsSidebarProps {
 export default function SongsSidebar(props: SongsSidebarProps) {
   const { layout } = props;
   const [addMenuOpen, setAddMenuOpen] = useState(false);
-  const addMenu = useDismissablePanel({ open: addMenuOpen, onClose: () => setAddMenuOpen(false) });
   // #198: a section added from "+ Add filter" opens, ready to use.
   const openSection: Record<FilterSectionId, (open: boolean) => void> = {
     instrument: props.setFiltersAccordionOpen,
@@ -739,45 +737,39 @@ export default function SongsSidebar(props: SongsSidebarProps) {
             order.map(id => sectionElements[id] ? <div key={id} data-filter-section={id}>{sectionElements[id]}</div> : null)
           )}
           {layout && (
-            <div>
-              <button
-                ref={addMenu.buttonRef}
-                type="button"
-                className="btn-secondary w-full"
-                aria-expanded={addMenuOpen}
-                aria-controls={addMenu.panelId}
-                onClick={() => setAddMenuOpen(o => !o)}
-              >
-                + Add filter
-              </button>
-              {addMenuOpen && (
-                <Panel panel={addMenu} inline>
-                  <div role="group" aria-label="Add a filter">
-                    {hidden.length === 0 && (
-                      <p className="px-inside-lg py-inside-sm text-sm text-text-subtle">Every filter is already shown.</p>
+            // #315: the floating panel again, portalled above the page, so the sidebar's
+            // overflow-hidden (its collapse animation) no longer clips it: the inline variant
+            // (#198) is no longer needed here.
+            <Panel
+              open={addMenuOpen}
+              onOpenChange={setAddMenuOpen}
+              size="sm"
+              trigger={<button type="button" className="btn-secondary w-full">+ Add filter</button>}
+            >
+              <div role="group" aria-label="Add a filter">
+                {hidden.length === 0 && (
+                  <p className="px-inside-lg py-inside-sm text-sm text-text-subtle">Every filter is already shown.</p>
+                )}
+                {hidden.map(id => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => { layout.onAdd(id); openSection[id](true); setAddMenuOpen(false); }}
+                    className="block w-full text-left px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-surface-hover hover:text-accent-text motion-safe:transition-colors"
+                  >
+                    {FILTER_SECTION_TITLES[id]}
+                    {waitingReason(id) && (
+                      <span className="block text-xs text-text-subtle">{waitingReason(id)}</span>
                     )}
-                    {hidden.map(id => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => { layout.onAdd(id); openSection[id](true); setAddMenuOpen(false); }}
-                        className="block w-full text-left px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-surface-hover hover:text-accent-text motion-safe:transition-colors"
-                      >
-                        {FILTER_SECTION_TITLES[id]}
-                        {waitingReason(id) && (
-                          <span className="block text-xs text-text-subtle">{waitingReason(id)}</span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="border-t border-border-subtle px-inside-lg pt-inside-sm pb-inside-xs">
-                    <button type="button" className="btn-link" onClick={() => { layout.onReset(); setAddMenuOpen(false); }}>
-                      Reset to default
-                    </button>
-                  </div>
-                </Panel>
-              )}
-            </div>
+                  </button>
+                ))}
+              </div>
+              <div className="border-t border-border-subtle px-inside-lg pt-inside-sm pb-inside-xs">
+                <button type="button" className="btn-link" onClick={() => { layout.onReset(); setAddMenuOpen(false); }}>
+                  Reset to default
+                </button>
+              </div>
+            </Panel>
           )}
         </div>
     </Card>

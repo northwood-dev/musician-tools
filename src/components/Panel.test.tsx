@@ -142,4 +142,13 @@ describe('on Radix Popover', () => {
     expect(screen.queryByRole('menu')).toBeNull();
     expect(screen.queryByRole('menuitem')).toBeNull();
   });
+
+  // #149: its button is a disclosure button (aria-expanded + aria-controls), with no
+  // aria-haspopup, which Radix's trigger would add ("dialog").
+  test('its button announces no popup, only whether it is expanded (#149)', async () => {
+    render(<PopoverDemo initialOpen />);
+    await screen.findByText('Panel body');
+    expect(trigger()).not.toHaveAttribute('aria-haspopup');
+    expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+  });
 });

@@ -9,7 +9,7 @@ import { cn } from '../utils/cn';
 // frame carries the ref and the press handler the hook watches for outside presses, and the id the button's
 // aria-controls points to. A disclosure, not an ARIA menu: no menu roles.
 //   size md  the bulk-action panels (title row + ✕, form inside)
-//   size sm  the header account panel (a short list of links)
+//   size sm  the header account panel, "+ Add filter" (a short list of links or choices)
 // `title` adds the title row with a ✕ named "Close" (`onClose`, `closeDisabled` while a
 // request runs).
 const SIZE = {
@@ -59,7 +59,8 @@ type LegacyProps = {
   panel: { panelRef: RefObject<HTMLDivElement | null>; panelId: string; onPanelMouseDown: () => void };
   size?: 'md' | 'sm';
   /** Opens in the flow, full width, instead of floating: for a container that clips
-   *  overflow (the Songlist sidebar, #198). */
+   *  overflow (the Songlist sidebar, #198). No caller since #315: the portalled popover
+   *  isn't clipped; gone with the legacy mechanism in #317. */
   inline?: boolean;
   children: ReactNode;
 } & TitleRow;
@@ -84,7 +85,9 @@ function PopoverPanel({ open, onOpenChange, trigger, blocked = false, size = 'md
   const contentRef = useRef<HTMLDivElement>(null);
   return (
     <Popover.Root open={open} onOpenChange={next => { if (next || !blocked) onOpenChange(next); }}>
-      <Popover.Trigger asChild>{trigger}</Popover.Trigger>
+      {/* A disclosure button (#149): aria-expanded and aria-controls, no aria-haspopup (Radix's
+          trigger would say "dialog"). */}
+      <Popover.Trigger asChild aria-haspopup={undefined}>{trigger}</Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
           side="bottom"

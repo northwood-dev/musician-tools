@@ -1,5 +1,6 @@
 import { act, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { renderSongs } from '../test/renderSongs';
+import { pressOutside } from '../test/pressOutside';
 
 jest.mock('../services/songService', () => ({
   songService: {
@@ -331,7 +332,7 @@ describe('#90: the panel says when playlists are loading, failed or empty', () =
 describe('#135: the Add to playlist menu closes like its ✕ on an outside click and on Escape', () => {
   test('an outside click closes it and drops the ticked playlists', async () => {
     await pickWarmups();
-    fireEvent.mouseDown(screen.getByText('Beta'));
+    await pressOutside(screen.getByText('Beta'));
     await expectPickerClosedAndBlank();
   });
 
@@ -347,7 +348,7 @@ describe('#135: the Add to playlist menu closes like its ✕ on an outside click
   test('Escape closes it and puts focus back on the Add to playlist button', async () => {
     await pickWarmups();
     fireEvent.keyDown(document.body, { key: 'Escape' });
-    expect(screen.getByRole('button', { name: 'Add to playlist' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add to playlist' })).toHaveFocus());
     await expectPickerClosedAndBlank();
   });
 
@@ -356,7 +357,7 @@ describe('#135: the Add to playlist menu closes like its ✕ on an outside click
     await pickWarmups();
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
-    fireEvent.mouseDown(document.body);
+    await pressOutside(document.body);
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(screen.getByText('Select playlists')).toBeInTheDocument();
   });

@@ -15,7 +15,6 @@ import { useRowSelection } from '../hooks/useRowSelection';
 import { runBounded, BatchSkippedError } from '../utils/runBounded';
 import { useGlobalToast } from '../contexts/GlobalToastContext';
 import { describeAbandonedWork, worthReporting } from '../hooks/useBulkAddToSonglist';
-import { useDismissablePanel } from '../hooks/useDismissablePanel';
 import { BulkRecap } from '../components/BulkRecap';
 import { Page } from '../components/Page';
 import { Tabs } from '../components/Tabs';
@@ -89,8 +88,6 @@ export default function CatalogManage() {
   const [menuError, setMenuError] = useState(false);
   const [pickedCollection, setPickedCollection] = useState<string>('');
   const [adding, setAdding] = useState(false);
-  // Outside click and Escape (wherever focus is) close the menu like its ✕ (#38).
-  const addMenu = useDismissablePanel({ open: addMenuOpen, onClose: () => setAddMenuOpen(false) });
   const addingRef = useRef(false); // in-flight guard: two fast clicks read the same render
   const [addRecap, setAddRecap] = useState<AddRecap | null>(null);
   const menuAbortRef = useRef<AbortController | null>(null);
@@ -472,76 +469,66 @@ export default function CatalogManage() {
         {/* Bulk-action bar: the shared Songlist-style shell (22.1). It hides itself when
             nothing is selected, so there is no guard here. */}
         <BulkActionBar count={selected.size} noun="entry" nounPlural="entries" className="mt-between-lg">
-          {/* Story 22.2 — push the selection into an existing Collection. The menu is
-              `absolute` inside this `relative` wrapper (mirror of the Songlist playlist
-              picker): the bar is a .glass-effect card, whose backdrop-filter makes it a
-              containing block — a `fixed` menu would anchor to the bar, not the viewport. */}
-          <div className="relative">
-            <button
-              ref={addMenu.buttonRef}
-              type="button"
-              className="btn-primary"
-              onClick={toggleAddMenu}
-              disabled={adding || deleting}
-              aria-expanded={addMenuOpen}
-              aria-controls={addMenu.panelId}
-            >
-              Add to collection
-            </button>
-            {addMenuOpen && (
-              <Panel panel={addMenu} title="Select a collection" onClose={() => setAddMenuOpen(false)}>
-                {menuError ? (
-                  <div className="text-sm text-text-muted">
-                    Couldn't load the collections.{' '}
-                    <button type="button" className="btn-link" onClick={loadMenuCollections}>Retry</button>
-                  </div>
-                ) : menuCollections === null ? (
-                  <p className="text-sm text-text-subtle">Loading…</p>
-                ) : menuCollections.length === 0 ? (
-                  <p className="text-sm text-text-subtle">
-                    No collections yet.{' '}
-                    <button type="button" className="btn-link" onClick={() => patchParams({ tab: 'collections' })}>
-                      Create one
+          {/* Story 22.2 — push the selection into an existing Collection. Outside press and
+              Escape close the menu like its ✕ (#38): the Panel brick (Radix Popover, #315) gives
+              the behaviour, portalled out of the bar's .glass-effect containing block. */}
+          <Panel
+            open={addMenuOpen}
+            onOpenChange={next => (next ? toggleAddMenu() : setAddMenuOpen(false))}
+            trigger={<button type="button" className="btn-primary" disabled={adding || deleting}>Add to collection</button>}
+            title="Select a collection"
+            onClose={() => setAddMenuOpen(false)}
+          >
+            {menuError ? (
+              <div className="text-sm text-text-muted">
+                Couldn't load the collections.{' '}
+                <button type="button" className="btn-link" onClick={loadMenuCollections}>Retry</button>
+              </div>
+            ) : menuCollections === null ? (
+              <p className="text-sm text-text-subtle">Loading…</p>
+            ) : menuCollections.length === 0 ? (
+              <p className="text-sm text-text-subtle">
+                No collections yet.{' '}
+                <button type="button" className="btn-link" onClick={() => patchParams({ tab: 'collections' })}>
+                  Create one
+                </button>
+              </p>
+            ) : (
+              <>
+                <div className="max-h-48 overflow-y-auto flex flex-col gap-between-xs mb-between-md">
+                  {menuCollections.map(c => (
+                    <button
+                      key={c.uid}
+                      type="button"
+                      aria-pressed={pickedCollection === c.uid}
+                      className={cn('w-full flex items-center justify-between gap-between-sm text-left p-inside-sm rounded-sm min-h-tap-target', pickedCollection === c.uid ? 'bg-accent-soft' : 'hover:bg-surface-hover')}
+                      onClick={() => setPickedCollection(c.uid)}
+                    >
+                      <span className="text-sm text-text truncate">{c.name}</span>
+                      <span className="shrink-0 text-xs text-text-subtle">{c.songCount}</span>
                     </button>
-                  </p>
-                ) : (
-                  <>
-                    <div className="max-h-48 overflow-y-auto flex flex-col gap-between-xs mb-between-md">
-                      {menuCollections.map(c => (
-                        <button
-                          key={c.uid}
-                          type="button"
-                          aria-pressed={pickedCollection === c.uid}
-                          className={cn('w-full flex items-center justify-between gap-between-sm text-left p-inside-sm rounded-sm min-h-tap-target', pickedCollection === c.uid ? 'bg-accent-soft' : 'hover:bg-surface-hover')}
-                          onClick={() => setPickedCollection(c.uid)}
-                        >
-                          <span className="text-sm text-text truncate">{c.name}</span>
-                          <span className="shrink-0 text-xs text-text-subtle">{c.songCount}</span>
-                        </button>
-                      ))}
-                    </div>
-                    <div className="flex justify-end gap-between-sm">
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        onClick={() => setAddMenuOpen(false)}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-primary"
-                        onClick={handleAddSelectedToCollection}
-                        disabled={!pickedCollection || adding}
-                      >
-                        {adding ? 'Adding…' : 'Add'}
-                      </button>
-                    </div>
-                  </>
-                )}
-              </Panel>
+                  ))}
+                </div>
+                <div className="flex justify-end gap-between-sm">
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setAddMenuOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={handleAddSelectedToCollection}
+                    disabled={!pickedCollection || adding}
+                  >
+                    {adding ? 'Adding…' : 'Add'}
+                  </button>
+                </div>
+              </>
             )}
-          </div>
+          </Panel>
           <button
             type="button"
             className="btn-danger"
