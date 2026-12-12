@@ -6,6 +6,7 @@ import { RateLimitError } from '../services/rateLimit';
 import { FormError } from '../components/FormError';
 import { Notice } from '../components/Notice';
 import { Field } from '../components/Field';
+import { BrandMark } from '../components/BrandMark';
 
 function RegisterPage() {
   const [formData, setFormData] = useState({
@@ -85,9 +86,7 @@ function RegisterPage() {
         {/* Logo & Header */}
         <div className="text-center space-y-between-lg">
           <Link to="/" className="flex justify-center">
-            <div className="w-16 h-16 rounded-sm bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
-              <span className="text-text-on-accent font-semibold text-2xl">♪</span>
-            </div>
+            <BrandMark size="lg" />
           </Link>
           <div>
             <h1 className="text-3xl font-semibold text-text">Get started</h1>

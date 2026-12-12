@@ -60,3 +60,13 @@ describe('PNG favicon fallback', () => {
     expect(pngHeader(file)).toEqual({ width: 32, height: 32, colourType: 6 });
   });
 });
+
+// #321 (#292) — the tab icon is the round logo: favicon.svg's background is a circle (its corner
+// radius is half its size). The PNGs are generated from it; the iPhone one stays a full square.
+test('the tab icon is round, like the logo', () => {
+  const svg = readFileSync(join(root, 'public', 'favicon.svg'), 'utf8');
+  const background = svg.match(/<rect\b[^>]*\bwidth="(\d+(?:\.\d+)?)"[^>]*\brx="(\d+(?:\.\d+)?)"/);
+  expect(background).not.toBeNull();
+  const [, width, rx] = background!;
+  expect(Number(rx)).toBe(Number(width) / 2);
+});

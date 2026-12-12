@@ -5,6 +5,7 @@ import { prefersDarkMode } from '../utils/theme';
 import { Panel, PanelSheet } from './Panel';
 import { ICON_BUTTON_RAISED_ROUND } from './iconButton';
 import { cn } from '../utils/cn';
+import { BrandMark } from './BrandMark';
 
 // Single source of truth for the main nav links, mapped for both the desktop bar
 // and the mobile menu. Account items (Profile, Sign out) live in the account
@@ -84,9 +85,7 @@ function Header() {
                   </PanelSheet.Trigger>
                 )}
                 <Link to="/" className="flex items-center gap-between-sm group">
-                  <div className="w-8 h-8 rounded-sm bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
-                    <span className="text-text-on-accent font-semibold text-lg">♪</span>
-                  </div>
+                  <BrandMark size="sm" />
                   {/* Keep the title visible down to ~360px (all common phones); only the
                       very narrowest screens fall back to the ♪ icon alone */}
                   <span className="text-xl font-semibold text-gradient hidden min-[360px]:block whitespace-nowrap">
