@@ -1,9 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { useEffect, useRef, useState } from 'react';
-import * as Popover from '@radix-ui/react-popover';
+import { useEffect, useState } from 'react';
 import { prefersDarkMode } from '../utils/theme';
-import { Panel } from './Panel';
+import { Panel, PanelSheet } from './Panel';
 import { ICON_BUTTON_RAISED_ROUND } from './iconButton';
 import { cn } from '../utils/cn';
 
@@ -54,28 +53,25 @@ function Header() {
     return () => media.removeEventListener('change', handler);
   }, []);
 
-  const mobileMenuRef = useRef<HTMLDivElement>(null);
-
   const handleLogout = async () => {
     await logout();
     navigate('/login');
   };
 
   return (
-    // The ☰ menu is a Radix Popover like the panels (#316, #308): an outside press and Escape
-    // close it (Radix spends that Escape, so the page shortcuts on window don't act on it, #187)
-    // and focus goes back to ☰. It is anchored to the whole header, not to ☰, so it opens right
-    // under it, as wide as it. A disclosure, not an ARIA menu (#145).
-    <Popover.Root open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-      <Popover.Anchor asChild>
+    // The ☰ menu is the panel sheet (#316, #308): an outside press and Escape close it (Radix
+    // spends that Escape, so the page shortcuts on window don't act on it, #187) and focus goes
+    // back to ☰. It hangs from the whole header, not from ☰, so it opens right under it, as wide
+    // as it. A disclosure, not an ARIA menu (#145).
+    <PanelSheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+      <PanelSheet.Anchor>
         <header className="sticky top-0 z-40 glass-effect border-b border-border">
           <div className="max-w-7xl mx-auto px-gutter">
             <div className="flex items-center justify-between h-header">
               {/* Left: hamburger (mobile, authenticated) + logo */}
               <div className="flex items-center gap-between-sm">
                 {isAuthenticated && (
-                  // A disclosure button (#149): no aria-haspopup (Radix's trigger would say "dialog").
-                  <Popover.Trigger asChild aria-haspopup={undefined}>
+                  <PanelSheet.Trigger>
                     <button
                       type="button"
                       className={cn(ICON_BUTTON_RAISED_ROUND, 'lg:hidden')}
@@ -85,7 +81,7 @@ function Header() {
                     >
                       <span className="text-lg">{mobileMenuOpen ? '✕' : '☰'}</span>
                     </button>
-                  </Popover.Trigger>
+                  </PanelSheet.Trigger>
                 )}
                 <Link to="/" className="flex items-center gap-between-sm group">
                   <div className="w-8 h-8 rounded-sm bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
@@ -139,7 +135,7 @@ function Header() {
                       trigger={
                         <button type="button" className={ICON_BUTTON_RAISED_ROUND} aria-label="Account menu">
                           <span className="text-lg" aria-hidden="true">👤</span>
-                      </button>
+                        </button>
                       }
                     >
                       {user?.isCurator && (
@@ -172,69 +168,57 @@ function Header() {
             </div>
           </div>
         </header>
-      </Popover.Anchor>
+      </PanelSheet.Anchor>
 
       {/* Navigation (mobile dropdown): portalled, so out of the header's glass containing block;
           it takes the header's glass and borders back, its top edge being the header's bottom
           border, as when it opened inside the header. */}
       {isAuthenticated && (
-        <Popover.Portal>
-          <Popover.Content
-            id="mobile-nav"
-            ref={mobileMenuRef}
-            side="bottom"
-            align="start"
-            sideOffset={0}
-            // Focus lands on the menu itself, as in the Panel brick: drawn at the end of the page,
-            // Tab from ☰ would never reach it.
-            onOpenAutoFocus={event => { event.preventDefault(); mobileMenuRef.current?.focus(); }}
-            className="lg:hidden z-40 w-popover-anchor glass-effect border-t-0 border-border outline-hidden"
-          >
-            <nav>
-              <div className="max-w-7xl mx-auto px-inside-sm sm:px-inside-lg py-inside-sm flex flex-col">
-                {navLinks.map(link => (
+        <PanelSheet.Content id="mobile-nav" className="lg:hidden z-40 glass-effect border-t-0 border-border">
+          <nav>
+            <div className="max-w-7xl mx-auto px-inside-sm sm:px-inside-lg py-inside-sm flex flex-col">
+              {navLinks.map(link => (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={MOBILE_ITEM}
+                >
+                  {link.label}
+                </Link>
+              ))}
+              {/* Account section (Profile + Sign out) — on mobile these live in the
+                  menu since the desktop account dropdown is hidden below lg. */}
+              <div className="mt-between-xs pt-inside-xs border-t border-border">
+                {user?.isCurator && (
                   <Link
-                    key={link.to}
-                    to={link.to}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={MOBILE_ITEM}
-                  >
-                    {link.label}
-                  </Link>
-                ))}
-                {/* Account section (Profile + Sign out) — on mobile these live in the
-                    menu since the desktop account dropdown is hidden below lg. */}
-                <div className="mt-between-xs pt-inside-xs border-t border-border">
-                  {user?.isCurator && (
-                    <Link
-                      to="/catalog/manage"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={cn(MOBILE_ITEM, 'block')}
-                    >
-                      Curate
-                    </Link>
-                  )}
-                  <Link
-                    to="/profile"
+                    to="/catalog/manage"
                     onClick={() => setMobileMenuOpen(false)}
                     className={cn(MOBILE_ITEM, 'block')}
                   >
-                    Profile
+                    Curate
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => { setMobileMenuOpen(false); handleLogout(); }}
-                    className={cn(MOBILE_ITEM, 'w-full text-left')}
-                  >
-                    Sign out
-                  </button>
-                </div>
+                )}
+                <Link
+                  to="/profile"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={cn(MOBILE_ITEM, 'block')}
+                >
+                  Profile
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => { setMobileMenuOpen(false); handleLogout(); }}
+                  className={cn(MOBILE_ITEM, 'w-full text-left')}
+                >
+                  Sign out
+                </button>
               </div>
-            </nav>
-          </Popover.Content>
-        </Popover.Portal>
+            </div>
+          </nav>
+        </PanelSheet.Content>
       )}
-    </Popover.Root>
+    </PanelSheet>
   );
 }
 

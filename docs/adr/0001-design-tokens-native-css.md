@@ -27,10 +27,10 @@
    - Native CSS (nesting, container queries, `:has()`) is welcome inside bricks.
    - Values that depend on neither theme nor screen (intent spacings, radii, shadows) are declared in Tailwind's theme directly. Tailwind emits each one as a custom property too.
 6. **Our own bricks, not shadcn/ui; a Radix primitive inside a brick when it brings a real behaviour gain** (#308).
-   - We keep the Storybook stories and drift guards we already have, and each brick keeps its name and interface: Radix only replaces its inner mechanics, styled with our tokens. shadcn/ui's copied components bring their own token names (`bg-background`, `border-input`…), which the guards refuse.
+   - We keep the Storybook stories and drift guards we already have, and each brick keeps its name: Radix replaces its inner mechanics, styled with our tokens; its interface follows the behaviour (`<Panel>` now owns its button and open state, #314). Radix is imported only inside the bricks (a guard checks it for Popover). shadcn/ui's copied components bring their own token names (`bg-background`, `border-input`…), which the guards refuse.
    - Variants use `cva` and `cn()` (clsx + tailwind-merge).
    - A brick moves to Radix only for a real gain: focus, Escape and outside press, positioning, screen readers, a known bug. Each migration costs tests, so a simple brick without trouble stays as it is.
-   - **On Radix:** `<Select>` (Radix Select, #293) and `<Panel>` (Radix Popover, #308: the bulk-action panels, "+ Add filter", "Add to collection", the header's account and mobile menus).
+   - **On Radix:** `<Select>` (Radix Select, #293) and `<Panel>` (Radix Popover, #308: the bulk-action panels, "+ Add filter", "Add to collection", the header's account menu), with its sheet form `<PanelSheet>` for a panel hanging from a whole bar (the header's mobile menu ☰).
    - **Native or hand-written, on purpose:**
      - `<Dialog>`: the native `<dialog>`, whose top layer and focus trap are the browser's (#203, #205);
      - `<Tabs>`: hand-written keyboard, tested;

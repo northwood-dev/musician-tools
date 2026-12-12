@@ -262,10 +262,10 @@ export default function CatalogManage() {
       });
   };
 
-  const toggleAddMenu = () => {
-    const opening = !addMenuOpen;
-    setAddMenuOpen(opening);
-    if (opening) loadMenuCollections();
+  // Opening the "Add to collection" panel fetches the collections afresh.
+  const openAddMenu = () => {
+    setAddMenuOpen(true);
+    loadMenuCollections();
   };
 
   const handleAddSelectedToCollection = async () => {
@@ -474,7 +474,7 @@ export default function CatalogManage() {
               the behaviour, portalled out of the bar's .glass-effect containing block. */}
           <Panel
             open={addMenuOpen}
-            onOpenChange={next => (next ? toggleAddMenu() : setAddMenuOpen(false))}
+            onOpenChange={next => (next ? openAddMenu() : setAddMenuOpen(false))}
             trigger={<button type="button" className="btn-primary" disabled={adding || deleting}>Add to collection</button>}
             title="Select a collection"
             onClose={() => setAddMenuOpen(false)}

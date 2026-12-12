@@ -136,7 +136,7 @@ export interface SongsListProps {
   setPitchAccordionOpen: (o: boolean) => void;
   setTimeSignatureAccordionOpen: (o: boolean) => void;
   setModeAccordionOpen: (o: boolean) => void;
-  toggleBulkPlaylistPicker: () => void;
+  openBulkPlaylistPicker: () => void;
   closeBulkPlaylistPicker: () => void;
   toggleSelectSong: (uid: string) => void;
   toggleSelectAll: () => void;
@@ -310,7 +310,7 @@ export default function SongsList(props: SongsListProps) {
                 #315) gives the behaviour. */}
             <Panel
               open={props.bulkPlaylistOpen}
-              onOpenChange={next => (next ? props.toggleBulkPlaylistPicker() : props.closeBulkPlaylistPicker())}
+              onOpenChange={next => (next ? props.openBulkPlaylistPicker() : props.closeBulkPlaylistPicker())}
               blocked={props.loading}
               trigger={<button type="button" className="btn-primary" disabled={props.loading}>Add to playlist</button>}
               title="Select playlists"

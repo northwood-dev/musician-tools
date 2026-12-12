@@ -17,15 +17,13 @@ import { cn } from '../utils/cn';
 //   size sm  the header account menu, "+ Add filter" (a short list of links or choices)
 // `title` adds the title row with a ✕ named "Close" (`onClose`, `closeDisabled` while a
 // request runs). `width="trigger"` makes it as wide as its button.
-const SIZE = {
-  md: 'w-72 p-inside-md',
-  sm: 'w-44 py-inside-xs',
-};
-// The same sizes without their width, for a panel as wide as its button.
-const SIZE_NO_WIDTH = {
-  md: 'p-inside-md',
-  sm: 'py-inside-xs',
-};
+// A size is a width and a padding; `width="trigger"` swaps the width for its button's.
+const WIDTH = { md: 'w-72', sm: 'w-44' } as const;
+const PADDING = { md: 'p-inside-md', sm: 'py-inside-xs' } as const;
+
+// The gap between a button and its panel, and the margin a panel keeps from the screen's edge:
+// between-sm (0.5rem). Radix takes them in pixels.
+const BETWEEN_SM_PX = 8;
 
 // A title row always comes with its ✕: `title` and `onClose` are given together or not
 // at all (the type refuses one without the other).
@@ -60,30 +58,37 @@ type PanelProps = {
   children: ReactNode;
 } & TitleRow;
 
+// What every panel's button and content share (#308):
+// - a disclosure button (#149): aria-expanded and aria-controls, no aria-haspopup (Radix's
+//   trigger would say "dialog");
+// - focus lands on the panel itself, not its first control (a ✕), so a mouse user sees no focus
+//   ring there; Tab then reaches the controls. It must move into the panel: drawn at the end of
+//   the page, Tab from the button would never reach it.
+function DisclosureTrigger({ children }: { children: ReactElement }) {
+  return <Popover.Trigger asChild aria-haspopup={undefined}>{children}</Popover.Trigger>;
+}
+function useFocusSelfOnOpen() {
+  const ref = useRef<HTMLDivElement>(null);
+  const onOpenAutoFocus = (event: Event) => { event.preventDefault(); ref.current?.focus(); };
+  return { ref, onOpenAutoFocus };
+}
+
 export function Panel({ open, onOpenChange, trigger, blocked = false, size = 'md', width, children, ...titleRow }: PanelProps) {
   const keepOpen = (event: Event) => { if (blocked) event.preventDefault(); };
-  const contentRef = useRef<HTMLDivElement>(null);
+  const focusSelf = useFocusSelfOnOpen();
   return (
     <Popover.Root open={open} onOpenChange={next => { if (next || !blocked) onOpenChange(next); }}>
-      {/* A disclosure button (#149): aria-expanded and aria-controls, no aria-haspopup (Radix's
-          trigger would say "dialog"). */}
-      <Popover.Trigger asChild aria-haspopup={undefined}>{trigger}</Popover.Trigger>
+      <DisclosureTrigger>{trigger}</DisclosureTrigger>
       <Popover.Portal>
         <Popover.Content
           side="bottom"
           align="end"
-          // The gap under the button: between-sm (0.5rem), as the legacy panel's mt-between-sm;
-          // Radix takes it in pixels.
-          sideOffset={8}
-          collisionPadding={8}
-          ref={contentRef}
-          // Focus lands on the panel itself, not its first control (the ✕), so a mouse user sees
-          // no focus ring there; Tab then reaches the ✕ and the controls. It must move into the
-          // panel: drawn at the end of the page, Tab from the button would never reach it.
-          onOpenAutoFocus={event => { event.preventDefault(); contentRef.current?.focus(); }}
+          sideOffset={BETWEEN_SM_PX}
+          collisionPadding={BETWEEN_SM_PX}
+          {...focusSelf}
           onEscapeKeyDown={keepOpen}
           onInteractOutside={keepOpen}
-          className={cn('shadow-overlay rounded-lg border border-border bg-surface-overlay outline-hidden', width === 'trigger' ? [SIZE_NO_WIDTH[size], 'w-popover-trigger'] : SIZE[size], 'z-50')}
+          className={cn('shadow-overlay rounded-lg border border-border bg-surface-overlay outline-hidden z-50', width === 'trigger' ? 'w-popover-trigger' : WIDTH[size], PADDING[size])}
         >
           <Frame {...titleRow}>{children}</Frame>
         </Popover.Content>
@@ -91,3 +96,36 @@ export function Panel({ open, onOpenChange, trigger, blocked = false, size = 'md
     </Popover.Root>
   );
 }
+
+// The sheet (#316): a panel anchored to a whole bar rather than to its button, as wide as the bar
+// and right under it: the header's mobile menu ☰. Same behaviour as <Panel> (outside press,
+// Escape, focus on the sheet then back to the button, a disclosure), but its button sits inside
+// the bar it hangs from, so it comes in parts:
+//   <PanelSheet open onOpenChange>
+//     <PanelSheet.Anchor><header>… <PanelSheet.Trigger><button/></PanelSheet.Trigger> …</header></PanelSheet.Anchor>
+//     <PanelSheet.Content id="…" className="…look…">…</PanelSheet.Content>
+//   </PanelSheet>
+// The content is portalled out of the bar (no glass-effect containing block); its look (glass,
+// borders) is the caller's.
+export function PanelSheet({ open, onOpenChange, children }: { open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode }) {
+  return <Popover.Root open={open} onOpenChange={onOpenChange}>{children}</Popover.Root>;
+}
+
+function SheetAnchor({ children }: { children: ReactElement }) {
+  return <Popover.Anchor asChild>{children}</Popover.Anchor>;
+}
+
+function SheetContent({ id, className, children }: { id: string; className?: string; children: ReactNode }) {
+  const focusSelf = useFocusSelfOnOpen();
+  return (
+    <Popover.Portal>
+      <Popover.Content id={id} side="bottom" align="start" sideOffset={0} {...focusSelf} className={cn('w-popover-anchor outline-hidden', className)}>
+        {children}
+      </Popover.Content>
+    </Popover.Portal>
+  );
+}
+
+PanelSheet.Anchor = SheetAnchor;
+PanelSheet.Trigger = DisclosureTrigger;
+PanelSheet.Content = SheetContent;
