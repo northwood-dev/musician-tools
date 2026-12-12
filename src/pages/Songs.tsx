@@ -1961,9 +1961,9 @@ function Songs() {
         label="Partly loaded"
         className={className}
         action={what && (
-          // 44px: the touch target used across the app. Named for what it loads: the page may
+          // A banner action: a normal button (#287). Named for what it loads: the page may
           // hold other Retry buttons (the songs list, the playlists).
-          <button type="button" className="btn-secondary btn-sm min-h-tap-target" aria-label={`Retry loading ${what[1]}`} onClick={retry}>Retry</button>
+          <button type="button" className="btn-secondary" aria-label={`Retry loading ${what[1]}`} onClick={retry}>Retry</button>
         )}
       >
         {what && `Couldn't load ${what[0]}.`}
@@ -2052,7 +2052,7 @@ function Songs() {
       className="mb-between-lg"
       onDismiss={() => setNoDurationNotice(null)}
       action={
-        <button type="button" className="btn-secondary btn-sm" onClick={() => setRevealDurationRequest(n => n + 1)}>
+        <button type="button" className="btn-secondary" onClick={() => setRevealDurationRequest(n => n + 1)}>
           Add a duration
         </button>
       }

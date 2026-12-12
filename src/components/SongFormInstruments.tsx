@@ -311,7 +311,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
                   />
                   <button
                     type="button"
-                    className="btn-primary btn-sm"
+                    className="btn-primary"
                     onClick={() => {
                       const val = newLinkInputs[instrumentType] || { label: '', url: '' };
                       const url = (val.url || '').trim();

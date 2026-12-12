@@ -12,7 +12,7 @@ function Demo({ size, title, closeDisabled, label, children }: { size?: 'md' | '
   return (
     <div className="flex min-h-64 justify-end pr-inside-lg">
       <div className="relative">
-        <button ref={panel.buttonRef} type="button" className="btn-primary btn-sm" aria-expanded={open} aria-controls={panel.panelId} onClick={() => setOpen(o => !o)}>{label}</button>
+        <button ref={panel.buttonRef} type="button" className="btn-primary" aria-expanded={open} aria-controls={panel.panelId} onClick={() => setOpen(o => !o)}>{label}</button>
         {open && (title
           ? <Panel panel={panel} size={size} title={title} onClose={() => setOpen(false)} closeDisabled={closeDisabled}>{children}</Panel>
           : <Panel panel={panel} size={size}>{children}</Panel>)}
@@ -33,8 +33,8 @@ export const BulkAction: Story = {
         <label className="flex items-center gap-between-sm"><input type="checkbox" /> Gig set</label>
       </div>
       <div className="mt-between-md flex justify-end gap-between-sm">
-        <button type="button" className="btn-secondary btn-sm">Cancel</button>
-        <button type="button" className="btn-primary btn-sm">Add</button>
+        <button type="button" className="btn-secondary">Cancel</button>
+        <button type="button" className="btn-primary">Add</button>
       </div>
     </Demo>
   ),
@@ -64,7 +64,7 @@ function InlineDemo() {
   const panel = useDismissablePanel({ open, onClose: () => setOpen(false) });
   return (
     <Card className="w-72 overflow-hidden">
-      <button ref={panel.buttonRef} type="button" className="btn-secondary btn-sm w-full" aria-expanded={open} aria-controls={panel.panelId} onClick={() => setOpen(o => !o)}>+ Add filter</button>
+      <button ref={panel.buttonRef} type="button" className="btn-secondary w-full" aria-expanded={open} aria-controls={panel.panelId} onClick={() => setOpen(o => !o)}>+ Add filter</button>
       {open && (
         <Panel panel={panel} size="sm" inline>
           <button type="button" className="block w-full px-inside-lg py-inside-sm text-left text-sm text-text-muted hover:bg-surface-hover">Key filters</button>

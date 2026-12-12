@@ -317,7 +317,7 @@ export default function SongsList(props: SongsListProps) {
               <button
                 ref={playlistMenu.buttonRef}
                 type="button"
-                className="btn-primary btn-sm"
+                className="btn-primary"
                 onClick={props.toggleBulkPlaylistPicker}
                 disabled={props.loading}
                 aria-expanded={props.bulkPlaylistOpen}
@@ -358,7 +358,7 @@ export default function SongsList(props: SongsListProps) {
                       <div className="flex justify-end gap-between-sm">
                         <button
                           type="button"
-                          className="btn-secondary btn-sm"
+                          className="btn-secondary"
                           onClick={props.closeBulkPlaylistPicker}
                           disabled={props.loading}
                         >
@@ -366,7 +366,7 @@ export default function SongsList(props: SongsListProps) {
                         </button>
                         <button
                           type="button"
-                          className="btn-primary btn-sm"
+                          className="btn-primary"
                           onClick={props.handleApplySelectedToPlaylists}
                           disabled={props.bulkPlaylistSelection.size === 0 || props.loading}
                         >
@@ -382,7 +382,7 @@ export default function SongsList(props: SongsListProps) {
             {isRealInstrument(props.instrumentFilter) && (
               <button
                 type="button"
-                className="btn-primary btn-sm"
+                className="btn-primary"
                 onClick={props.handleMarkSelectedAsPlayedNow}
                 disabled={props.loading}
               >
@@ -391,7 +391,7 @@ export default function SongsList(props: SongsListProps) {
             )}
             <button
               type="button"
-              className="btn-danger btn-sm"
+              className="btn-danger"
               onClick={props.handleDeleteSelected}
               disabled={props.loading}
             >

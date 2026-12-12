@@ -17,7 +17,7 @@ export const WithAction: Story = {
     tone: 'error',
     label: 'Songs and topics error',
     children: "Couldn't load your songs and topics: the song and topic menus may be incomplete.",
-    action: <button type="button" className="btn-secondary btn-sm">Retry</button>,
+    action: <button type="button" className="btn-secondary">Retry</button>,
   },
 };
 export const Empty: Story = { args: { children: null } };
