@@ -263,9 +263,10 @@
    text-text-muted, border-border, gap-section, px-gutter…). Its default palette is reset first
    (#278): bg-gray-700 or text-white generate nothing, only these colours exist. */
 @theme inline {
-  /* A drop-down list, as wide as its field (#293): Radix measures the field and sets this on the
-     list itself, so it is read inline there, not resolved once on :root. */
-  --width-trigger: var(--radix-select-trigger-width);
+  /* A <Select>'s list, as wide as its field (#293): Radix measures the field and sets this on the
+     list itself, so it is read inline there, not resolved once on :root (unlike the other named
+     sizes, in @theme static below). */
+  --width-select-trigger: var(--radix-select-trigger-width);
 
   --color-*: initial;
   --color-surface: var(--surface);

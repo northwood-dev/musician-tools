@@ -72,14 +72,19 @@ test('no flat frame: a frame rests above its card (a nested or a raised Card)', 
 });
 
 // #285 review — the list that drops under a field (an autocomplete, a picker) is one recipe,
-// `.listbox-base` in the stylesheet: its radius and surface had to be changed in five files.
+// `.listbox-base` in the stylesheet: its radius and surface had to be changed in five files. Its
+// surface is `listbox-surface`, also the <Select> brick's list (#293 review: the brick had copied
+// it, placed by Radix, without top-full).
+const word = (w: string) => new RegExp(`(^|[\\s'"\`])${w}(?=[\\s'"\`]|$)`);
 export const handRolledListbox = (line: string) =>
-  /(^|[\s'"`])top-full(?=[\s'"`]|$)/.test(line) && /(^|[\s'"`])shadow-overlay(?=[\s'"`]|$)/.test(line);
+  (word('top-full').test(line) || word('bg-surface-field').test(line)) && word('shadow-overlay').test(line);
 
 test('the listbox guard catches what it should (probe)', () => {
   expect(handRolledListbox('className="absolute top-full left-0 right-0 mt-between-xs bg-surface-field border border-border-strong rounded-lg shadow-overlay z-50"')).toBe(true);
   expect(handRolledListbox('className="listbox-base max-h-64"')).toBe(false);
   expect(handRolledListbox("cn('absolute right-0 shadow-overlay', 'rounded-lg')")).toBe(false);
+  expect(handRolledListbox('className="z-50 max-h-96 p-inside-sm rounded-lg border border-border-strong bg-surface-field shadow-overlay"')).toBe(true);
+  expect(handRolledListbox('className="z-50 w-select-trigger max-h-96 p-inside-sm listbox-surface"')).toBe(false);
 });
 
 test('no hand-rolled listbox: a list under a field is .listbox-base', () => {

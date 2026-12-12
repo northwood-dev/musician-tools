@@ -74,9 +74,11 @@
   }
 
   /* The list that drops under a field (an autocomplete, a picker; #285 review): one recipe,
-     on the field's surface, rounded like it, above everything. The height stays per list. */
+     on the field's surface, rounded like it, above everything. The height stays per list.
+     Its surface is listbox-surface, shared with the <Select> brick's list (#293), which Radix
+     places itself. */
   .listbox-base {
-    @apply absolute top-full left-0 right-0 z-50 mt-between-xs overflow-y-auto rounded-lg border border-border-strong bg-surface-field shadow-overlay;
+    @apply absolute top-full left-0 right-0 z-50 mt-between-xs overflow-y-auto listbox-surface;
   }
 
   .label-base {
@@ -94,6 +96,11 @@
 
 /* The chosen option of a drop-down menu (#293): Radix marks it data-state="checked". */
 @custom-variant chosen (&[data-state="checked"]);
+
+/* The surface of a list that drops under a field: .listbox-base and the <Select> brick (#293). */
+@utility listbox-surface {
+  @apply rounded-lg border border-border-strong bg-surface-field shadow-overlay;
+}
 
 /* The app's backdrop (#269): the body, the app frame and the full-screen error fallback.
    Plain since phase B (#281): the page surface (#298). */

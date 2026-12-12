@@ -65,9 +65,10 @@ test('every semantic colour has a light and a dark value, both from the palette'
 test('Tailwind sees semantic names only: its theme never points at the palette', () => {
   expect(theme.filter(d => d.value.includes('--palette-')).map(d => d.name)).toEqual([]);
   const semanticNames = new Set(semantic.map(d => d.name));
-  // The one other source: a size Radix measures at run time (#293: --radix-select-trigger-width,
-  // a drop-down list as wide as its field), named in the theme rather than written arbitrary.
-  const unknown = theme.flatMap(d => [...d.value.matchAll(/var\((--[\w-]+)\)/g)].map(m => m[1])).filter(n => !semanticNames.has(n) && !n.startsWith('--radix-'));
+  // The one other source: a size Radix measures at run time (#293: a <Select>'s list as wide as
+  // its field), named in the theme rather than written arbitrary.
+  const RUNTIME = new Set(['--radix-select-trigger-width']);
+  const unknown = theme.flatMap(d => [...d.value.matchAll(/var\((--[\w-]+)\)/g)].map(m => m[1])).filter(n => !semanticNames.has(n) && !RUNTIME.has(n));
   expect(unknown).toEqual([]);
 });
 

@@ -791,9 +791,9 @@ function MySessionsPage() {
                     instrumentTouchedRef.current = true;
                     setInstrumentType(value);
                   }}
-                  // Required: a session is logged for one instrument. A session being edited
-                  // may carry a type the list no longer offers: listed too, so it still shows.
-                  options={instrumentType && !instrumentTypeOptions.includes(instrumentType) ? [instrumentType, ...instrumentTypeOptions] : instrumentTypeOptions}
+                  // Required: a session is logged for one instrument. A type the list no longer
+                  // offers (a session being edited) still shows: the Select brick lists it.
+                  options={instrumentTypeOptions}
                   placeholder="Select instrument"
                   size="sm"
                   disabled={loading}

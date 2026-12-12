@@ -199,7 +199,6 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
                       }
                     }}
                     options={getAvailableTunings(instrumentType)}
-                    placeholder="Standard tuning"
                     emptyLabel="Standard tuning"
                     disabled={loading}
                   />

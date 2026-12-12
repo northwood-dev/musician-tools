@@ -22,7 +22,7 @@ export default function AddAsInstrumentSelect({ addAs, disabled = false, classNa
           <div className="w-full sm:w-56">
             <Select
               {...control}
-              ref={addAs.selectRef}
+              ref={addAs.menuRef}
               value={addAs.choice ?? ''}
               onValueChange={addAs.choose}
               options={[{ value: NO_INSTRUMENT_CHOICE, label: 'No instrument' }, ...instrumentTypeOptions]}

@@ -13,10 +13,6 @@ import { LoadFailed } from '../components/LoadFailed';
 import { Card } from '../components/Card';
 import { Select } from '../components/Select';
 
-// The type is optional. An instrument saved with a type the list no longer offers keeps it listed,
-// so its menu still shows it (#304).
-const typeOptionsWith = (current: string) =>
-  current && !instrumentTypeOptions.includes(current) ? [current, ...instrumentTypeOptions] : instrumentTypeOptions;
 
 type InstrumentRowForm = { name: string; type: string; brand: string; model: string };
 
@@ -194,7 +190,7 @@ function MyInstrumentsPage() {
                               aria-label="Type"
                               value={row.form.type}
                               onValueChange={value => row.setField('type', value)}
-                              options={typeOptionsWith(row.form.type)}
+                              options={instrumentTypeOptions}
                               placeholder="Select type"
                               clearLabel="No type"
                               size="sm"

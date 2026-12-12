@@ -38,7 +38,7 @@ type SongFormProps = {
   revealDurationRequest?: number;
   form: CreateSongDTO;
   loading: boolean;
-  onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
+  onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
   onSetDurationSeconds?: (seconds: number | null) => void;
   onToggleGenre: (genre: string) => void;
   onToggleLanguage: (language: string) => void;
@@ -80,6 +80,10 @@ const getAvailableTechniques = (instrumentType: string) => {
 
 export function SongForm(props: SongFormProps) {
   const { mode, form, loading, onChange, onSetDurationSeconds, onChangeInstruments, onSetTechniques, onToggleGenre, onToggleLanguage, onSetInstrumentDifficulty, onSetMyInstrumentUid, onSetInstrumentTuning, onToggleTechnique, onSetInstrumentLinksForInstrument, onSetStreamingLinks, onSetCatalogSuggestion, onSubmit, onDelete, onMarkAsPlayedNow, songPlays, playsUnknown, formatLastPlayed, myInstruments, playlistSlot, suggestedAlbums = [], suggestedArtists = [], metadataLoading = false, metadataSource = null, onAutoFillMetadata, duplicate = null, onEditDuplicate, revealDurationRequest = 0 } = props;
+  // A field set by a control that gives a value, not a change event (a menu, an autocomplete):
+  // passed on as the event the form's onChange reads (its name and value).
+  const setField = (name: string) => (value: string) =>
+    onChange({ target: { name, value } } as React.ChangeEvent<HTMLInputElement>);
   // Passes only the field so the memo depends on form.instrument alone, not on the whole form.
   const currentInstruments = useMemo(() => instrumentsOf({ instrument: form.instrument }), [form.instrument]);
   const currentTechniques = useMemo(() => Array.isArray(form.technique) ? form.technique : [], [form.technique]);
@@ -194,7 +198,7 @@ export function SongForm(props: SongFormProps) {
             id={control.id}
             name="artist"
             value={form.artist}
-            onValueChange={(v) => onChange({ target: { name: 'artist', value: v } } as React.ChangeEvent<HTMLInputElement>)}
+            onValueChange={setField('artist')}
             suggestions={suggestedArtists}
             inputClassName="input-base"
             disabled={loading}
@@ -337,7 +341,7 @@ export function SongForm(props: SongFormProps) {
               id={control.id}
               name="album"
               value={typeof form.album === 'string' ? form.album : ''}
-              onValueChange={(v) => onChange({ target: { name: 'album', value: v } } as React.ChangeEvent<HTMLInputElement>)}
+              onValueChange={setField('album')}
               suggestions={suggestedAlbums}
               inputClassName="input-base"
               wrapperClassName="relative z-25"
@@ -460,7 +464,7 @@ export function SongForm(props: SongFormProps) {
               <Select
                 {...control}
                 value={form.timeSignature || ''}
-                onValueChange={value => onChange({ target: { name: 'timeSignature', value } } as React.ChangeEvent<HTMLSelectElement>)}
+                onValueChange={setField('timeSignature')}
                 options={timeSignatureOptions}
                 placeholder="Select a time signature"
                 clearLabel="No time signature"
@@ -475,7 +479,7 @@ export function SongForm(props: SongFormProps) {
               <Select
                 {...control}
                 value={form.key || ''}
-                onValueChange={value => onChange({ target: { name: 'key', value } } as React.ChangeEvent<HTMLSelectElement>)}
+                onValueChange={setField('key')}
                 options={keyOptions}
                 placeholder="Select a key"
                 clearLabel="No key"
@@ -488,7 +492,7 @@ export function SongForm(props: SongFormProps) {
               <Select
                 {...control}
                 value={form.mode || ''}
-                onValueChange={value => onChange({ target: { name: 'mode', value } } as React.ChangeEvent<HTMLSelectElement>)}
+                onValueChange={setField('mode')}
                 options={modeOptions}
                 placeholder="Select a mode"
                 clearLabel="No mode"
@@ -531,14 +535,7 @@ export function SongForm(props: SongFormProps) {
           myInstrumentUid={form.myInstrumentUid}
           onChangeInstruments={onChangeInstruments}
           onSetInstrumentDifficulty={onSetInstrumentDifficulty}
-          onSetCapo={(capo) => {
-            onChange({
-              target: {
-                name: 'capo',
-                value: capo === null ? '' : String(capo),
-              },
-            } as React.ChangeEvent<HTMLInputElement>);
-          }}
+          onSetCapo={(capo) => setField('capo')(capo === null ? '' : String(capo))}
           onSetInstrumentTuning={onSetInstrumentTuning}
           onToggleTechnique={onToggleTechnique}
           onSetInstrumentLinksForInstrument={onSetInstrumentLinksForInstrument}

@@ -34,7 +34,7 @@ function FilterSelect({ label, all, value, onValueChange, options }: {
   return (
     <>
       <div className={FILTER_LABEL}>{label}</div>
-      <Select aria-label={label} size="sm" value={value} onValueChange={onValueChange} options={options} placeholder={all} emptyLabel={all} />
+      <Select aria-label={label} size="sm" value={value} onValueChange={onValueChange} options={options} emptyLabel={all} />
     </>
   );
 }

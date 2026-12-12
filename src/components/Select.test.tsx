@@ -20,10 +20,10 @@ test('an empty value shows the grey prompt', () => {
 
 test('an "All …" option is a real empty choice: shown as the value, always listed, it returns ""', async () => {
   const onValueChange = jest.fn();
-  const { rerender } = render(<Select aria-label="Filter by key" value="" onValueChange={onValueChange} options={KEYS} placeholder="All keys" emptyLabel="All keys" />);
+  const { rerender } = render(<Select aria-label="Filter by key" value="" onValueChange={onValueChange} options={KEYS} emptyLabel="All keys" />);
   const filter = screen.getByRole('combobox', { name: 'Filter by key' });
   expect(filter).toHaveTextContent('All keys');
-  rerender(<Select aria-label="Filter by key" value="D" onValueChange={onValueChange} options={KEYS} placeholder="All keys" emptyLabel="All keys" />);
+  rerender(<Select aria-label="Filter by key" value="D" onValueChange={onValueChange} options={KEYS} emptyLabel="All keys" />);
   await chooseOption(filter, 'All keys');
   expect(onValueChange).toHaveBeenCalledWith('');
 });
@@ -91,7 +91,7 @@ test('an option can show a label other than its value', async () => {
 });
 
 test('a small menu (a sidebar filter) uses the small text', () => {
-  render(<Select aria-label="Filter by key" size="sm" value="" onValueChange={() => {}} options={KEYS} placeholder="All keys" emptyLabel="All keys" />);
+  render(<Select aria-label="Filter by key" size="sm" value="" onValueChange={() => {}} options={KEYS} emptyLabel="All keys" />);
   expect(screen.getByRole('combobox', { name: 'Filter by key' })).toHaveClass('text-sm');
 });
 
@@ -100,4 +100,14 @@ test('a ref reaches the menu, so a page can point the user to it (focus)', () =>
   render(<Select ref={ref} aria-label="Add as" value="" onValueChange={() => {}} options={KEYS} placeholder="Choose an instrument" />);
   ref.current?.focus();
   expect(screen.getByRole('combobox', { name: 'Add as' })).toHaveFocus();
+});
+
+// #293 review — a value that isn't among the options (an instrument type since removed from the
+// list) still shows, and is listed, so editing a row never blanks it or drops it on save.
+test('a value missing from the options still shows and is listed', async () => {
+  render(<Select aria-label="Type" value="Theremin" onValueChange={() => {}} options={['Guitar', 'Bass']} placeholder="Select type" />);
+  const type = screen.getByRole('combobox', { name: 'Type' });
+  expect(type).toHaveTextContent('Theremin');
+  fireEvent.keyDown(type, { key: 'Enter' });
+  expect(await screen.findByRole('option', { name: 'Theremin' })).toHaveAttribute('aria-selected', 'true');
 });

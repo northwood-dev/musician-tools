@@ -359,11 +359,10 @@ export default function CatalogAdmin() {
     }
   };
 
-  // Single-value dropdown (key/mode/timeSignature) — preserves an out-of-list value
-  // (e.g. from auto-fill) as an extra option so nothing is silently dropped.
+  // Single-value dropdown (key/mode/timeSignature). An out-of-list value (e.g. from auto-fill)
+  // still shows: the Select brick lists it, so nothing is silently dropped.
   const renderSelect = (param: 'key' | 'mode' | 'timeSignature', label: string, options: string[]) => {
     const value = (form[param] as string | null) ?? '';
-    const opts = value && !options.includes(value) ? [value, ...options] : options;
     return (
       <Field label={label}>
         {control => (
@@ -371,8 +370,7 @@ export default function CatalogAdmin() {
             {...control}
             value={value}
             onValueChange={v => { setForm(prev => ({ ...prev, [param]: v || null }) as CreateCatalogDTO); setConflictMessage(null); }}
-            options={opts}
-            placeholder="—"
+            options={options}
             emptyLabel="—"
           />
         )}
