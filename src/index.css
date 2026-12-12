@@ -37,20 +37,23 @@
     @apply backdrop-blur-xl bg-glass border border-glass-border;
   }
 
+  /* The button block (#154): primary, secondary, danger and link, plus the btn-sm size.
+     Two heights (#287): a normal button is a field's height (46 px) by construction, the
+     field's block padding (field-block) and a 1 px border, transparent, like input-base; btn-sm
+     is 36 px, for a button repeated in a list. Layout classes (w-full, justify-center…) may be
+     added at the call site; colour, padding, height and text size may not — the drift guard
+     (buttonDrift.test.ts) enforces it. An icon-only button is iconButton.ts; the ✕ is
+     <CloseButton>, whose name is required. */
   .btn-primary {
-    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-full bg-accent text-text-on-accent font-medium shadow-action hover:bg-accent-hover enabled:hover:-translate-y-px motion-safe:transition-all motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center gap-between-sm px-inside-lg py-field-block border border-transparent rounded-full bg-accent text-text-on-accent font-medium shadow-action hover:bg-accent-hover enabled:hover:-translate-y-px motion-safe:transition-all motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-full bg-control text-text font-medium ring-1 ring-border-rest shadow-control hover:bg-control-hover enabled:hover:-translate-y-px motion-safe:transition-all motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center gap-between-sm px-inside-lg py-field-block border border-transparent rounded-full bg-control text-text font-medium ring-1 ring-border-rest shadow-control hover:bg-control-hover enabled:hover:-translate-y-px motion-safe:transition-all motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
-  /* The button block (#154): primary, secondary, danger and link, plus the btn-sm size.
-     Layout classes (w-full, mt-3, justify-center…) may be added at the call site; colour,
-     padding and text size may not — the drift guard (buttonDrift.test.ts) enforces it.
-     The ✕ is the <CloseButton> component, whose name is required. */
   .btn-danger {
-    @apply inline-flex items-center gap-between-sm px-inside-lg py-inside-sm rounded-full bg-danger-solid text-text-on-accent font-medium shadow-action-danger hover:bg-danger-solid-hover enabled:hover:-translate-y-px motion-safe:transition-all motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center gap-between-sm px-inside-lg py-field-block border border-transparent rounded-full bg-danger-solid text-text-on-accent font-medium shadow-action-danger hover:bg-danger-solid-hover enabled:hover:-translate-y-px motion-safe:transition-all motion-safe:duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   /* Underlined at rest: a link-looking button must not be told apart by colour alone
@@ -64,9 +67,11 @@
     @apply text-current;
   }
 
-  /* Small size: after the variants so its padding and text size win. */
+  /* Small size (#287): only for a button repeated in a list (a row, a card in a list, a table
+     row, a Songlist sidebar module). 36 px: its own block padding, the 1 px border of the
+     variants, a smaller text. After the variants so its padding and text size win. */
   .btn-sm {
-    @apply px-inside-lg py-inside-sm text-sm;
+    @apply px-inside-lg py-button-sm-block text-sm;
   }
 
   .input-base {

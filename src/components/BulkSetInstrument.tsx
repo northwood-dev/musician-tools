@@ -60,7 +60,7 @@ export function BulkSetInstrument({
       <button
         ref={panel.buttonRef}
         type="button"
-        className="btn-primary btn-sm"
+        className="btn-primary"
         onClick={() => (open ? close() : onOpenChange(true))}
         disabled={disabled}
         aria-expanded={open}
@@ -83,7 +83,7 @@ export function BulkSetInstrument({
           <div className="flex justify-end gap-between-sm">
             <button
               type="button"
-              className="btn-secondary btn-sm"
+              className="btn-secondary"
               onClick={close}
               disabled={submitting}
             >
@@ -91,7 +91,7 @@ export function BulkSetInstrument({
             </button>
             <button
               type="button"
-              className="btn-primary btn-sm"
+              className="btn-primary"
               onClick={() => { void submit(); }}
               disabled={instrument === '' || submitting}
             >

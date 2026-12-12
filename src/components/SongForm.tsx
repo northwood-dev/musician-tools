@@ -260,7 +260,7 @@ export function SongForm(props: SongFormProps) {
       <div className="flex items-center gap-between-md">
         <button
           type="button"
-          className="btn-secondary btn-sm"
+          className="btn-secondary"
           onClick={onAutoFillMetadata}
           disabled={loading || metadataLoading || !form.title || !form.artist}
         >

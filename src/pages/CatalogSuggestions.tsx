@@ -202,7 +202,7 @@ export default function CatalogSuggestions() {
                       {!line.catalog && (
                         <button
                           type="button"
-                          className="btn-primary btn-sm min-h-tap-target"
+                          className="btn-primary btn-sm"
                           aria-label={`Review ${songLabel(line.song)}`}
                           onClick={() => handleReview(line)}
                           disabled={busy}
@@ -213,7 +213,7 @@ export default function CatalogSuggestions() {
                       {line.catalog && !line.catalog.published && (
                         <Link
                           to={draftPath(line)}
-                          className="btn-primary btn-sm min-h-tap-target"
+                          className="btn-primary btn-sm"
                           aria-label={`Review ${songLabel(line.song)}`}
                         >
                           Review
@@ -222,7 +222,7 @@ export default function CatalogSuggestions() {
                       {line.catalog?.published && (
                         <button
                           type="button"
-                          className="btn-primary btn-sm min-h-tap-target"
+                          className="btn-primary btn-sm"
                           aria-label={`Merge ${songLabel(line.song)} into the Catalog entry`}
                           onClick={() => handleMerge(line)}
                           disabled={busy}
@@ -232,7 +232,7 @@ export default function CatalogSuggestions() {
                       )}
                       <button
                         type="button"
-                        className="btn-secondary btn-sm min-h-tap-target"
+                        className="btn-secondary btn-sm"
                         aria-label={`Reject ${songLabel(line.song)}`}
                         onClick={() => setToReject(line)}
                         disabled={busy}

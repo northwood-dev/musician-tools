@@ -9,7 +9,7 @@ function Opener({ label, children }: { label: string; children: (close: () => vo
   const [open, setOpen] = useState(false);
   return (
     <div className="p-inside-lg">
-      <button type="button" className="btn-primary btn-sm" onClick={() => setOpen(true)}>{label}</button>
+      <button type="button" className="btn-primary" onClick={() => setOpen(true)}>{label}</button>
       {open && children(() => setOpen(false))}
     </div>
   );

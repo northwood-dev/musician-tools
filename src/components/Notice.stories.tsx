@@ -27,7 +27,7 @@ export const WithAction: Story = {
     tone: 'warning',
     announce: 'none',
     children: 'A newer version of this song is in the Catalog.',
-    action: <button type="button" className="btn-secondary btn-sm">Refresh</button>,
+    action: <button type="button" className="btn-secondary">Refresh</button>,
   },
 };
 

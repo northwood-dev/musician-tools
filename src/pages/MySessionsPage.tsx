@@ -728,7 +728,7 @@ function MySessionsPage() {
           tone="error"
           label="Songs and topics error"
           action={(
-            <button type="button" className="btn-secondary btn-sm" aria-label="Retry loading songs and topics" onClick={loadSongsAndTopics}>
+            <button type="button" className="btn-secondary" aria-label="Retry loading songs and topics" onClick={loadSongsAndTopics}>
               Retry
             </button>
           )}
@@ -749,7 +749,7 @@ function MySessionsPage() {
             <div className="flex items-center justify-between flex-wrap gap-between-sm rounded-lg bg-info-soft border border-info-soft-border px-inside-md py-inside-sm">
               <span className="text-sm text-text-muted">Editing session of {editingSessionLabel}</span>
               <div className="flex gap-between-sm">
-                <button type="button" className="btn-secondary btn-sm" onClick={resetForm} disabled={loading}>
+                <button type="button" className="btn-secondary" onClick={resetForm} disabled={loading}>
                   Cancel edit
                 </button>
                 {/* The history (and its Delete buttons) is hidden while editing,
@@ -757,7 +757,7 @@ function MySessionsPage() {
                 <button
                   type="button"
                   aria-label={`Delete session of ${editingSessionLabel}`}
-                  className="btn-danger btn-sm"
+                  className="btn-danger"
                   onClick={() => setDeleteSessionUid(editingSessionUid)}
                   disabled={loading}
                 >

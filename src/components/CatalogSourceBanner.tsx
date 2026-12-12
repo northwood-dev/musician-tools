@@ -143,7 +143,7 @@ export default function CatalogSourceBanner({
             <div className="flex flex-wrap gap-between-sm">
               <button
                 type="button"
-                className="btn-secondary btn-sm min-h-tap-target"
+                className="btn-secondary"
                 onClick={() => setConfirmOpen(true)}
                 disabled={busy !== null}
               >
@@ -151,7 +151,7 @@ export default function CatalogSourceBanner({
               </button>
               <button
                 type="button"
-                className="btn-secondary btn-sm min-h-tap-target"
+                className="btn-secondary"
                 onClick={handleKeepMine}
                 disabled={busy !== null}
               >

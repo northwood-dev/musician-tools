@@ -28,7 +28,7 @@ export const All: Story = {
           <CloseButton label="Remove YouTube link" onClick={fn()} tone="inherit" className="-my-between-xs -mr-between-sm" />
         </Chip>
         <Tag>Draft</Tag>
-        <button type="button" className="btn-secondary btn-sm" aria-label="Suggestions, 3 waiting">Suggestions<CountBadge count={3} /></button>
+        <button type="button" className="btn-secondary" aria-label="Suggestions, 3 waiting">Suggestions<CountBadge count={3} /></button>
       </div>
     </div>
   ),

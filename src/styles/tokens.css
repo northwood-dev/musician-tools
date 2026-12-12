@@ -377,6 +377,9 @@
      rounded-lg curve. */
   --spacing-field-block: 0.625rem;
 
+  /* A small button's block padding (#287): 20 px line + 2 × 7 px + 2 px border = 36 px. */
+  --spacing-button-sm-block: 0.4375rem;
+
   /* The sticky header's height, and the gap under it */
   --spacing-header: 4rem;
   --spacing-header-offset: 1rem;

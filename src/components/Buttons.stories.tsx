@@ -44,3 +44,28 @@ export const Close: Story = {
     </div>
   ),
 };
+
+// The two heights (#287): a normal button is a field's height, so it lines up beside one; the
+// small size is for a button repeated in a list (a row, a card in a list), next to its ✕. Each
+// size is also shown where it doesn't belong ("not here"), to see why.
+export const Heights: Story = {
+  render: () => (
+    <div className="max-w-xl space-y-between-lg">
+      <div className="flex gap-between-sm">
+        <input className="input-base" placeholder="https://…" aria-label="Link" />
+        <button type="button" className="btn-primary shrink-0">Add link</button>
+        <button type="button" className="btn-secondary btn-sm shrink-0 self-center">small: not here</button>
+      </div>
+      <ul className="space-y-between-sm">
+        {['Guitar', 'Bass'].map(instrument => (
+          <li key={instrument} className="flex items-center gap-between-sm rounded-lg border border-border-rest bg-surface-nested px-inside-lg py-inside-xs">
+            <span className="flex-1 text-sm font-medium text-text">{instrument}</span>
+            {instrument === 'Bass' && <button type="button" className="btn-secondary">normal: not here</button>}
+            <button type="button" className="btn-primary btn-sm">Mark as played</button>
+            <CloseButton label={`Remove ${instrument}`} onClick={fn()} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  ),
+};

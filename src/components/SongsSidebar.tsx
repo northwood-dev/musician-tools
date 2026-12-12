@@ -6,6 +6,7 @@ import { Field } from './Field';
 import { Select, type SelectOption } from './Select';
 import { SectionTitle } from './Section';
 import { CloseButton } from './CloseButton';
+import { ICON_BUTTON_RAISED_ROUND } from './iconButton';
 import { Notice } from './Notice';
 import { Panel } from './Panel';
 import { SectionDragHandle, SortableFilterSections, SortableSection } from './SortableFilterSections';
@@ -690,7 +691,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
         <div className="hidden lg:flex p-inside-sm items-center justify-center">
           <button
             type="button"
-            className="btn-secondary btn-sm"
+            className={ICON_BUTTON_RAISED_ROUND}
             aria-label="Expand sidebar"
             onClick={() => props.setSidebarExpanded(true)}
           >
@@ -709,7 +710,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               {props.hasActiveFilters && (
                 <button
                   type="button"
-                  className="btn-secondary btn-sm"
+                  className="btn-secondary"
                   onClick={props.clearAllFilters}
                 >
                   Clear all
@@ -718,7 +719,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
             </div>
             <button
               type="button"
-              className="hidden lg:inline-flex btn-secondary btn-sm"
+              className={cn(ICON_BUTTON_RAISED_ROUND, 'hidden lg:inline-flex')}
               aria-label="Collapse sidebar"
               onClick={() => props.setSidebarExpanded(false)}
             >
@@ -726,7 +727,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
             </button>
           </div>
           {layout?.saveFailed && (
-            <Notice tone="error" action={<button type="button" className="btn-secondary btn-sm" onClick={layout.onRetrySave}>Retry</button>}>
+            <Notice tone="error" action={<button type="button" className="btn-secondary" onClick={layout.onRetrySave}>Retry</button>}>
               Couldn't save your filter layout
             </Notice>
           )}
@@ -742,7 +743,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               <button
                 ref={addMenu.buttonRef}
                 type="button"
-                className="btn-secondary btn-sm w-full"
+                className="btn-secondary w-full"
                 aria-expanded={addMenuOpen}
                 aria-controls={addMenu.panelId}
                 onClick={() => setAddMenuOpen(o => !o)}

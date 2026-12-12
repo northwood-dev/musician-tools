@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { prefersDarkMode } from '../utils/theme';
 import { useDismissablePanel } from '../hooks/useDismissablePanel';
 import { Panel } from './Panel';
+import { ICON_BUTTON_RAISED_ROUND } from './iconButton';
 import { cn } from '../utils/cn';
 
 // Single source of truth for the main nav links, mapped for both the desktop bar
@@ -19,8 +20,8 @@ const navLinks: { to: string; label: string }[] = [
   { to: '/my-instruments', label: 'Instruments' },
 ];
 
-// The square icon buttons on the bar (menu, theme, account), and the rows of its menus.
-const ICON_BUTTON = 'w-9 h-9 rounded-full bg-control ring-1 ring-border-rest shadow-rest hover:bg-control-hover flex items-center justify-center motion-safe:transition-colors';
+// The rows of the bar's menus. Its menu, theme and account buttons are the raised round icon
+// button (iconButton.ts).
 const MENU_ITEM = 'block px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-surface-hover hover:text-accent-text motion-safe:transition-colors';
 const MOBILE_ITEM = 'rounded-sm px-inside-md py-inside-md text-text-muted hover:bg-surface-hover hover:text-accent-text font-medium motion-safe:transition-colors';
 
@@ -85,7 +86,7 @@ function Header() {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(open => !open)}
-                className={cn(ICON_BUTTON, 'lg:hidden')}
+                className={cn(ICON_BUTTON_RAISED_ROUND, 'lg:hidden')}
                 aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                 aria-expanded={mobileMenuOpen}
                 aria-controls="mobile-nav"
@@ -123,7 +124,7 @@ function Header() {
             <button
               type="button"
               onClick={() => setDarkMode(!darkMode)}
-              className={ICON_BUTTON}
+              className={ICON_BUTTON_RAISED_ROUND}
               title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
             >
               {darkMode ? (
@@ -142,7 +143,7 @@ function Header() {
                   ref={accountMenu.buttonRef}
                   type="button"
                   onClick={() => setAccountMenuOpen(open => !open)}
-                  className={ICON_BUTTON}
+                  className={ICON_BUTTON_RAISED_ROUND}
                   aria-label="Account menu"
                   aria-expanded={accountMenuOpen}
                   aria-controls={accountMenu.panelId}

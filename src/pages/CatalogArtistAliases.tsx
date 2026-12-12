@@ -111,7 +111,7 @@ export default function CatalogArtistAliases() {
         <Field label="Artist">
           {control => <input {...control} className="input-base" value={artist} maxLength={255} onChange={e => setArtist(e.target.value)} placeholder="Red Hot Chili Peppers" />}
         </Field>
-        <button type="submit" className="btn-primary min-h-tap-target" disabled={saving}>
+        <button type="submit" className="btn-primary" disabled={saving}>
           {saving ? 'Adding…' : 'Add alias'}
         </button>
       </Card>
@@ -151,7 +151,7 @@ export default function CatalogArtistAliases() {
                   <td className="px-inside-md py-inside-sm text-right">
                     <button
                       type="button"
-                      className="btn-secondary btn-sm min-h-tap-target"
+                      className="btn-secondary btn-sm"
                       aria-label={`Remove alias ${row.alias}`}
                       onClick={() => setToRemove(row)}
                     >

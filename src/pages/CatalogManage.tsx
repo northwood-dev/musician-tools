@@ -397,15 +397,15 @@ export default function CatalogManage() {
         <>
           <Link
             to="/catalog/manage/suggestions"
-            className="btn-secondary btn-sm shrink-0"
+            className="btn-secondary shrink-0"
             aria-label={pendingSuggestions ? `Suggestions, ${pendingSuggestions} waiting` : 'Suggestions'}
           >
             Suggestions
             {pendingSuggestions ? <CountBadge count={pendingSuggestions} /> : null}
           </Link>
-          <Link to="/catalog/manage/aliases" className="btn-secondary btn-sm shrink-0">Artist aliases</Link>
+          <Link to="/catalog/manage/aliases" className="btn-secondary shrink-0">Artist aliases</Link>
           {tab === 'entries' && (
-            <Link to="/catalog/admin" className="btn-primary btn-sm shrink-0">New entry</Link>
+            <Link to="/catalog/admin" className="btn-primary shrink-0">New entry</Link>
           )}
         </>
       )}
@@ -430,7 +430,7 @@ export default function CatalogManage() {
                 onChange={e => setNewName(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') handleCreateCollection(); }}
               />
-              <button type="button" className="btn-primary btn-sm shrink-0" onClick={handleCreateCollection} disabled={creating || !newName.trim()}>
+              <button type="button" className="btn-primary shrink-0" onClick={handleCreateCollection} disabled={creating || !newName.trim()}>
                 {creating ? 'Creating…' : 'New collection'}
               </button>
             </div>
@@ -480,7 +480,7 @@ export default function CatalogManage() {
             <button
               ref={addMenu.buttonRef}
               type="button"
-              className="btn-primary btn-sm"
+              className="btn-primary"
               onClick={toggleAddMenu}
               disabled={adding || deleting}
               aria-expanded={addMenuOpen}
@@ -523,14 +523,14 @@ export default function CatalogManage() {
                     <div className="flex justify-end gap-between-sm">
                       <button
                         type="button"
-                        className="btn-secondary btn-sm"
+                        className="btn-secondary"
                         onClick={() => setAddMenuOpen(false)}
                       >
                         Cancel
                       </button>
                       <button
                         type="button"
-                        className="btn-primary btn-sm"
+                        className="btn-primary"
                         onClick={handleAddSelectedToCollection}
                         disabled={!pickedCollection || adding}
                       >
@@ -544,7 +544,7 @@ export default function CatalogManage() {
           </div>
           <button
             type="button"
-            className="btn-danger btn-sm"
+            className="btn-danger"
             onClick={() => setConfirmOpen(true)}
             disabled={deleting || adding}
           >
@@ -555,7 +555,7 @@ export default function CatalogManage() {
               only other way to untick it. This is the escape hatch. */}
           <button
             type="button"
-            className="btn-secondary btn-sm"
+            className="btn-secondary"
             onClick={() => selection.clear()}
             disabled={deleting || adding}
           >

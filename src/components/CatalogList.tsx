@@ -100,6 +100,7 @@ export default function CatalogList({
                   Add doesn't also trigger the row's navigate-to-detail. */}
               <td className="px-inside-md py-inside-sm whitespace-nowrap text-right" onClick={e => e.stopPropagation()}>
                 <CatalogAddButton
+                  size="sm"
                   entry={entry}
                   existingSong={existingFor ? existingFor(entry) : null}
                   addAs={addAs}

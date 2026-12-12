@@ -129,8 +129,8 @@ function MergeForm({ line, notice, busy, onCancel, onMerge }: {
       <div className="flex flex-wrap items-center justify-between gap-between-sm">
         <Link to={`/catalog/admin/${line.catalog?.uid}`} className="btn-link">Edit the Catalog entry</Link>
         <div className="flex gap-between-sm">
-          <button type="button" className="btn-secondary btn-sm min-h-tap-target" onClick={onCancel} disabled={busy}>Cancel</button>
-          <button type="submit" className="btn-primary btn-sm min-h-tap-target" disabled={!allDecided || busy}>
+          <button type="button" className="btn-secondary" onClick={onCancel} disabled={busy}>Cancel</button>
+          <button type="submit" className="btn-primary" disabled={!allDecided || busy}>
             {busy ? 'Merging…' : 'Merge'}
           </button>
         </div>

@@ -135,3 +135,19 @@ test('the app backdrop is the page surface, plain', () => {
   expect(rule).toMatch(/@apply\s+bg-surface\s*;/);
   expect(rule).not.toMatch(/gradient/);
 });
+
+// #309 — two button heights (#287). A normal button is a field's height by construction: the
+// field's block padding and a 1 px border (transparent), like input-base. The small size has its
+// own named block padding (36 px), not just a smaller text.
+const applies = (name: string) => new RegExp(`\\.${name}\\s*\\{[^}]*@apply([^;]*);`).exec(CSS)?.[1].split(/\s+/) ?? [];
+test('a normal button is a field\'s height: the field\'s block padding and a 1 px border', () => {
+  expect(applies('input-base')).toEqual(expect.arrayContaining(['py-field-block', 'border']));
+  for (const name of ['btn-primary', 'btn-secondary', 'btn-danger']) {
+    expect([name, applies(name)]).toEqual([name, expect.arrayContaining(['py-field-block', 'border', 'border-transparent'])]);
+    expect([name, applies(name).includes('py-inside-sm')]).toEqual([name, false]);
+  }
+});
+
+test('a small button has its own block padding', () => {
+  expect(applies('btn-sm')).toEqual(expect.arrayContaining(['py-button-sm-block', 'text-sm']));
+});

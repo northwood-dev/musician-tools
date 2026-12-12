@@ -7,20 +7,24 @@ import type { Song } from '../services/songService';
 import { CATALOG_ENTRY_GONE_MESSAGE } from '../constants/catalogMessages';
 import type { AddAsInstrument } from '../hooks/useAddAsInstrument';
 import { songLabel } from '../utils/songLabel';
+import { cn } from '../utils/cn';
 
 // "Add to my songlist" — 3 states (DL-8/DL-11), story 19.4:
 //   default  → btn-primary "Add to my songlist"
 //   added    → transient green flash "✓ Added"
 //   already  → green "✓ Already in your songlist" (clickable → the existing Song)
 // Never red, never a disabled-grey failure. The button is a SIBLING of the row/title
-// link (never nested in an <a>) and keeps a ≥44px hit area. Outcomes are announced
+// link (never nested in an <a>). Outcomes are announced
 // via role="status" (aria-live).
 
-// Green states shaped like the site's buttons (rounded-full, btn padding, font-medium),
-// NOT the rounded-full badge pill — consistent with btn-primary/btn-secondary. ≥44px.
-const HIT = 'min-h-tap-target inline-flex items-center justify-center gap-between-sm px-inside-lg py-inside-sm rounded-full font-medium motion-safe:transition-colors';
-const ALREADY = `${HIT} bg-success-soft text-success-soft-text hover:bg-success-soft-hover`;
-const ADDED = `${HIT} bg-success-solid text-text-on-accent`;
+// Two heights, like every button (#287): normal on the entry's page, small (`size="sm"`) in a
+// list (a Catalog row, a Songlist suggestion). The add button is btn-primary at that size; the
+// green states are shaped like it, from the same ingredients (side and block padding, 1 px
+// border, text size), NOT the badge pill.
+const SHAPE = 'inline-flex items-center justify-center gap-between-sm px-inside-lg border border-transparent rounded-full font-medium motion-safe:transition-colors';
+const SIZE = { md: 'py-field-block', sm: 'py-button-sm-block text-sm' } as const;
+const ALREADY = 'bg-success-soft text-success-soft-text hover:bg-success-soft-hover';
+const ADDED = 'bg-success-solid text-text-on-accent';
 
 export default function CatalogAddButton({
   entry,
@@ -29,6 +33,7 @@ export default function CatalogAddButton({
   onAdded,
   knownGone = false,
   onGone,
+  size = 'md',
 }: {
   entry: CatalogSong;
   existingSong: Song | null;
@@ -38,6 +43,7 @@ export default function CatalogAddButton({
   // if any, still wins: the song itself is still there.
   knownGone?: boolean;
   onGone?: (uid: string) => void;
+  size?: 'md' | 'sm';
 }) {
   const [addedSong, setAddedSong] = useState<Song | null>(null);
   const [duplicateNoLink, setDuplicateNoLink] = useState(false);
@@ -102,19 +108,19 @@ export default function CatalogAddButton({
   };
 
   if (flashing) {
-    return <span role="status" aria-live="polite" className={ADDED}>✓ Added</span>;
+    return <span role="status" aria-live="polite" className={cn(SHAPE, SIZE[size], ADDED)}>✓ Added</span>;
   }
 
   if (already) {
     return (
-      <Link to={`/songs/${already.uid}`} className={`${ALREADY} cursor-pointer`}>
+      <Link to={`/songs/${already.uid}`} className={cn(SHAPE, SIZE[size], ALREADY, 'cursor-pointer')}>
         ✓ Already in your songlist
       </Link>
     );
   }
 
   if (duplicateNoLink) {
-    return <span className={ALREADY}>✓ Already in your songlist</span>;
+    return <span className={cn(SHAPE, SIZE[size], ALREADY)}>✓ Already in your songlist</span>;
   }
 
   if (gone || knownGone) {
@@ -125,7 +131,7 @@ export default function CatalogAddButton({
     <span className="inline-flex items-center gap-between-sm">
       <button
         type="button"
-        className={`btn-primary ${HIT}`}
+        className={cn('btn-primary', size === 'sm' && 'btn-sm')}
         onClick={handleAdd}
         disabled={saving}
         aria-label={`Add "${songLabel(entry)}" to my songlist`}

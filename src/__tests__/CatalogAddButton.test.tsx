@@ -1,5 +1,5 @@
 import { StrictMode } from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import CatalogAddButton from '../components/CatalogAddButton';
 import { catalogService, CatalogNotFoundError } from '../services/catalogService';
@@ -71,4 +71,32 @@ test('a 404 (entry removed from the Catalog) shows a permanent, non-retryable me
   fireEvent.click(screen.getByRole('button', { name: /Add/i }));
   await screen.findByText(/no longer in the Catalog/i);
   expect(screen.queryByRole('button', { name: /Add/i })).toBeNull(); // not retryable
+});
+
+// #287 review — the button follows the two heights: normal on the entry's page, small in a list
+// (a Catalog row, a Songlist suggestion). Its green states take the same size, and nothing
+// overrides the recipe's height (it used to force 44 px).
+describe('size', () => {
+  const renderSized = (size?: 'sm', existingSong: Song | null = null) =>
+    render(
+      <MemoryRouter future={ROUTER_FUTURE}>
+        <CatalogAddButton entry={ENTRY} existingSong={existingSong} size={size} addAs={{ requireChoice: () => ({ instrument: 'Bass' }) }} />
+      </MemoryRouter>,
+    );
+  const add = () => screen.getByRole('button', { name: /Add "The Cranberries — Zombie" to my songlist/i });
+
+  test('on the entry page it is a normal button, its height left to the recipe', () => {
+    renderSized();
+    expect(add()).toHaveClass('btn-primary');
+    expect(add()).not.toHaveClass('btn-sm');
+    expect(add().className).not.toMatch(/\b(min-h-tap-target|py-[\w-]+)\b/);
+  });
+
+  test('in a list it is small, and so is its "Already in your songlist" state', () => {
+    renderSized('sm');
+    expect(add()).toHaveClass('btn-primary', 'btn-sm');
+    cleanup();
+    renderSized('sm', SONG);
+    expect(screen.getByText(/Already in your songlist/i).closest('a,span')).toHaveClass('py-button-sm-block', 'text-sm');
+  });
 });
