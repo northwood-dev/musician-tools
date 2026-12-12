@@ -463,7 +463,7 @@ export default function CatalogAdmin() {
         <div>
           <button
             type="button"
-            className="btn-secondary btn-sm"
+            className="btn-secondary"
             onClick={handleAutoFill}
             disabled={metadataLoading || publishing || !(form.title || '').trim() || !(form.artist || '').trim()}
           >
@@ -526,7 +526,7 @@ export default function CatalogAdmin() {
           <div className="pt-inside-sm">
             <button
               type="button"
-              className="btn-danger btn-sm"
+              className="btn-danger"
               onClick={() => setDeleteOpen(true)}
               disabled={deleting}
             >

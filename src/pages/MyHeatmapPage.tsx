@@ -313,7 +313,7 @@ function MyHeatmapPage() {
                 type="button"
                 id="heatmap-prev-year"
                 aria-label="Previous year"
-                className="btn-secondary btn-sm"
+                className="btn-secondary"
                 onClick={() => changeYear(-1)}
                 disabled={year <= 1900}
               >
@@ -323,7 +323,7 @@ function MyHeatmapPage() {
                 type="button"
                 id="heatmap-next-year"
                 aria-label="Next year"
-                className="btn-secondary btn-sm"
+                className="btn-secondary"
                 onClick={() => changeYear(1)}
                 disabled={year >= currentYear}
               >
@@ -449,7 +449,7 @@ function MyHeatmapPage() {
               && selectedDate <= formatLocalDate(new Date()) && (
               <Link
                 to={`/my-sessions?date=${selectedDate}`}
-                className="btn-secondary btn-sm inline-flex items-center"
+                className="btn-secondary inline-flex items-center"
               >
                 Log a session for this day
               </Link>

@@ -320,10 +320,10 @@ export default function CatalogCollectionCompose() {
                   onKeyDown={e => { if (e.key === 'Enter') saveRename(); if (e.key === 'Escape') setRenaming(false); }}
                   autoFocus
                 />
-                <button type="button" className="btn-primary btn-sm" onClick={saveRename} disabled={savingName}>
+                <button type="button" className="btn-primary" onClick={saveRename} disabled={savingName}>
                   {savingName ? 'Saving…' : 'Save'}
                 </button>
-                <button type="button" className="btn-secondary btn-sm" onClick={() => setRenaming(false)} disabled={savingName}>Cancel</button>
+                <button type="button" className="btn-secondary" onClick={() => setRenaming(false)} disabled={savingName}>Cancel</button>
               </div>
             ) : (
               // The Rename button sits next to the title, not inside it: a heading's name
@@ -339,7 +339,7 @@ export default function CatalogCollectionCompose() {
             )}
             <button
               type="button"
-              className="btn-danger btn-sm"
+              className="btn-danger"
               onClick={() => setConfirmOpen(true)}
               // Frozen during a batch AND while the removal dialog is open: the two
               // destructive paths must not interleave, and two stacked modals would give
@@ -400,7 +400,7 @@ export default function CatalogCollectionCompose() {
           <BulkActionBar count={selection.size} noun="entry" nounPlural="entries">
             <button
               type="button"
-              className="btn-danger btn-sm"
+              className="btn-danger"
               onClick={() => setConfirmRemoveOpen(true)}
               disabled={removing || deleting || confirmOpen}
             >

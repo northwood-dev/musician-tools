@@ -230,7 +230,7 @@ export default function Catalog() {
           {hasQuery ? (error ? 'Results' : `Results (${total})`) : 'All songs'}
         </SectionTitle>
         {hasQuery && (
-          <button type="button" className="btn-secondary btn-sm" onClick={() => setSearchParams(new URLSearchParams())}>
+          <button type="button" className="btn-secondary" onClick={() => setSearchParams(new URLSearchParams())}>
             Clear filters
           </button>
         )}
@@ -253,7 +253,7 @@ export default function Catalog() {
       <BulkActionBar count={selection.size} noun="song" nounPlural="songs" className="mb-between-lg">
         <button
           type="button"
-          className="btn-primary btn-sm"
+          className="btn-primary"
           onClick={() => { if (addAs.requireChoice()) setConfirmAddOpen(true); }}
           disabled={bulkAdd.running}
         >
@@ -261,7 +261,7 @@ export default function Catalog() {
         </button>
         <button
           type="button"
-          className="btn-secondary btn-sm"
+          className="btn-secondary"
           onClick={clearSelection}
           disabled={bulkAdd.running}
         >

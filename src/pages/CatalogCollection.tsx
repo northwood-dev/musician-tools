@@ -162,7 +162,7 @@ export default function CatalogCollection() {
         <AddAsInstrumentSelect addAs={addAs} disabled={bulkAdd.running || importing} />
         <button
           type="button"
-          className="btn-primary min-h-tap-target"
+          className="btn-primary"
           onClick={() => { if (addAs.requireChoice()) setConfirmOpen(true); }}
           disabled={importing || count === 0 || bulkAdd.running || confirmAddOpen}
         >
@@ -181,7 +181,7 @@ export default function CatalogCollection() {
       <BulkActionBar count={selection.size} noun="song" nounPlural="songs" className="mb-between-lg">
         <button
           type="button"
-          className="btn-primary btn-sm"
+          className="btn-primary"
           onClick={() => { if (addAs.requireChoice()) setConfirmAddOpen(true); }}
           disabled={bulkAdd.running || importing}
         >
@@ -189,7 +189,7 @@ export default function CatalogCollection() {
         </button>
         <button
           type="button"
-          className="btn-secondary btn-sm"
+          className="btn-secondary"
           onClick={() => { bulkAdd.setRecap(null); selection.clear(); }}
           disabled={bulkAdd.running}
         >
