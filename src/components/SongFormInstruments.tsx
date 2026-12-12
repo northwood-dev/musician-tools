@@ -33,7 +33,6 @@ interface SongFormInstrumentsProps {
   onToggleTechnique: (technique: string) => void;
   onSetInstrumentLinksForInstrument?: (instrumentType: string, links: Array<{ label?: string; url: string }>) => void;
   onSetMyInstrumentUid: (uid: string | undefined) => void;
-  onMarkAsPlayedNow?: (instrumentType: string) => void;
   
   // Additional data
   myInstruments?: Array<{ uid: string; name: string; type?: string | null }>;
@@ -41,7 +40,6 @@ interface SongFormInstrumentsProps {
   /** #242: this song's plays didn't load — "?" (unknown), not "-" (never played). */
   playsUnknown?: boolean;
   formatLastPlayed?: (dateString: string | undefined) => string;
-  mode: 'add' | 'edit';
   loading: boolean;
   
   // UI state
@@ -83,12 +81,10 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
     onToggleTechnique,
     onSetInstrumentLinksForInstrument,
     onSetMyInstrumentUid,
-    onMarkAsPlayedNow,
     myInstruments,
     songPlays,
     playsUnknown = false,
     formatLastPlayed,
-    mode,
     loading,
     expandedInstruments,
     setExpandedInstruments,
@@ -139,20 +135,6 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
               <span className="text-sm text-text-muted whitespace-nowrap">
                 Last played: <span className="font-medium"><LastPlayedValue unknown={playsUnknown} value={getLastPlayedForInstrument(instrumentType, songPlays, formatLastPlayed)} /></span>
               </span>
-            )}
-            {onMarkAsPlayedNow && mode === 'edit' && (
-              <button
-                type="button"
-                className="btn-primary btn-sm whitespace-nowrap"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onMarkAsPlayedNow(instrumentType);
-                }}
-                disabled={loading}
-                title="Mark this instrument as played"
-              >
-                Mark as played
-              </button>
             )}
             </>}
           >

@@ -17,11 +17,9 @@ const baseProps = {
   onToggleTechnique: jest.fn(),
   onSetInstrumentLinksForInstrument: jest.fn(),
   onSetMyInstrumentUid: jest.fn(),
-  onMarkAsPlayedNow: jest.fn(),
   myInstruments: [],
   songPlays: [],
   formatLastPlayed: undefined,
-  mode: 'edit' as const,
   loading: false,
   expandedInstruments: new Set(['Guitar']),
   setExpandedInstruments: jest.fn(),
@@ -86,17 +84,16 @@ test('cancelling keeps the instrument', () => {
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
-test('mark as played triggers callback and shows last played text', () => {
-  const props = renderInstrument({
+// #327 (#288): the row's header keeps only "Last played"; the song's one "Mark as played" is on
+// the page's title row.
+test('the row header shows its last played date and no "Mark as played"', () => {
+  renderInstrument({
     songPlays: [{ instrumentType: 'Guitar', playedAt: '2024-01-01T00:00:00Z' }],
     formatLastPlayed: (d: string | undefined) => `Last: ${d}`,
   });
 
-  const markBtn = screen.getByText('Mark as played');
-  fireEvent.click(markBtn);
-  expect(props.onMarkAsPlayedNow).toHaveBeenCalledWith('Guitar');
-
   expect(screen.getByText(/Last:/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Mark as played/ })).toBeNull();
 });
 
 test('tuning select calls setter', async () => {

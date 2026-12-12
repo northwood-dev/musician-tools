@@ -22,6 +22,7 @@ import { handleComboKeyDown, useScrollHighlightIntoView, comboboxInputAria, comb
 import { useAutosave } from '../hooks/useAutosave';
 import { useRowSelection } from '../hooks/useRowSelection';
 import { Toast } from '../components/Toast';
+import { MarkAsPlayedButton } from '../components/MarkAsPlayedButton';
 import EmptySonglistCollections from '../components/EmptySonglistCollections';
 import CatalogSourceBanner from '../components/CatalogSourceBanner';
 import { findDuplicateSong, songIdentityKey } from '../utils/songDuplicate';
@@ -1407,6 +1408,8 @@ function Songs() {
       setSongs(songs.map(song =>
         song.uid === editingUid ? { ...song, lastPlayed: now } : song
       ));
+      // #327: feedback even when the instrument's row is out of view.
+      showToast(`Marked as played on ${instrumentType}`);
     } catch (err) {
       setError('Error while marking as played');
       console.error(err);
@@ -2298,8 +2301,9 @@ function Songs() {
           width="content"
           title={editingUid ? 'Edit song' : 'Add song'}
           back={{ label: 'Songlist', onClick: () => { void backToList(); } }}
-          // The save status sits on the right of the title (#285: the sticky bar is gone).
-          actions={(editingUid || saveStatus !== 'idle') && (
+          // The save status sits on the right of the title (#285: the sticky bar is gone), then
+          // the song's one "Mark as played" (#327), on a saved song only.
+          actions={(editingUid || saveStatus !== 'idle') && (<>
             <span className="text-xs font-medium" role="status" aria-live="polite">
               {saveStatus === 'saving' && (
                 <span className="inline-flex items-center gap-between-sm text-text-subtle">
@@ -2320,7 +2324,17 @@ function Songs() {
                 <span className="text-warning">⚠️ Not saved — already exists</span>
               )}
             </span>
-          )}
+            {editingUid && (
+              <MarkAsPlayedButton
+                instruments={instrumentsOf(form)}
+                lastPlayed={instrument => unknownPlays.has(editingUid)
+                  ? '?'
+                  : formatLastPlayed(editingSongPlays.find(p => p.instrumentType === instrument)?.playedAt)}
+                onMark={instrument => { void handleMarkAsPlayedNow(instrument); }}
+                disabled={loading}
+              />
+            )}
+          </>)}
         >
           <Card padding="lg">
           {/* #242: the song's Last played and My instrument pickers depend on them too. */}
@@ -2356,7 +2370,6 @@ function Songs() {
             duplicate={liveDuplicate}
             onEditDuplicate={liveDuplicate ? () => openSongForEdit(liveDuplicate, editingUid === null) : undefined}
             onDelete={editingUid ? () => handleDelete(editingUid) : undefined}
-            onMarkAsPlayedNow={editingUid ? handleMarkAsPlayedNow : undefined}
             songPlays={editingUid ? editingSongPlays : undefined}
             playsUnknown={!!editingUid && unknownPlays.has(editingUid)}
             formatLastPlayed={formatLastPlayed}
