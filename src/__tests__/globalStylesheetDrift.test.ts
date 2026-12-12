@@ -151,3 +151,17 @@ test('a normal button is a field\'s height: the field\'s block padding and a 1 p
 test('a small button has its own block padding', () => {
   expect(applies('btn-sm')).toEqual(expect.arrayContaining(['py-button-sm-block', 'text-sm']));
 });
+
+// #319 (#286) — a text area grows with its content, with no resize grip (it sat outside the
+// rounded corner): 2 lines at least, 10 at most, then it scrolls. Each limit is the line height
+// plus the field's block padding and its 1 px border, so it follows the field.
+test('a text area grows with its content, 2 to 10 lines, with no grip', () => {
+  const rule = block(/textarea\.input-base\s*\{/);
+  expect(rule).toMatch(/field-sizing:\s*content/);
+  expect(rule).toMatch(/resize:\s*none/);
+  // Its limits are lines (lh, so they follow the text size) plus the field's own padding.
+  expect(rule).toMatch(/min-height:[^;]*\b2lh\b/);
+  expect(rule).toMatch(/max-height:[^;]*\b10lh\b/);
+  expect(rule).toMatch(/var\(--spacing-field-block\)/);
+  expect(rule).toMatch(/overflow-y:\s*auto/);
+});

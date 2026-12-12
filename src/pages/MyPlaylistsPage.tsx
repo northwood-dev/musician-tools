@@ -289,7 +289,7 @@ function MyPlaylistsPage() {
                     name="description"
                     value={form.description || ''}
                     onChange={handleChange}
-                    rows={4}
+                    rows={2}
                     disabled={loading}
                   />
                 )}

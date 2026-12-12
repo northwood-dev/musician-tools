@@ -19,7 +19,11 @@ export const States: Story = {
         {c => <input {...c} className="input-base" defaultValue="9:99" />}
       </Field>
       <Field label="Disabled">{c => <input {...c} className="input-base" defaultValue="Saving…" disabled />}</Field>
-      <Field label="Notes" help="Only you see them.">{c => <textarea {...c} className="input-base" rows={3} />}</Field>
+      {/* A text area grows with its content, 2 to 10 lines, then scrolls (#286). */}
+      <Field label="Notes" help="Only you see them.">{c => <textarea {...c} className="input-base" rows={2} />}</Field>
+      <Field label="Long notes">
+        {c => <textarea {...c} className="input-base" rows={2} defaultValue={Array.from({ length: 14 }, (_, i) => `Line ${i + 1}: practice the bridge slowly, then at tempo.`).join('\n')} />}
+      </Field>
       <Field label="Date" labelStyle="caps">{c => <input {...c} type="date" className="input-base text-sm" />}</Field>
       <Field label="Min" labelStyle="small">{c => <input {...c} type="number" className="input-base text-sm" placeholder="e.g. 90" />}</Field>
       <Field label="Add as" layout="inline">
