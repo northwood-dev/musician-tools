@@ -10,6 +10,7 @@ import { Field, FieldError } from './Field';
 import { Select } from './Select';
 import { cn } from '../utils/cn';
 import { Card } from './Card';
+import { ConfirmDialog } from './ConfirmDialog';
 
 // The caption over a group of controls (stars, chips, link fields): not a field's label.
 const GROUP_CAPTION = 'block text-sm font-medium text-text-muted mb-between-sm';
@@ -97,6 +98,15 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
   // Why the last link typed for an instrument was refused (#111), shown under its link fields.
   const [linkErrors, setLinkErrors] = useState<Record<string, string | null>>({});
   const [hoveredDifficulty, setHoveredDifficulty] = useState<Record<string, number | null>>({});
+  // The instrument whose removal awaits confirmation (#326).
+  const [pendingRemoval, setPendingRemoval] = useState<string | null>(null);
+
+  const removeInstrument = (instrumentType: string) => {
+    onChangeInstruments(currentInstruments.filter(i => i !== instrumentType));
+    const next = new Set(expandedInstruments);
+    next.delete(instrumentType);
+    setExpandedInstruments(next);
+  };
 
   return (
     <div className="space-y-between-sm">
@@ -144,13 +154,6 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
                 Mark as played
               </button>
             )}
-            <CloseButton label={`Remove ${instrumentType}`} onClick={(e) => {
-                e.stopPropagation();
-                onChangeInstruments(currentInstruments.filter(i => i !== instrumentType));
-                const next = new Set(expandedInstruments);
-                next.delete(instrumentType);
-                setExpandedInstruments(next);
-              }} disabled={loading} />
             </>}
           >
             {/* Difficulty */}
@@ -341,10 +344,35 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
                 <p className="text-xs text-text-subtle">Add resources for this instrument (videos, tabs, lessons).</p>
               </div>
             </div>
+
+            {/* Remove (#326): at the end of the opened row, after a confirmation. */}
+            <div className="flex justify-end border-t border-border-subtle pt-inside-sm">
+              <button
+                type="button"
+                className="btn-danger btn-sm"
+                onClick={() => setPendingRemoval(instrumentType)}
+                disabled={loading}
+              >
+                Remove {instrumentType}
+              </button>
+            </div>
           </Disclosure>
           </Card>
         );
       })}
+      <ConfirmDialog
+        isOpen={pendingRemoval !== null}
+        title={`Remove ${pendingRemoval ?? ''}?`}
+        message={`Remove ${pendingRemoval ?? ''} from this song? Its difficulty, tuning and links will be lost.`}
+        confirmText="Remove"
+        cancelText="Cancel"
+        isDangerous
+        onConfirm={() => {
+          if (pendingRemoval) removeInstrument(pendingRemoval);
+          setPendingRemoval(null);
+        }}
+        onCancel={() => setPendingRemoval(null)}
+      />
     </div>
   );
 }

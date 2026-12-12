@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import SongFormInstruments from '../components/SongFormInstruments';
 import { instrumentTechniquesMap, instrumentTuningsMap } from '../constants/instrumentTypes';
 import { chooseOption } from '../test/chooseOption';
@@ -49,11 +49,41 @@ test('clicking difficulty star calls setter', () => {
   expect(props.onSetInstrumentDifficulty).toHaveBeenCalledWith('Guitar', 3);
 });
 
-test('remove instrument button removes instrument', () => {
+// #326 — an instrument is removed from inside its opened row, after a confirmation.
+test('a closed row has no "Remove Guitar" button in its header', () => {
+  renderInstrument({ expandedInstruments: new Set() });
+  expect(screen.getByRole('button', { name: /Guitar/ })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Remove Guitar' })).toBeNull();
+});
+
+test('the opened row ends with a small red "Remove Guitar" button that asks for confirmation', () => {
   const props = renderInstrument();
   const remove = screen.getByRole('button', { name: 'Remove Guitar' });
+  expect(remove).toHaveClass('btn-danger', 'btn-sm');
+  expect(screen.queryByRole('dialog')).toBeNull();
   fireEvent.click(remove);
-  expect(props.onChangeInstruments).toHaveBeenCalledWith([]);
+  const dialog = screen.getByRole('dialog', { name: 'Remove Guitar?' });
+  expect(dialog).toHaveTextContent('Remove Guitar from this song? Its difficulty, tuning and links will be lost.');
+  expect(props.onChangeInstruments).not.toHaveBeenCalled();
+});
+
+test('confirming removes the instrument and collapses its row', () => {
+  const onChangeInstruments = jest.fn();
+  const setExpandedInstruments = jest.fn();
+  renderInstrument({ currentInstruments: ['Guitar', 'Bass'], onChangeInstruments, setExpandedInstruments });
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Guitar' }));
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }));
+  expect(onChangeInstruments).toHaveBeenCalledWith(['Bass']);
+  expect(setExpandedInstruments).toHaveBeenCalledWith(new Set());
+});
+
+test('cancelling keeps the instrument', () => {
+  const onChangeInstruments = jest.fn();
+  renderInstrument({ onChangeInstruments });
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Guitar' }));
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+  expect(onChangeInstruments).not.toHaveBeenCalled();
+  expect(screen.queryByRole('dialog')).toBeNull();
 });
 
 test('mark as played triggers callback and shows last played text', () => {
