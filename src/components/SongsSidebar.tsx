@@ -1,3 +1,4 @@
+import { PrototypeSelect } from './PrototypeSelect293';
 import { NO_INSTRUMENT } from '../utils/songFilters';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Card } from './Card';
@@ -543,27 +544,15 @@ export default function SongsSidebar(props: SongsSidebarProps) {
             bodyClassName="p-inside-lg border-t border-border-subtle"
           >
             <div className={FILTER_LABEL}>Filter by key</div>
-            <select
-              className="input-base text-sm"
+            <PrototypeSelect
+              aria-label="Filter by key"
+              small
               value={props.keyFilter}
-              onChange={e => props.setKeyFilter(e.target.value)}
-            >
-              <option value="">All keys</option>
-              <option value="C">C</option>
-              <option value="C#">C#</option>
-              <option value="Db">Db</option>
-              <option value="D">D</option>
-              <option value="Eb">Eb</option>
-              <option value="E">E</option>
-              <option value="F">F</option>
-              <option value="F#">F#</option>
-              <option value="Gb">Gb</option>
-              <option value="G">G</option>
-              <option value="Ab">Ab</option>
-              <option value="A">A</option>
-              <option value="Bb">Bb</option>
-              <option value="B">B</option>
-            </select>
+              onValueChange={props.setKeyFilter}
+              options={['C', 'C#', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']}
+              placeholder="All keys"
+              emptyLabel="All keys"
+            />
           </FilterSection>
           ),
     mode:

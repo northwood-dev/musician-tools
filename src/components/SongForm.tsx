@@ -1,3 +1,4 @@
+import { PrototypeSelect } from './PrototypeSelect293';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import type React from 'react';
 import type { CatalogSuggestion, CreateSongDTO, Song } from '../services/songService';
@@ -475,36 +476,28 @@ export function SongForm(props: SongFormProps) {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-between-lg">
           <Field label="Key">
             {control => (
-              <select
-                {...control}
-                className="input-base"
-                name="key"
+              <PrototypeSelect
+                id={control.id}
                 value={form.key || ''}
-                onChange={onChange}
+                onValueChange={v => onChange({ target: { name: 'key', value: v } } as React.ChangeEvent<HTMLSelectElement>)}
+                options={keyOptions}
+                placeholder="Select a key"
+                clearLabel="No key"
                 disabled={loading}
-              >
-                <option value="">Select a key</option>
-                {keyOptions.map(k => (
-                  <option key={k} value={k}>{k}</option>
-                ))}
-              </select>
+              />
             )}
           </Field>
           <Field label="Mode">
             {control => (
-              <select
-                {...control}
-                className="input-base"
-                name="mode"
+              <PrototypeSelect
+                id={control.id}
                 value={form.mode || ''}
-                onChange={onChange}
+                onValueChange={v => onChange({ target: { name: 'mode', value: v } } as React.ChangeEvent<HTMLSelectElement>)}
+                options={modeOptions}
+                placeholder="Select a mode"
+                clearLabel="No mode"
                 disabled={loading}
-              >
-                <option value="">Select a mode</option>
-                {modeOptions.map(m => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
+              />
             )}
           </Field>
           <Field label="Pitch Standard (Hz)">
