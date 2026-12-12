@@ -64,11 +64,20 @@ export function Disclosure({
   );
 }
 
-// The one arrow of every collapsible header: ▸ closed, rotated to point down when open
-// (animated only under motion-safe). Exported for the mobile "Filters" button, whose
-// region (the whole sidebar) lives elsewhere in the page.
+// The one arrow of every collapsible header: a small triangle pointing right when closed, rotated
+// to point down when open (animated only under motion-safe). Drawn in SVG, centred on the row: the
+// ▸ glyph sat low in its line box, which showed once the arrow moved next to the title (#289).
+// Exported for the mobile "Filters" button, whose region (the whole sidebar) lives elsewhere in
+// the page.
 export function DisclosureArrow({ open }: { open: boolean }) {
   return (
-    <span aria-hidden="true" className={cn('inline-block text-lg leading-none text-text-subtle motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out', open && 'rotate-90')}>▸</span>
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 10 10"
+      className={cn('h-2.5 w-2.5 shrink-0 text-text-subtle motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out', open && 'rotate-90')}
+      fill="currentColor"
+    >
+      <path d="M3 1.5 L8.5 5 L3 8.5 Z" />
+    </svg>
   );
 }
