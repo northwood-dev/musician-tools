@@ -19,3 +19,21 @@ test('the guard catches what it should (probe)', () => {
 test('no button-opened panel frame is written by hand outside <Panel>', () => {
   expect(linesWith(handWrittenPanel, [OWNER])).toEqual([]);
 });
+
+// #317 (#308) — a panel's dismiss behaviour (outside press, Escape, focus back) comes from the
+// <Panel> brick on Radix Popover. A hand-written document press listener (the old
+// useDismissablePanel, the mobile menu's own handler) can't come back.
+export const handWrittenOutsidePress = (line: string) =>
+  /\.addEventListener\(\s*['"](mousedown|pointerdown|touchstart)['"]/.test(line);
+
+test('the outside-press guard catches what it should (probe)', () => {
+  expect(handWrittenOutsidePress("    document.addEventListener('mousedown', onPress);")).toBe(true);
+  expect(handWrittenOutsidePress('document.addEventListener("pointerdown", onPress, true);')).toBe(true);
+  expect(handWrittenOutsidePress("window.addEventListener('touchstart', close)")).toBe(true);
+  expect(handWrittenOutsidePress("document.addEventListener('keydown', onKey);")).toBe(false);
+  expect(handWrittenOutsidePress('<Panel open={open} onOpenChange={setOpen} trigger={button}>')).toBe(false);
+});
+
+test('no hand-written outside-press listener: a panel closes through <Panel>', () => {
+  expect(linesWith(handWrittenOutsidePress)).toEqual([]);
+});

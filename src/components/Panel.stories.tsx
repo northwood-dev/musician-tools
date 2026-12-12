@@ -1,21 +1,18 @@
 import { useState, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Panel } from './Panel';
-import { useDismissablePanel } from '../hooks/useDismissablePanel';
-import { Card } from './Card';
 
-// The panel block (#156): the frame of the panels that open under a button, with the
-// shared hook (outside press and Escape close it).
-function Demo({ size, title, closeDisabled, label, children }: { size?: 'md' | 'sm'; title?: string; closeDisabled?: boolean; label: string; children: ReactNode }) {
+// The panel block (#156, on Radix Popover since #314): the panels that open under a button.
+// Outside press and Escape close them; click the button to reopen.
+function Demo({ size, width, title, closeDisabled, label, children }: { size?: 'md' | 'sm'; width?: 'trigger'; title?: string; closeDisabled?: boolean; label: string; children: ReactNode }) {
   const [open, setOpen] = useState(true);
-  const panel = useDismissablePanel({ open, onClose: () => setOpen(false) });
+  const trigger = <button type="button" className={width ? 'btn-secondary w-full' : 'btn-primary'}>{label}</button>;
   return (
     <div className="flex min-h-64 justify-end pr-inside-lg">
-      <div className="relative">
-        <button ref={panel.buttonRef} type="button" className="btn-primary" aria-expanded={open} aria-controls={panel.panelId} onClick={() => setOpen(o => !o)}>{label}</button>
-        {open && (title
-          ? <Panel panel={panel} size={size} title={title} onClose={() => setOpen(false)} closeDisabled={closeDisabled}>{children}</Panel>
-          : <Panel panel={panel} size={size}>{children}</Panel>)}
+      <div className={width ? 'w-72' : undefined}>
+        {title
+          ? <Panel open={open} onOpenChange={setOpen} trigger={trigger} size={size} width={width} title={title} onClose={() => setOpen(false)} closeDisabled={closeDisabled}>{children}</Panel>
+          : <Panel open={open} onOpenChange={setOpen} trigger={trigger} size={size} width={width}>{children}</Panel>}
       </div>
     </div>
   );
@@ -57,22 +54,12 @@ export const WhileSaving: Story = {
   ),
 };
 
-// #198: `inline` opens in the flow, full width — for a container that clips overflow,
-// like the Songlist sidebar's "+ Add filter".
-function InlineDemo() {
-  const [open, setOpen] = useState(true);
-  const panel = useDismissablePanel({ open, onClose: () => setOpen(false) });
-  return (
-    <Card className="w-72 overflow-hidden">
-      <button ref={panel.buttonRef} type="button" className="btn-secondary w-full" aria-expanded={open} aria-controls={panel.panelId} onClick={() => setOpen(o => !o)}>+ Add filter</button>
-      {open && (
-        <Panel panel={panel} size="sm" inline>
-          <button type="button" className="block w-full px-inside-lg py-inside-sm text-left text-sm text-text-muted hover:bg-surface-hover">Key filters</button>
-          <button type="button" className="block w-full px-inside-lg py-inside-sm text-left text-sm text-text-muted hover:bg-surface-hover">Mode filters</button>
-        </Panel>
-      )}
-    </Card>
-  );
-}
-
-export const Inline: Story = { render: () => <InlineDemo /> };
+// A panel as wide as its button (the Songlist sidebar's "+ Add filter", #315).
+export const TriggerWidth: Story = {
+  render: () => (
+    <Demo label="+ Add filter" size="sm" width="trigger">
+      <button type="button" className="block w-full px-inside-lg py-inside-sm text-left text-sm text-text-muted hover:bg-surface-hover">Key filters</button>
+      <button type="button" className="block w-full px-inside-lg py-inside-sm text-left text-sm text-text-muted hover:bg-surface-hover">Time signature filters</button>
+    </Demo>
+  ),
+};

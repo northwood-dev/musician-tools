@@ -1,22 +1,27 @@
-import { useRef, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { useRef, type ReactElement, type ReactNode } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { CloseButton } from './CloseButton';
 import { cn } from '../utils/cn';
 
-// The panel block of the design pass (#141, #156): the frame of the panels that open under
-// a button (Set instrument, Add to playlist, Add to collection, the header account panel).
-// It works with the shared hook (#38, #145): pass the hook's result as `panel`, so the
-// frame carries the ref and the press handler the hook watches for outside presses, and the id the button's
-// aria-controls points to. A disclosure, not an ARIA menu: no menu roles.
+// The panel block (#141, #156): the panels that open under a button (Set instrument, Add to
+// playlist, + Add filter, Add to collection, the header's account menu). Its behaviour comes
+// from Radix Popover (#308, #314): the brick owns its button (`trigger`, a <button> it wires
+// with aria-expanded and aria-controls) and the open state's behaviour. An outside press and
+// Escape close it and focus goes back to the button; a layer opened from inside (a <Select>'s
+// list) is still inside; it opens under the button, at its end, portalled above the page (no
+// container clips it, no glass-effect trap) and kept on screen. The caller keeps `open` /
+// `onOpenChange`; `blocked` mirrors a disabled ✕: while a request runs, only the request
+// closes it. A disclosure, never an ARIA menu (#145): Radix gives the content role="dialog"
+// (a non-modal popover), the button no aria-haspopup (#149).
 //   size md  the bulk-action panels (title row + ✕, form inside)
-//   size sm  the header account panel, "+ Add filter" (a short list of links or choices)
+//   size sm  the header account menu, "+ Add filter" (a short list of links or choices)
 // `title` adds the title row with a ✕ named "Close" (`onClose`, `closeDisabled` while a
-// request runs).
+// request runs). `width="trigger"` makes it as wide as its button.
 const SIZE = {
-  md: 'w-72 p-inside-md z-20',
-  sm: 'w-44 py-inside-xs z-50',
+  md: 'w-72 p-inside-md',
+  sm: 'w-44 py-inside-xs',
 };
-// The same sizes without their width, for a panel as wide as its button (`width="trigger"`).
+// The same sizes without their width, for a panel as wide as its button.
 const SIZE_NO_WIDTH = {
   md: 'p-inside-md',
   sm: 'py-inside-xs',
@@ -28,7 +33,7 @@ type TitleRow =
   | { title: ReactNode; onClose: () => void; closeDisabled?: boolean }
   | { title?: undefined; onClose?: undefined; closeDisabled?: undefined };
 
-// The frame, shared by both mechanisms while they coexist (#314 → #317).
+// The title row (with its ✕) and the content.
 function Frame({ title, onClose, closeDisabled, children }: { children: ReactNode } & TitleRow) {
   return (
     <>
@@ -43,14 +48,7 @@ function Frame({ title, onClose, closeDisabled, children }: { children: ReactNod
   );
 }
 
-// #314 (#308): the panel on Radix Popover. The brick owns its button (`trigger`, a <button>
-// element it wires: aria-expanded, aria-controls) and the behaviour of the open state: an
-// outside press and Escape close it and focus goes back to the button; a layer opened from
-// inside (a <Select>'s list) is still inside; it opens under the button, at its end, portalled
-// above the page and kept on screen. The caller keeps `open` / `onOpenChange`. `blocked`
-// mirrors a disabled ✕: while a request runs, only the request closes it.
-// Radix gives the content role="dialog" (a non-modal popover dialog); never a menu (#145).
-type PopoverProps = {
+type PanelProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   trigger: ReactElement;
@@ -62,33 +60,7 @@ type PopoverProps = {
   children: ReactNode;
 } & TitleRow;
 
-// The legacy mechanism: the caller's useDismissablePanel hook (gone in #317).
-type LegacyProps = {
-  panel: { panelRef: RefObject<HTMLDivElement | null>; panelId: string; onPanelMouseDown: () => void };
-  size?: 'md' | 'sm';
-  /** Opens in the flow, full width, instead of floating: for a container that clips
-   *  overflow (the Songlist sidebar, #198). No caller since #315: the portalled popover
-   *  isn't clipped; gone with the legacy mechanism in #317. */
-  inline?: boolean;
-  children: ReactNode;
-} & TitleRow;
-
-export function Panel(props: PopoverProps | LegacyProps) {
-  if ('trigger' in props) return <PopoverPanel {...props} />;
-  const { panel, size = 'md', inline = false, children, ...titleRow } = props;
-  return (
-    <div
-      ref={panel.panelRef}
-      id={panel.panelId}
-      onMouseDown={panel.onPanelMouseDown}
-      className={cn(inline ? 'relative mt-between-sm w-full py-inside-xs' : ['absolute right-0 mt-between-sm shadow-overlay', SIZE[size]], 'rounded-lg border border-border bg-surface-overlay')}
-    >
-      <Frame {...titleRow}>{children}</Frame>
-    </div>
-  );
-}
-
-function PopoverPanel({ open, onOpenChange, trigger, blocked = false, size = 'md', width, children, ...titleRow }: PopoverProps) {
+export function Panel({ open, onOpenChange, trigger, blocked = false, size = 'md', width, children, ...titleRow }: PanelProps) {
   const keepOpen = (event: Event) => { if (blocked) event.preventDefault(); };
   const contentRef = useRef<HTMLDivElement>(null);
   return (

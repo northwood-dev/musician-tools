@@ -1,54 +1,42 @@
 import { useState } from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Panel } from './Panel';
-import { useDismissablePanel } from '../hooks/useDismissablePanel';
 import { Select } from './Select';
 import { chooseOption } from '../test/chooseOption';
 import { pressOutside } from '../test/pressOutside';
 
+// A panel opened on load, with or without its title row.
 function Demo({ title, closeDisabled }: { title?: string; closeDisabled?: boolean }) {
   const [open, setOpen] = useState(true);
-  const panel = useDismissablePanel({ open, onClose: () => setOpen(false) });
-  return (
-    <>
-      <button ref={panel.buttonRef} type="button" aria-expanded={open} aria-controls={panel.panelId} onClick={() => setOpen(o => !o)}>Open</button>
-      {open && (
-        title
-          ? <Panel panel={panel} title={title} onClose={() => setOpen(false)} closeDisabled={closeDisabled}><p>Panel body</p></Panel>
-          : <Panel panel={panel}><p>Panel body</p></Panel>
-      )}
-    </>
-  );
+  const trigger = <button type="button">Open</button>;
+  return title
+    ? <Panel open={open} onOpenChange={setOpen} trigger={trigger} title={title} onClose={() => setOpen(false)} closeDisabled={closeDisabled}><p>Panel body</p></Panel>
+    : <Panel open={open} onOpenChange={setOpen} trigger={trigger}><p>Panel body</p></Panel>;
 }
 
-test('the panel is the element its button points to', () => {
+test('the panel is the element its button points to', async () => {
   render(<Demo title="Select playlists" />);
+  await screen.findByText('Panel body');
   const id = screen.getByRole('button', { name: 'Open' }).getAttribute('aria-controls');
   expect(document.getElementById(id!)).toHaveTextContent('Panel body');
 });
 
-test('its title row has a ✕ named "Close" that closes it', () => {
+test('its title row has a ✕ named "Close" that closes it', async () => {
   render(<Demo title="Select playlists" />);
-  expect(screen.getByText('Select playlists')).toBeInTheDocument();
+  expect(await screen.findByText('Select playlists')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   expect(screen.queryByText('Panel body')).toBeNull();
 });
 
-test('the ✕ can be disabled while a request runs', () => {
+test('the ✕ can be disabled while a request runs', async () => {
   render(<Demo title="Add an instrument" closeDisabled />);
-  expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
+  expect(await screen.findByRole('button', { name: 'Close' })).toBeDisabled();
 });
 
-test('it closes on an outside press, through the shared hook', () => {
-  render(<Demo title="Select playlists" />);
-  fireEvent.mouseDown(document.body);
-  expect(screen.queryByText('Panel body')).toBeNull();
-});
-
-test('without a title there is no title row nor ✕', () => {
+test('without a title there is no title row nor ✕', async () => {
   render(<Demo />);
+  expect(await screen.findByText('Panel body')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
-  expect(screen.getByText('Panel body')).toBeInTheDocument();
 });
 
 // #314 — the panel on Radix Popover: the brick owns the button (`trigger`) and the open state's
