@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { songService } from '../services/songService';
 import { catalogService, CatalogConflictError, CatalogNotFoundError } from '../services/catalogService';
 import { ROUTER_FUTURE } from '../routerFuture';
+import { chooseOption } from '../test/chooseOption';
 
 jest.mock('../contexts/AuthContext', () => ({ useAuth: jest.fn() }));
 // Keep the real error classes (needed for `instanceof`), mock the methods.
@@ -116,6 +117,52 @@ test('edit autosave: changing a field updates the entry (debounced PUT)', async 
   } finally {
     jest.useRealTimers();
   }
+});
+
+// #304: the Key / Mode / Time signature menus are the Select brick; "—" is a real empty choice.
+test('choosing "—" in the Key menu clears the key (saved as null)', async () => {
+  jest.useFakeTimers();
+  try {
+    mockedUseAuth.mockReturnValue({ user: { isCurator: true } });
+    cat.getCatalogEntry.mockResolvedValue({ uid: 'c1', title: 'Zombie', artist: 'The Cranberries', key: 'E', publishedAt: null });
+    cat.updateCatalogEntry.mockResolvedValue({ uid: 'c1', title: 'Zombie' });
+    renderAt('/catalog/admin/c1');
+
+    const keyMenu = await screen.findByRole('combobox', { name: 'Key' });
+    await waitFor(() => expect(keyMenu).toHaveTextContent('E'));
+    await chooseOption(keyMenu, '—');
+    expect(keyMenu).toHaveTextContent('—');
+    await act(async () => { await jest.advanceTimersByTimeAsync(1300); });
+
+    await waitFor(() => expect(cat.updateCatalogEntry).toHaveBeenCalled());
+    expect(cat.updateCatalogEntry.mock.calls.at(-1)![1]).toEqual(expect.objectContaining({ key: null }));
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('a key that is not in the list (from auto-fill) still shows in the Key menu', async () => {
+  mockedUseAuth.mockReturnValue({ user: { isCurator: true } });
+  cat.getCatalogEntry.mockResolvedValue({ uid: 'c1', title: 'Zombie', artist: 'The Cranberries', key: 'E minor', publishedAt: null });
+  renderAt('/catalog/admin/c1');
+
+  await waitFor(() => expect(screen.getByRole('combobox', { name: 'Key' })).toHaveTextContent('E minor'));
+});
+
+// #304: "Add genre…" is an action menu — a pick adds a chip and the menu returns to its prompt.
+test('picking in "Add genre…" adds a chip, drops the option and returns the menu to its prompt', async () => {
+  mockedUseAuth.mockReturnValue({ user: { isCurator: true } });
+  await renderAdmin();
+
+  const genreMenu = screen.getByRole('combobox', { name: 'Genre' });
+  expect(genreMenu).toHaveTextContent('Add genre…');
+  await chooseOption(genreMenu, 'Rock');
+
+  expect(screen.getByRole('button', { name: /Remove Rock/ })).toBeInTheDocument();
+  expect(genreMenu).toHaveTextContent('Add genre…');
+  fireEvent.keyDown(genreMenu, { key: 'Enter' });
+  expect(await screen.findByRole('option', { name: 'Ambient' })).toBeInTheDocument();
+  expect(screen.queryByRole('option', { name: 'Rock' })).toBeNull();
 });
 
 test('a duplicate (title, artist) blocks autosave and hides Publish (19.6 revised)', async () => {

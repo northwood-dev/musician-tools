@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import MySessionsPage from '../pages/MySessionsPage';
+import { chooseOption } from '../test/chooseOption';
 import { digitsOnly } from '../utils/digitsOnly';
 import { practiceSessionService, SessionMergeRequiredError, type PracticeSession } from '../services/practiceSessionService';
 
@@ -122,7 +123,7 @@ test('submit is disabled until an instrument is selected', async () => {
   const submit = screen.getByRole('button', { name: 'Log session' });
   expect(submit).toBeDisabled();
 
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   expect(submit).not.toBeDisabled();
 });
 
@@ -137,7 +138,7 @@ test('submitting sends the payload (no durationMinutes) and shows a confirmation
 
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
 
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'bridge still rough' } });
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
@@ -158,7 +159,7 @@ test('after success, note resets but date and instrument are kept', async () => 
 
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
 
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'quick run' } });
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
@@ -166,14 +167,14 @@ test('after success, note resets but date and instrument are kept', async () => 
 
   expect(screen.getByLabelText('Note')).toHaveValue('');
   expect(screen.getByLabelText('Date')).toHaveValue(todayLocalDate());
-  expect(screen.getByLabelText('Instrument')).toHaveValue('Bass');
+  expect(screen.getByRole('combobox', { name: 'Instrument' })).toHaveTextContent('Bass');
 });
 
 test('the read-only Total reflects the sum of the entries minutes', async () => {
   mockedService.create.mockResolvedValue({ uid: 's1', date: todayLocalDate(), instrumentType: 'Bass' });
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
 
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   await addEntry(1, `song:${SONG_UID}`, '50');
 
   // The Total is derived, never typed — it shows the entries' sum
@@ -194,7 +195,7 @@ test('a session without duration or note is valid (only date + instrument requir
 
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
 
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Guitar' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Guitar');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
   await waitFor(() => {
@@ -212,7 +213,7 @@ test('shows an error banner when creation fails', async () => {
 
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
 
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
   expect(await screen.findByText('Failed to log session')).toBeInTheDocument();
@@ -224,7 +225,7 @@ test('surfaces specific server validation messages (e.g. clock-skewed client)', 
 
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
 
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
   expect(await screen.findByText('Date cannot be in the future')).toBeInTheDocument();
@@ -239,7 +240,7 @@ test('blocks future dates client-side without calling the API', async () => {
 
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
 
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.change(screen.getByLabelText('Date'), { target: { value: tomorrow } });
   // Bypass native constraint validation (max attr): the JS guard is the
   // backstop for platforms where the browser does not enforce it
@@ -278,7 +279,7 @@ test('submitting with entries sends decoded song/topic items', async () => {
 
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
 
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   await addEntry(1, `song:${SONG_UID}`, '15');
   fireEvent.change(screen.getByLabelText('Entry 1 note'), { target: { value: 'at 30 BPM' } });
   await addEntry(2, `topic:${TOPIC_UID}`, '25');
@@ -506,7 +507,7 @@ test('Remove entry deletes the row', async () => {
 test('an entry row without a song/topic blocks submission instead of being dropped', async () => {
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
 
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   fireEvent.change(await screen.findByLabelText('Entry 1 minutes'), { target: { value: '30' } });
   fireEvent.submit(screen.getByLabelText('Date').closest('form')!);
@@ -664,13 +665,13 @@ test('#223: failed songs or topics say the menus may be incomplete; Retry reload
   const message = await screen.findByText("Couldn't load your songs and topics: the song and topic menus may be incomplete.");
   expect(message.closest('[role="alert"]')).not.toBeNull();
   expect(screen.queryByText('Failed to load songs and topics')).toBeNull(); // no banner for a load
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   const sessionLoads = mockedService.getAll.mock.calls.length;
 
   fireEvent.click(screen.getByRole('button', { name: 'Retry loading songs and topics' }));
   await waitFor(() => expect(screen.queryByText(/Couldn't load your songs and topics/)).toBeNull());
   expect(mockedService.getAll.mock.calls.length).toBe(sessionLoads); // only songs and topics reloaded
-  expect((screen.getByLabelText('Instrument') as HTMLSelectElement).value).toBe('Bass'); // form kept
+  expect(screen.getByRole('combobox', { name: 'Instrument' })).toHaveTextContent('Bass'); // form kept
 });
 
 test('a newly logged session appears in the history', async () => {
@@ -684,7 +685,7 @@ test('a newly logged session appears in the history', async () => {
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
   await screen.findByText('No sessions logged yet.');
 
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
   expect(await screen.findByText(todayLocalDate())).toBeInTheDocument();
@@ -701,13 +702,13 @@ test('#5: the form announces that entries will join the existing session of that
   await screen.findByRole('list', { name: 'Session history' });
 
   const notice = 'You already have a Bass session that day — these entries will be added to it.';
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   expect(screen.getByRole('note')).toHaveTextContent(notice);
 
   // Another instrument, or another day: no session yet, no notice
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Guitar' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Guitar');
   expect(screen.queryByRole('note')).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-01-02' } });
   expect(screen.queryByRole('note')).not.toBeInTheDocument();
 });
@@ -728,7 +729,7 @@ test('#5: entries merged into an existing session replace its card, with a dedic
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
   await screen.findByText('morning');
 
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
   expect(await screen.findByText('Added to your Bass session')).toBeInTheDocument();
@@ -754,7 +755,7 @@ test('a retroactive session is inserted at its chronological place, not on top',
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
   await screen.findByText(todayLocalDate());
 
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.change(screen.getByLabelText('Date'), { target: { value: yesterday } });
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
@@ -774,7 +775,7 @@ test('a slow initial history load does not clobber a session logged meanwhile', 
 
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
 
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
   await screen.findByText(todayLocalDate());
 
@@ -794,7 +795,7 @@ test('a successful create recovers the history from a failed initial load', asyn
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
   await screen.findByText("Couldn't load your sessions.");
 
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
   expect(await screen.findByText(todayLocalDate())).toBeInTheDocument();
@@ -861,7 +862,7 @@ test('a session logged today joins today\'s group at its alphabetical place', as
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
   await screen.findByText('morning run');
 
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
   const history = await screen.findByRole('list', { name: 'Session history' });
@@ -884,6 +885,17 @@ function editableSession() {
   };
 }
 
+// #304: the instrument menu only shows a value it lists — a session logged with a type the list
+// no longer offers still shows it when edited, instead of an empty field.
+test('editing a session whose instrument is not in the list still shows that instrument', async () => {
+  mockedService.getAll.mockResolvedValue([{ ...editableSession(), instrumentType: 'Banjo' }]);
+
+  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit session of 2026-06-05' }));
+
+  expect(screen.getByRole('combobox', { name: 'Instrument' })).toHaveTextContent('Banjo');
+});
+
 test('Edit populates the form, shows the banner, and Save sends a diff-by-uid payload', async () => {
   mockedService.getAll.mockResolvedValue([editableSession()]);
   mockedService.update.mockResolvedValue({ ...editableSession(), note: 'new note' });
@@ -893,7 +905,7 @@ test('Edit populates the form, shows the banner, and Save sends a diff-by-uid pa
 
   expect(screen.getByText('Editing session of 2026-06-05')).toBeInTheDocument();
   expect(screen.getByLabelText('Date')).toHaveValue('2026-06-05');
-  expect(screen.getByLabelText('Instrument')).toHaveValue('Bass');
+  expect(screen.getByRole('combobox', { name: 'Instrument' })).toHaveTextContent('Bass');
   // Total is the read-only sum of the entries (the single entry has 15 min)
   expect(screen.getByLabelText('Total minutes')).toHaveTextContent('15 min');
   expect(screen.getByLabelText('Note')).toHaveValue('old note');
@@ -934,7 +946,7 @@ test('#5: moving a session onto an existing day and instrument asks to merge, th
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
   // Bass comes first in the day (alphabetical)
   fireEvent.click((await screen.findAllByRole('button', { name: 'Edit session of 2026-06-05' }))[0]);
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Guitar' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Guitar');
   fireEvent.click(screen.getByRole('button', { name: 'Save session' }));
 
   const dialog = await screen.findByRole('dialog');
@@ -965,7 +977,7 @@ test('#5: cancelling the merge keeps the edit open and changes nothing', async (
 
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
   fireEvent.click((await screen.findAllByRole('button', { name: 'Edit session of 2026-06-05' }))[0]);
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Guitar' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Guitar');
   fireEvent.click(screen.getByRole('button', { name: 'Save session' }));
 
   fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }));
@@ -985,7 +997,7 @@ test('Cancel edit restores a blank form without calling the API', async () => {
   expect(mockedService.update).not.toHaveBeenCalled();
   expect(screen.queryByText('Editing session of 2026-06-05')).not.toBeInTheDocument();
   expect(screen.getByLabelText('Date')).toHaveValue(todayLocalDate());
-  expect(screen.getByLabelText('Instrument')).toHaveValue('');
+  expect(screen.getByRole('combobox', { name: 'Instrument' })).toHaveTextContent('Select instrument');
   expect(screen.queryByLabelText('Entry 1')).not.toBeInTheDocument();
 });
 
@@ -1131,7 +1143,7 @@ test('FR12: the most recently logged instrument is pre-filled', async () => {
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
 
   await waitFor(() => {
-    expect(screen.getByLabelText('Instrument')).toHaveValue('Guitar');
+    expect(screen.getByRole('combobox', { name: 'Instrument' })).toHaveTextContent('Guitar');
   });
 });
 
@@ -1140,14 +1152,14 @@ test('FR12: a manual instrument choice made before the data arrives is not overw
   mockedService.getAll.mockReturnValue(new Promise(resolve => { resolveGetAll = resolve; }));
 
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Drums' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Drums');
 
   resolveGetAll([
     { uid: 's1', date: todayLocalDate(), instrumentType: 'Guitar', createdAt: '2026-06-07T09:00:00Z', items: [] },
   ] as never);
 
   await screen.findByText(todayLocalDate());
-  expect(screen.getByLabelText('Instrument')).toHaveValue('Drums');
+  expect(screen.getByRole('combobox', { name: 'Instrument' })).toHaveTextContent('Drums');
 });
 
 test('FR12: recently logged songs and topics appear first, deduplicated, current names, deleted refs excluded', async () => {
@@ -1202,7 +1214,7 @@ test('FR12: a mismatched search does not lose the selected ref', async () => {
   mockedService.create.mockResolvedValue({ uid: 's1', date: todayLocalDate(), instrumentType: 'Bass' });
 
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   await addEntry(1, `song:${SONG_UID}`);
 
   // The selection is held in state, not in the field text: a non-matching query
@@ -1267,13 +1279,13 @@ test('FR12: a legacy instrument absent from the options is never pre-filled', as
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
   await screen.findByText(todayLocalDate());
 
-  expect(screen.getByLabelText('Instrument')).toHaveValue('');
+  expect(screen.getByRole('combobox', { name: 'Instrument' })).toHaveTextContent('Select instrument');
   expect(screen.getByRole('button', { name: 'Log session' })).toBeDisabled();
 });
 
 test('FR12: Enter in the picker does not submit the session', async () => {
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   await addEntry(1, `song:${SONG_UID}`);
 
   fireEvent.keyDown(screen.getByLabelText('Entry 1'), { key: 'Enter' });
@@ -1374,7 +1386,7 @@ describe('heatmap deep-links (3.2)', () => {
     render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
 
     expect(await screen.findByText('Editing session of 2026-06-05')).toBeInTheDocument();
-    expect(screen.getByLabelText('Instrument')).toHaveValue('Bass');
+    expect(screen.getByRole('combobox', { name: 'Instrument' })).toHaveTextContent('Bass');
     expect(window.location.search).toBe('');
   });
 
@@ -1401,7 +1413,7 @@ test('Epic 8 (option B): logging with no entry falls back to a Free practice ent
   // Wait for topics (incl. the system one) to load before submitting
   await screen.findByText('No sessions logged yet.');
 
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Guitar' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Guitar');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
   await waitFor(() => {
@@ -1423,7 +1435,7 @@ test('#5: Free practice added to the existing session says both in one toast', a
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
   await screen.findByText('No sessions logged yet.');
 
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
   expect(await screen.findByText('Added Free practice to your Bass session')).toBeInTheDocument();
@@ -1433,7 +1445,7 @@ test('Epic 8: a session whose entries have no minutes is floored to 1 minute on 
   mockedService.create.mockResolvedValue({ uid: 's1', date: todayLocalDate(), instrumentType: 'Bass' });
 
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   await addEntry(1, `song:${SONG_UID}`); // a song entry, but no minutes entered
 
   // The read-only Total still shows the live (pre-floor) sum of 0 → neutral dash
@@ -1454,7 +1466,7 @@ test('logging with no entry and no system topic available degrades to an empty s
 
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
 
-  fireEvent.change(screen.getByLabelText('Instrument'), { target: { value: 'Guitar' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Guitar');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
   await waitFor(() => {
