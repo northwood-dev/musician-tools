@@ -97,3 +97,12 @@ test('#16: an entry whose topic still exists shows its live name, linked; an orp
   expect(screen.getByRole('link', { name: 'Pentatonic scale' })).not.toHaveTextContent('Arpeggios');
   expect(screen.getAllByRole('link')).toHaveLength(1);
 });
+
+// #296: a session card is a plain nested Card, with the brick's default padding (20 px), not a
+// hand-made 12 px one.
+test('a session card is a nested Card with the default padding and none of its own', () => {
+  renderCard(makeSession([]));
+  const card = screen.getByRole('listitem');
+  expect(card).toHaveClass('bg-surface-nested', 'p-inside-lg');
+  expect(card).not.toHaveClass('p-inside-md');
+});

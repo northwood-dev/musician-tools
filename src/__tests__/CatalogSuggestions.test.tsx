@@ -228,6 +228,15 @@ describe('Merge (#214, #236)', () => {
       expect(within(genre).getByRole('radio', { name: 'Reject — keep Rock' })).toBeInTheDocument();
     });
 
+    // #296: each field box is a plain nested Card, with the brick's default padding (20 px).
+    test('each field box is a nested Card with the default padding and none of its own', async () => {
+      renderPage();
+      const dialog = await openDialog();
+      const bpm = within(dialog).getByRole('group', { name: 'BPM' });
+      expect(bpm).toHaveClass('bg-surface-nested', 'p-inside-lg');
+      expect(bpm).not.toHaveClass('p-inside-md');
+    });
+
     test('an album difference has its own group (#254)', async () => {
       waiting = [line({ suggestedBy: 2, catalog: { uid: 'cat-1', published: true, differences: [
         { field: 'album', catalog: 'Doolittle', suggested: [{ value: 'Surfer Rosa', users: 2 }] },
