@@ -31,3 +31,11 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
     this.dispatchEvent(new Event('close'));
   };
 }
+
+// #293 — Radix Select (the <Select> brick) calls browser APIs that jsdom doesn't implement:
+// it scrolls the chosen option into view and captures the pointer while the list is open.
+if (typeof Element !== 'undefined') {
+  if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = function scrollIntoView() {};
+  if (!Element.prototype.hasPointerCapture) Element.prototype.hasPointerCapture = () => false;
+  if (!Element.prototype.releasePointerCapture) Element.prototype.releasePointerCapture = function releasePointerCapture() {};
+}

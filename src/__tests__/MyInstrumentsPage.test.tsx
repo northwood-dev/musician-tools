@@ -4,6 +4,7 @@ import { leavePage, renderPageWithLeaveLink } from '../testUtils/renderPageWithL
 import MyInstrumentsPage from '../pages/MyInstrumentsPage';
 import { instrumentService, type Instrument } from '../services/instrumentService';
 import { ROUTER_FUTURE } from '../routerFuture';
+import { chooseOption } from '../test/chooseOption';
 
 jest.mock('../services/instrumentService', () => ({
   instrumentService: {
@@ -52,6 +53,52 @@ test('clearing a field and pressing Save really clears it', async () => {
   });
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument());
   expect(screen.queryByText('Fender')).not.toBeInTheDocument();
+});
+
+// #304: the type menus are the Select brick; the type is optional, so "No type" clears it.
+test('the add form sends the type chosen in its menu, then returns to its prompt', async () => {
+  mockedService.create.mockResolvedValue({ uid: 'i2', name: 'Upright', type: 'Bass' });
+  renderPage();
+  await screen.findByText('Jazz Bass');
+
+  const typeMenu = screen.getByRole('combobox', { name: 'Type' });
+  expect(typeMenu).toHaveTextContent('Select type');
+  await chooseOption(typeMenu, 'Bass');
+  fireEvent.change(screen.getByPlaceholderText('Name (ex. 5 strings bass)'), { target: { value: 'Upright' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+  await waitFor(() => {
+    expect(mockedService.create).toHaveBeenCalledWith({ name: 'Upright', type: 'Bass', brand: undefined, model: undefined });
+  });
+  await waitFor(() => expect(screen.getByRole('combobox', { name: 'Type' })).toHaveTextContent('Select type'));
+});
+
+test('the type of a row can be changed, and cleared with "No type"', async () => {
+  mockedService.update.mockResolvedValue({ ...jazzBass, type: '' });
+  renderPage();
+  await openRow('Jazz Bass');
+
+  const row = screen.getByRole('button', { name: 'Save' }).closest('tr') as HTMLElement;
+  const typeMenu = within(row).getByRole('combobox', { name: 'Type' });
+  expect(typeMenu).toHaveTextContent('Bass');
+  await chooseOption(typeMenu, 'Guitar');
+  expect(typeMenu).toHaveTextContent('Guitar');
+  await chooseOption(typeMenu, 'No type');
+  expect(typeMenu).toHaveTextContent('Select type');
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+  await waitFor(() => {
+    expect(mockedService.update).toHaveBeenCalledWith('i1', { name: 'Jazz Bass', type: '', brand: 'Fender', model: 'Player' });
+  });
+});
+
+test('a row whose type is not in the list still shows that type', async () => {
+  mockedService.getAll.mockResolvedValue([{ ...jazzBass, type: 'Banjo' }]);
+  renderPage();
+  await openRow('Jazz Bass');
+
+  const row = screen.getByRole('button', { name: 'Save' }).closest('tr') as HTMLElement;
+  expect(within(row).getByRole('combobox', { name: 'Type' })).toHaveTextContent('Banjo');
 });
 
 test('during a save the table stays visible and the row being saved is disabled', async () => {
@@ -283,7 +330,8 @@ describe('#43: leaving the page', () => {
 test('#222: a failed load says so in the list, announced, without banner or empty state; Retry reloads', async () => {
   mockedService.getAll.mockRejectedValue(new Error('network'));
   renderPage();
-  expect(await screen.findByRole('alert', { name: 'Loading error' })).toHaveTextContent("Couldn't load your instruments.");
+  // The region is always mounted (empty at first): wait for its message, not for the region.
+  await waitFor(() => expect(screen.getByRole('alert', { name: 'Loading error' })).toHaveTextContent("Couldn't load your instruments."));
   expect(screen.queryByText('Failed to load instruments')).toBeNull(); // no banner for a load
   expect(screen.queryByText('No instruments saved yet.')).toBeNull(); // never pretends it's empty
 

@@ -21,6 +21,7 @@ import { Page } from '../components/Page';
 import { songLabel } from '../utils/songLabel';
 import { Card } from '../components/Card';
 import { Field } from '../components/Field';
+import { Select } from '../components/Select';
 import { SectionTitle } from '../components/Section';
 import { cn } from '../utils/cn';
 
@@ -783,21 +784,20 @@ function MySessionsPage() {
             </Field>
             <Field label="Instrument" labelStyle="caps" id="session-instrument">
               {control => (
-                <select
+                <Select
                   {...control}
                   value={instrumentType}
-                  onChange={e => {
+                  onValueChange={value => {
                     instrumentTouchedRef.current = true;
-                    setInstrumentType(e.target.value);
+                    setInstrumentType(value);
                   }}
-                  className="input-base text-sm"
+                  // Required: a session is logged for one instrument. A type the list no longer
+                  // offers (a session being edited) still shows: the Select brick lists it.
+                  options={instrumentTypeOptions}
+                  placeholder="Select instrument"
+                  size="sm"
                   disabled={loading}
-                >
-                  <option value="">Select instrument</option>
-                  {instrumentTypeOptions.map(opt => (
-                    <option key={opt} value={opt}>{opt}</option>
-                  ))}
-                </select>
+                />
               )}
             </Field>
             <div className="flex flex-col gap-between-xs">

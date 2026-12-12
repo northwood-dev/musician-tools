@@ -1,6 +1,7 @@
 import { act, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { renderSongs } from '../test/renderSongs';
 import { makeSong } from '../test/makeSong';
+import { chooseOption } from '../test/chooseOption';
 import { songService } from '../services/songService';
 import { catalogService, type CatalogSong } from '../services/catalogService';
 
@@ -85,7 +86,7 @@ test('with active filters, only the text is sent, the filters message stays, and
   await search('wonder');
   const block = await screen.findByRole('region', { name: 'From the Catalog' });
   expect(screen.getByText('No songs match your filters.')).toBeInTheDocument();
-  expect(await within(block).findByLabelText('Add as')).toHaveValue('Guitar');
+  expect(await within(block).findByLabelText('Add as')).toHaveTextContent('Guitar');
   expect(cat.listCatalog).toHaveBeenLastCalledWith({ search: 'wonder', limit: 5 }, expect.anything());
 });
 
@@ -94,10 +95,9 @@ test('"Add as" follows the instrument filter when it changes while the suggestio
   renderSongs();
   await search('wonder');
   const block = await screen.findByRole('region', { name: 'From the Catalog' });
-  expect(await within(block).findByLabelText('Add as')).toHaveValue('Guitar');
-  const sidebarSelect = within(screen.getByRole('complementary')).getByDisplayValue('Guitar');
-  fireEvent.change(sidebarSelect, { target: { value: 'Bass' } });
-  await waitFor(() => expect(within(screen.getByRole('region', { name: 'From the Catalog' })).getByLabelText('Add as')).toHaveValue('Bass'));
+  expect(await within(block).findByLabelText('Add as')).toHaveTextContent('Guitar');
+  await chooseOption(within(screen.getByRole('complementary')).getByRole('combobox', { name: "Song's instrument" }), 'Bass');
+  await waitFor(() => expect(within(screen.getByRole('region', { name: 'From the Catalog' })).getByLabelText('Add as')).toHaveTextContent('Bass'));
 });
 
 test('a late answer to an older search never replaces the newer results', async () => {
@@ -132,7 +132,7 @@ test('adding an entry puts the song in the list, in place of the suggestions', a
   await screen.findByText('Yesterday');
   await search('wonder');
   const block = await screen.findByRole('region', { name: 'From the Catalog' });
-  fireEvent.change(await within(block).findByLabelText('Add as'), { target: { value: 'Guitar' } });
+  await chooseOption(await within(block).findByLabelText('Add as'), 'Guitar');
   fireEvent.click(within(block).getByRole('button', { name: 'Add "Oasis — Wonderwall" to my songlist' }));
   await waitFor(() => expect(screen.queryByRole('region', { name: 'From the Catalog' })).not.toBeInTheDocument());
   expect(cat.addToSonglist).toHaveBeenCalledWith('c1', 'Guitar');

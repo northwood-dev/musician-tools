@@ -16,6 +16,7 @@ import { listOf } from '../utils/listOf';
 import { Page, PageTitle } from '../components/Page';
 import { Card } from '../components/Card';
 import { Field } from '../components/Field';
+import { Select } from '../components/Select';
 import { RemovableChip } from '../components/Chip';
 import { songLabel } from '../utils/songLabel';
 
@@ -358,23 +359,20 @@ export default function CatalogAdmin() {
     }
   };
 
-  // Single-value dropdown (key/mode/timeSignature) — preserves an out-of-list value
-  // (e.g. from auto-fill) as an extra option so nothing is silently dropped.
+  // Single-value dropdown (key/mode/timeSignature). An out-of-list value (e.g. from auto-fill)
+  // still shows: the Select brick lists it, so nothing is silently dropped.
   const renderSelect = (param: 'key' | 'mode' | 'timeSignature', label: string, options: string[]) => {
     const value = (form[param] as string | null) ?? '';
-    const opts = value && !options.includes(value) ? [value, ...options] : options;
     return (
       <Field label={label}>
         {control => (
-          <select
+          <Select
             {...control}
-            className="input-base"
             value={value}
-            onChange={e => { setForm(prev => ({ ...prev, [param]: e.target.value || null }) as CreateCatalogDTO); setConflictMessage(null); }}
-          >
-            <option value="">—</option>
-            {opts.map(o => <option key={o} value={o}>{o}</option>)}
-          </select>
+            onValueChange={v => { setForm(prev => ({ ...prev, [param]: v || null }) as CreateCatalogDTO); setConflictMessage(null); }}
+            options={options}
+            emptyLabel="—"
+          />
         )}
       </Field>
     );
@@ -387,15 +385,14 @@ export default function CatalogAdmin() {
     return (
       <Field label={label}>
         {control => <>
-          <select
+          {/* An action menu: kept at "" so it returns to its prompt after each pick. */}
+          <Select
             {...control}
-            className="input-base"
             value=""
-            onChange={e => { const v = e.target.value; if (v && !selected.includes(v)) change([...selected, v]); }}
-          >
-            <option value="">Add {label.toLowerCase()}…</option>
-            {options.filter(o => !selected.includes(o)).map(o => <option key={o} value={o}>{o}</option>)}
-          </select>
+            onValueChange={v => { if (v && !selected.includes(v)) change([...selected, v]); }}
+            options={options.filter(o => !selected.includes(o))}
+            placeholder={`Add ${label.toLowerCase()}…`}
+          />
           {selected.length > 0 && (
             <div className="flex flex-wrap gap-between-sm mt-between-sm">
               {selected.map(v => (

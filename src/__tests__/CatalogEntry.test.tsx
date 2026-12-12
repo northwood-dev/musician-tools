@@ -1,10 +1,11 @@
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import CatalogEntry from '../pages/CatalogEntry';
 import CatalogCollection from '../pages/CatalogCollection';
 import { catalogService, CatalogNotFoundError } from '../services/catalogService';
 import type { Song } from '../services/songService';
 import { ROUTER_FUTURE } from '../routerFuture';
+import { chooseOption } from '../test/chooseOption';
 
 jest.mock('../services/catalogService', () => {
   const actual = jest.requireActual('../services/catalogService');
@@ -30,7 +31,7 @@ const ZOMBIE = { uid: 'a', title: 'Zombie', artist: 'The Cranberries' };
 const SONG = { uid: 'song-1', title: 'Zombie' } as Song;
 
 const addButton = () => screen.findByRole('button', { name: 'Add "The Cranberries — Zombie" to my songlist' });
-const choose = (value: string) => fireEvent.change(screen.getByLabelText('Add as'), { target: { value } });
+const choose = (name: string) => chooseOption(screen.getByLabelText('Add as'), name);
 
 describe('Add as instrument', () => {
   beforeEach(() => {
@@ -41,7 +42,7 @@ describe('Add as instrument', () => {
   test('adding sends the chosen instrument', async () => {
     renderAt('a');
     await addButton();
-    choose('Bass');
+    await choose('Bass');
     fireEvent.click(await addButton());
     await waitFor(() => expect(svc.addToSonglist).toHaveBeenCalledWith('a', 'Bass'));
   });
@@ -49,9 +50,10 @@ describe('Add as instrument', () => {
   test('offers the song form instruments plus No instrument, and asks to choose at first', async () => {
     renderAt('a');
     await addButton();
-    const select = screen.getByLabelText<HTMLSelectElement>('Add as');
-    expect(select).toHaveDisplayValue('Choose an instrument');
-    const options = within(select).getAllByRole('option').map(o => o.textContent);
+    const select = screen.getByLabelText('Add as');
+    expect(select).toHaveTextContent('Choose an instrument');
+    fireEvent.keyDown(select, { key: 'Enter' });
+    const options = (await screen.findAllByRole('option')).map(o => o.textContent);
     expect(options).toEqual(expect.arrayContaining(['No instrument', 'Bass', 'Guitar', 'Other']));
   });
 
@@ -62,34 +64,34 @@ describe('Add as instrument', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Choose an instrument first.');
     expect(screen.getByLabelText('Add as')).toHaveFocus();
 
-    choose('Bass');
+    await choose('Bass');
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
   test('No instrument is a valid choice: the song is added without an instrument', async () => {
     renderAt('a');
     await addButton();
-    choose('__none__');
+    await choose('No instrument');
     fireEvent.click(await addButton());
     await waitFor(() => expect(svc.addToSonglist).toHaveBeenCalledWith('a', undefined));
   });
 
-  test.each([['Bass', 'Bass'], ['__none__', 'No instrument']])('the choice %s survives a reload', async (value, shown) => {
+  test.each(['Bass', 'No instrument'])('the choice %s survives a reload', async shown => {
     const first = renderAt('a');
     await addButton();
-    choose(value);
+    await choose(shown);
     first.unmount();
 
     renderAt('a');
     await addButton();
-    expect(screen.getByLabelText('Add as')).toHaveDisplayValue(shown);
+    expect(screen.getByLabelText('Add as')).toHaveTextContent(shown);
   });
 
   test('a choice made on this page is the choice on the Collection page', async () => {
     svc.getCollection.mockResolvedValue({ uid: 'col1', name: 'Rock 90s', description: null, songs: [] });
     const first = renderAt('a');
     await addButton();
-    choose('Bass');
+    await choose('Bass');
     first.unmount();
 
     render(
@@ -98,14 +100,14 @@ describe('Add as instrument', () => {
       </MemoryRouter>
     );
     await screen.findByText('Rock 90s');
-    expect(screen.getByLabelText('Add as')).toHaveDisplayValue('Bass');
+    expect(screen.getByLabelText('Add as')).toHaveTextContent('Bass');
   });
 
   test('a remembered value no longer in the list counts as nothing remembered', async () => {
     localStorage.setItem('catalogAddAsInstrument', 'Kazoo');
     renderAt('a');
     await addButton();
-    expect(screen.getByLabelText('Add as')).toHaveDisplayValue('Choose an instrument');
+    expect(screen.getByLabelText('Add as')).toHaveTextContent('Choose an instrument');
   });
 
   test('blocked browser storage does not break the page: the choice just is not kept', async () => {
@@ -114,7 +116,7 @@ describe('Add as instrument', () => {
     try {
       renderAt('a');
       await addButton();
-      choose('Bass');
+      await choose('Bass');
       fireEvent.click(await addButton());
       await waitFor(() => expect(svc.addToSonglist).toHaveBeenCalledWith('a', 'Bass'));
     } finally {

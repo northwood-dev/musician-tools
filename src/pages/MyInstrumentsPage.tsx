@@ -11,6 +11,8 @@ import { EmptyState } from '../components/EmptyState';
 import { ListSkeleton } from '../components/ListSkeleton';
 import { LoadFailed } from '../components/LoadFailed';
 import { Card } from '../components/Card';
+import { Select } from '../components/Select';
+
 
 type InstrumentRowForm = { name: string; type: string; brand: string; model: string };
 
@@ -120,17 +122,16 @@ function MyInstrumentsPage() {
 
         <Card className="space-y-between-lg">
           <form onSubmit={handleAdd} className="grid grid-cols-1 md:grid-cols-5 gap-between-sm">
-            <select
+            <Select
+              aria-label="Type"
               value={type}
-              onChange={e => setType(e.target.value)}
-              className="input-base text-sm"
+              onValueChange={setType}
+              options={instrumentTypeOptions}
+              placeholder="Select type"
+              clearLabel="No type"
+              size="sm"
               disabled={loading}
-            >
-              <option value="">Select type</option>
-              {instrumentTypeOptions.map(opt => (
-                <option key={opt} value={opt}>{opt}</option>
-              ))}
-            </select>
+            />
             <input
               placeholder="Name (ex. 5 strings bass)"
               value={name}
@@ -185,17 +186,16 @@ function MyInstrumentsPage() {
                       row.editingUid === item.uid ? (
                         <tr key={item.uid} className="bg-info-soft border border-info-soft-border">
                           <td className="p-inside-sm align-top">
-                            <select
+                            <Select
+                              aria-label="Type"
                               value={row.form.type}
-                              onChange={e => row.setField('type', e.target.value)}
-                              className="input-base text-sm"
+                              onValueChange={value => row.setField('type', value)}
+                              options={instrumentTypeOptions}
+                              placeholder="Select type"
+                              clearLabel="No type"
+                              size="sm"
                               disabled={loading || row.savingRow}
-                            >
-                              <option value="">Select type</option>
-                              {instrumentTypeOptions.map(opt => (
-                                <option key={opt} value={opt}>{opt}</option>
-                              ))}
-                            </select>
+                            />
                           </td>
                           <td className="p-inside-sm align-top">
                             <input

@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import SongFormInstruments from '../components/SongFormInstruments';
 import { instrumentTechniquesMap, instrumentTuningsMap } from '../constants/instrumentTypes';
+import { chooseOption } from '../test/chooseOption';
 
 const baseProps = {
   currentInstruments: ['Guitar'],
@@ -68,15 +69,64 @@ test('mark as played triggers callback and shows last played text', () => {
   expect(screen.getByText(/Last:/)).toBeInTheDocument();
 });
 
-test('tuning select calls setter', () => {
+test('tuning select calls setter', async () => {
   const props = renderInstrument({
     instrumentTuning: { Guitar: '' },
   });
-  const select = screen.getAllByRole('combobox').find(el => el instanceof HTMLSelectElement);
-  expect(select).toBeDefined();
-  if (!select) throw new Error('select not found');
-  fireEvent.change(select, { target: { value: 'DADGBE' } });
+  await chooseOption(screen.getByRole('combobox', { name: 'Guitar tuning' }), /^DADGBE/);
   expect(props.onSetInstrumentTuning).toHaveBeenCalledWith('Guitar', 'DADGBE');
+});
+
+// #303 — the tuning and "my instrument" menus are on the Select brick.
+test('"Standard tuning" is a real choice: choosing it resets the tuning', async () => {
+  const props = renderInstrument({ instrumentTuning: { Guitar: 'DADGBE' } });
+  const menu = screen.getByRole('combobox', { name: 'Guitar tuning' });
+  await chooseOption(menu, 'Standard tuning');
+  expect(props.onSetInstrumentTuning).toHaveBeenCalledWith('Guitar', null);
+});
+
+test('with no tuning set, the tuning menu reads "Standard tuning"', () => {
+  renderInstrument({ instrumentTuning: {} });
+  expect(screen.getByRole('combobox', { name: 'Guitar tuning' })).toHaveTextContent('Standard tuning');
+});
+
+const myGuitars = [
+  { uid: 'g1', name: 'Telecaster', type: 'Guitar' },
+  { uid: 'g2', name: 'Strat', type: 'Guitar' },
+  { uid: 'b1', name: 'Precision', type: 'Bass' },
+];
+
+test('one of my instruments is linked by its name, among those of this type', async () => {
+  const props = renderInstrument({ myInstruments: myGuitars });
+  const menu = screen.getByRole('combobox', { name: 'My Guitar' });
+  expect(menu).toHaveTextContent('Select one of my instruments');
+  fireEvent.keyDown(menu, { key: 'Enter' });
+  expect(await screen.findByRole('option', { name: 'Strat' })).toBeInTheDocument();
+  expect(screen.queryByRole('option', { name: 'Precision' })).toBeNull();
+  expect(screen.queryByRole('option', { name: 'No instrument of mine' })).toBeNull();
+  fireEvent.click(screen.getByRole('option', { name: 'Telecaster' }));
+  expect(props.onSetMyInstrumentUid).toHaveBeenCalledWith('g1');
+});
+
+test('a linked instrument of mine is shown and unlinked with "No instrument of mine"', async () => {
+  const props = renderInstrument({ myInstruments: myGuitars, myInstrumentUid: 'g2' });
+  const menu = screen.getByRole('combobox', { name: 'My Guitar' });
+  expect(menu).toHaveTextContent('Strat');
+  await chooseOption(menu, 'No instrument of mine');
+  expect(props.onSetMyInstrumentUid).toHaveBeenCalledWith(undefined);
+});
+
+// #305 — two open rows each have a tuning menu: each is named after its row, so a screen reader
+// (and a test) tells "Guitar tuning" from "Bass tuning"; the visible label stays "Tuning".
+test("each row's menus are named after its instrument", () => {
+  renderInstrument({
+    currentInstruments: ['Guitar', 'Bass'],
+    expandedInstruments: new Set(['Guitar', 'Bass']),
+    myInstruments: [{ uid: 'g1', type: 'Guitar', name: 'Strat' }, { uid: 'b1', type: 'Bass', name: 'Jazz Bass' }],
+  });
+  for (const name of ['Guitar tuning', 'Bass tuning', 'My Guitar', 'My Bass']) {
+    expect([name, screen.queryAllByRole('combobox', { name }).length]).toEqual([name, 1]);
+  }
 });
 
 test('Bass tunings include the half-step-down 4- and 5-string options (16.2)', () => {
@@ -90,6 +140,15 @@ test('Bass tunings include the half-step-down 4- and 5-string options (16.2)', (
   // placed after Drop D, before Other (standards → altered → Other)
   expect(values.indexOf('EbAbDbGb')).toBeGreaterThan(values.indexOf('DADG'));
   expect(values.indexOf('BbEbAbDbGb')).toBeLessThan(values.indexOf('Other'));
+});
+
+test('an instrument of mine of another type reads as unlinked in this row, with nothing to clear', async () => {
+  renderInstrument({ myInstruments: myGuitars, myInstrumentUid: 'b1' });
+  const menu = screen.getByRole('combobox', { name: 'My Guitar' });
+  expect(menu).toHaveTextContent('Select one of my instruments');
+  fireEvent.keyDown(menu, { key: 'Enter' });
+  expect(await screen.findByRole('option', { name: 'Telecaster' })).toBeInTheDocument();
+  expect(screen.queryByRole('option', { name: 'No instrument of mine' })).toBeNull();
 });
 
 describe('instrument links are checked (#113)', () => {

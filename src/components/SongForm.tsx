@@ -7,6 +7,7 @@ import SongFormInstruments from './SongFormInstruments';
 import { parseDurationToSeconds, formatSecondsToMmss } from '../utils/duration';
 import { DuplicateBanner } from './DuplicateBanner';
 // Shared option lists (story 19.5) — single source used by the Catalog curator form too.
+import { Select } from './Select';
 import { keyOptions, timeSignatureOptions, modeOptions, genreOptions, languageOptions } from '../utils/songFieldOptions';
 import { handleComboKeyDown, useScrollHighlightIntoView, comboboxInputAria, comboboxOptionAria } from '../utils/comboboxKeyboard';
 import { AutocompleteInput } from './AutocompleteInput';
@@ -37,7 +38,7 @@ type SongFormProps = {
   revealDurationRequest?: number;
   form: CreateSongDTO;
   loading: boolean;
-  onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
+  onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
   onSetDurationSeconds?: (seconds: number | null) => void;
   onToggleGenre: (genre: string) => void;
   onToggleLanguage: (language: string) => void;
@@ -79,6 +80,10 @@ const getAvailableTechniques = (instrumentType: string) => {
 
 export function SongForm(props: SongFormProps) {
   const { mode, form, loading, onChange, onSetDurationSeconds, onChangeInstruments, onSetTechniques, onToggleGenre, onToggleLanguage, onSetInstrumentDifficulty, onSetMyInstrumentUid, onSetInstrumentTuning, onToggleTechnique, onSetInstrumentLinksForInstrument, onSetStreamingLinks, onSetCatalogSuggestion, onSubmit, onDelete, onMarkAsPlayedNow, songPlays, playsUnknown, formatLastPlayed, myInstruments, playlistSlot, suggestedAlbums = [], suggestedArtists = [], metadataLoading = false, metadataSource = null, onAutoFillMetadata, duplicate = null, onEditDuplicate, revealDurationRequest = 0 } = props;
+  // A field set by a control that gives a value, not a change event (a menu, an autocomplete):
+  // passed on as the event the form's onChange reads (its name and value).
+  const setField = (name: string) => (value: string) =>
+    onChange({ target: { name, value } } as React.ChangeEvent<HTMLInputElement>);
   // Passes only the field so the memo depends on form.instrument alone, not on the whole form.
   const currentInstruments = useMemo(() => instrumentsOf({ instrument: form.instrument }), [form.instrument]);
   const currentTechniques = useMemo(() => Array.isArray(form.technique) ? form.technique : [], [form.technique]);
@@ -193,7 +198,7 @@ export function SongForm(props: SongFormProps) {
             id={control.id}
             name="artist"
             value={form.artist}
-            onValueChange={(v) => onChange({ target: { name: 'artist', value: v } } as React.ChangeEvent<HTMLInputElement>)}
+            onValueChange={setField('artist')}
             suggestions={suggestedArtists}
             inputClassName="input-base"
             disabled={loading}
@@ -336,7 +341,7 @@ export function SongForm(props: SongFormProps) {
               id={control.id}
               name="album"
               value={typeof form.album === 'string' ? form.album : ''}
-              onValueChange={(v) => onChange({ target: { name: 'album', value: v } } as React.ChangeEvent<HTMLInputElement>)}
+              onValueChange={setField('album')}
               suggestions={suggestedAlbums}
               inputClassName="input-base"
               wrapperClassName="relative z-25"
@@ -456,55 +461,43 @@ export function SongForm(props: SongFormProps) {
           </Field>
           <Field label="Time Signature">
             {control => (
-              <select
+              <Select
                 {...control}
-                className="input-base"
-                name="timeSignature"
                 value={form.timeSignature || ''}
-                onChange={onChange}
+                onValueChange={setField('timeSignature')}
+                options={timeSignatureOptions}
+                placeholder="Select a time signature"
+                clearLabel="No time signature"
                 disabled={loading}
-              >
-                <option value="">Select a time signature</option>
-                {timeSignatureOptions.map(ts => (
-                  <option key={ts} value={ts}>{ts}</option>
-                ))}
-              </select>
+              />
             )}
           </Field>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-between-lg">
           <Field label="Key">
             {control => (
-              <select
+              <Select
                 {...control}
-                className="input-base"
-                name="key"
                 value={form.key || ''}
-                onChange={onChange}
+                onValueChange={setField('key')}
+                options={keyOptions}
+                placeholder="Select a key"
+                clearLabel="No key"
                 disabled={loading}
-              >
-                <option value="">Select a key</option>
-                {keyOptions.map(k => (
-                  <option key={k} value={k}>{k}</option>
-                ))}
-              </select>
+              />
             )}
           </Field>
           <Field label="Mode">
             {control => (
-              <select
+              <Select
                 {...control}
-                className="input-base"
-                name="mode"
                 value={form.mode || ''}
-                onChange={onChange}
+                onValueChange={setField('mode')}
+                options={modeOptions}
+                placeholder="Select a mode"
+                clearLabel="No mode"
                 disabled={loading}
-              >
-                <option value="">Select a mode</option>
-                {modeOptions.map(m => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
+              />
             )}
           </Field>
           <Field label="Pitch Standard (Hz)">
@@ -542,14 +535,7 @@ export function SongForm(props: SongFormProps) {
           myInstrumentUid={form.myInstrumentUid}
           onChangeInstruments={onChangeInstruments}
           onSetInstrumentDifficulty={onSetInstrumentDifficulty}
-          onSetCapo={(capo) => {
-            onChange({
-              target: {
-                name: 'capo',
-                value: capo === null ? '' : String(capo),
-              },
-            } as React.ChangeEvent<HTMLInputElement>);
-          }}
+          onSetCapo={(capo) => setField('capo')(capo === null ? '' : String(capo))}
           onSetInstrumentTuning={onSetInstrumentTuning}
           onToggleTechnique={onToggleTechnique}
           onSetInstrumentLinksForInstrument={onSetInstrumentLinksForInstrument}
@@ -567,25 +553,21 @@ export function SongForm(props: SongFormProps) {
         
         <Field label="Add an instrument" className="mt-between-lg">
           {control => (
-          <select
+          // An action menu: a pick adds the instrument, and the menu goes back to its prompt.
+          <Select
             {...control}
             value={selectedInstrumentType}
-            onChange={(e) => {
-              const value = e.target.value;
+            onValueChange={(value) => {
               if (value && !currentInstruments.includes(value)) {
                 onChangeInstruments([...currentInstruments, value]);
                 setExpandedInstruments(new Set([...expandedInstruments, value]));
               }
               setSelectedInstrumentType('');
             }}
-            className="input-base"
+            options={instrumentTypeOptions.filter(inst => !currentInstruments.includes(inst))}
+            placeholder="Select an instrument to add"
             disabled={loading}
-          >
-            <option value="">Select an instrument to add</option>
-            {instrumentTypeOptions.filter(inst => !currentInstruments.includes(inst)).map(inst => (
-              <option key={inst} value={inst}>{inst}</option>
-            ))}
-          </select>
+          />
           )}
         </Field>
       </div>

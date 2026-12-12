@@ -1,5 +1,6 @@
 import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { ROUTER_FUTURE } from '../routerFuture';
+import { chooseOption } from '../test/chooseOption';
 import { MemoryRouter } from 'react-router-dom';
 import Catalog from '../pages/Catalog';
 import { catalogService } from '../services/catalogService';
@@ -29,7 +30,7 @@ test('#34: the row Add button sends the instrument chosen at the top of the page
   render(<MemoryRouter future={ROUTER_FUTURE} initialEntries={['/catalog']}><Catalog /></MemoryRouter>);
   await screen.findByText('Zombie');
 
-  fireEvent.change(screen.getByLabelText('Add as'), { target: { value: 'Bass' } });
+  await chooseOption(screen.getByLabelText('Add as'), 'Bass');
   fireEvent.click(screen.getByRole('button', { name: 'Add "The Cranberries — Zombie" to my songlist' }));
 
   await waitFor(() => expect(svc.addToSonglist).toHaveBeenCalledWith('a', 'Bass'));
@@ -78,7 +79,8 @@ test('a fetch error shows Retry, and Retry actually refetches (not a no-op)', as
   svc.listCatalog.mockRejectedValueOnce(new Error('boom'));
   render(<MemoryRouter future={ROUTER_FUTURE} initialEntries={['/catalog']}><Catalog /></MemoryRouter>);
   // #216: says what didn't load, announced at once
-  expect(await screen.findByRole('alert', { name: 'Loading error' })).toHaveTextContent("Couldn't load the Catalog.");
+  // The alert region is there from the start, empty (LoadFailed): wait for its message.
+  await waitFor(() => expect(screen.getByRole('alert', { name: 'Loading error' })).toHaveTextContent("Couldn't load the Catalog."));
   const callsAfterError = svc.listCatalog.mock.calls.length;
 
   svc.listCatalog.mockResolvedValue(resp([{ uid: 'a', title: 'Zombie', artist: 'The Cranberries' }], 1));
@@ -258,7 +260,7 @@ describe('#34: bulk add with the chosen instrument', () => {
     await screen.findByText(/2 failed/);
 
     svc.addToSonglist.mockClear();
-    fireEvent.change(screen.getByLabelText('Add as'), { target: { value: 'Guitar' } });
+    await chooseOption(screen.getByLabelText('Add as'), 'Guitar');
     fireEvent.click(screen.getByRole('button', { name: 'Add selected to my songlist' }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('Added as Guitar.');

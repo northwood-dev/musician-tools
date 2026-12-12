@@ -5,7 +5,7 @@ import { cn } from '../utils/cn';
 // The panel block of the design pass (#141, #156): the frame of the panels that open under
 // a button (Set instrument, Add to playlist, Add to collection, the header account panel).
 // It works with the shared hook (#38, #145): pass the hook's result as `panel`, so the
-// frame carries the ref the hook watches for outside presses and the id the button's
+// frame carries the ref and the press handler the hook watches for outside presses, and the id the button's
 // aria-controls points to. A disclosure, not an ARIA menu: no menu roles.
 //   size md  the bulk-action panels (title row + ✕, form inside)
 //   size sm  the header account panel (a short list of links)
@@ -31,7 +31,7 @@ export function Panel({
   closeDisabled,
   children,
 }: {
-  panel: { panelRef: RefObject<HTMLDivElement | null>; panelId: string };
+  panel: { panelRef: RefObject<HTMLDivElement | null>; panelId: string; onPanelMouseDown: () => void };
   size?: 'md' | 'sm';
   /** Opens in the flow, full width, instead of floating: for a container that clips
    *  overflow (the Songlist sidebar, #198). */
@@ -42,6 +42,7 @@ export function Panel({
     <div
       ref={panel.panelRef}
       id={panel.panelId}
+      onMouseDown={panel.onPanelMouseDown}
       className={cn(inline ? 'relative mt-between-sm w-full py-inside-xs' : ['absolute right-0 mt-between-sm shadow-overlay', SIZE[size]], 'rounded-lg border border-border bg-surface-overlay')}
     >
       {title && (

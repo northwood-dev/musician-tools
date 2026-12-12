@@ -7,6 +7,7 @@ import { Chip, ToggleChip } from './Chip';
 import { LastPlayedValue } from './LastPlayedValue';
 import { Disclosure } from './Disclosure';
 import { Field, FieldError } from './Field';
+import { Select } from './Select';
 import { cn } from '../utils/cn';
 import { Card } from './Card';
 
@@ -187,22 +188,20 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
             {getAvailableTunings(instrumentType).length > 0 && (
               <Field label="Tuning">
                 {control => (
-                  <select
+                  <Select
                     {...control}
-                    className="input-base"
+                    // Named after its row, so two open rows' menus are told apart (#305).
+                    aria-label={`${instrumentType} tuning`}
                     value={instrumentTuning[instrumentType] || ''}
-                    onChange={(e) => {
+                    onValueChange={(value) => {
                       if (onSetInstrumentTuning) {
-                        onSetInstrumentTuning(instrumentType, e.target.value || null);
+                        onSetInstrumentTuning(instrumentType, value || null);
                       }
                     }}
+                    options={getAvailableTunings(instrumentType)}
+                    emptyLabel="Standard tuning"
                     disabled={loading}
-                  >
-                    <option value="">Standard tuning</option>
-                    {getAvailableTunings(instrumentType).map((t) => (
-                      <option key={t.value} value={t.value}>{t.label}</option>
-                    ))}
-                  </select>
+                  />
                 )}
               </Field>
             )}
@@ -234,18 +233,17 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
             {filteredMyInstruments.length > 0 && (
               <Field label="My Instrument">
                 {control => (
-                  <select
+                  <Select
                     {...control}
-                    className="input-base"
-                    value={myInstrumentUid || ''}
-                    onChange={(e) => onSetMyInstrumentUid(e.target.value || undefined)}
+                    aria-label={`My ${instrumentType}`}
+                    // The song links one instrument of mine; another type's reads as unlinked here.
+                    value={filteredMyInstruments.find(mi => mi.uid === myInstrumentUid)?.uid ?? ''}
+                    onValueChange={(value) => onSetMyInstrumentUid(value || undefined)}
+                    options={filteredMyInstruments.map(mi => ({ value: mi.uid, label: mi.name }))}
+                    placeholder="Select one of my instruments"
+                    clearLabel="No instrument of mine"
                     disabled={loading}
-                  >
-                    <option value="">Select one of my instruments</option>
-                    {filteredMyInstruments.map((mi) => (
-                      <option key={mi.uid} value={mi.uid}>{mi.name}</option>
-                    ))}
-                  </select>
+                  />
                 )}
               </Field>
             )}

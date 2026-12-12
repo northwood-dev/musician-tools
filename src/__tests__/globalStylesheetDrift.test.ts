@@ -56,11 +56,10 @@ test('a field has its own block padding', () => {
 });
 
 // #285 — and the text sat in the left curve: a rounded-lg field pads its sides like a card
-// (inside-lg), the select's chevron too.
+// (inside-lg). The <Select> brick's field is an input-base too (#293).
 test('a field pads its sides clear of the curve', () => {
   const rule = /\.input-base\s*\{[^}]*@apply([^;]*);/.exec(CSS);
   expect(rule?.[1].split(/\s+/)).toContain('px-inside-lg');
-  expect(block(/select\.input-base\s*\{/)).toMatch(/var\(--spacing-inside-lg\)/);
 });
 
 // #285 — a pill pads its sides clear of the curve, like a field: the small size too.
@@ -84,11 +83,10 @@ const block = (selector: RegExp) => {
   return '';
 };
 
-test('a select field draws its own chevron, inset like the text', () => {
-  const rule = block(/select\.input-base\s*\{/);
-  expect(rule).toMatch(/appearance:\s*none/);
-  expect(rule).toMatch(/padding-right:/);
-  expect(rule).toMatch(/var\(--text-subtle\)/);
+// #305 — no native <select> is left (selectDrift), so the rule that drew its chevron (#285) is
+// gone: the <Select> brick draws its own, in the subtle text colour.
+test('no rule styles a native select any more', () => {
+  expect(block(/select\.input-base\s*\{/)).toBe('');
 });
 
 test('a checkbox is drawn on the tokens: field surface and edge, accent when checked', () => {

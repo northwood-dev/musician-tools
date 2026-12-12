@@ -1597,7 +1597,7 @@ function Songs() {
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     if (name === 'bpm') {
       setForm({ ...form, bpm: value === '' ? null : Number(value) });
