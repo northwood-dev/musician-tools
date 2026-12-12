@@ -8,7 +8,7 @@ import '../src/index.css';
 const preview: Preview = {
   decorators: [
     (Story) => (
-      <div className="min-h-screen p-6 bg-surface">
+      <div className="min-h-screen p-inside-xl bg-surface">
         <Story />
       </div>
     ),
