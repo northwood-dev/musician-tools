@@ -94,10 +94,11 @@ test('no component reads the private palette', () => {
   expect(readers.map(f => relative(SRC, f))).toEqual([]);
 });
 
-// #281 — phase B: the backdrop is plain, its three stops are the page surface in both themes.
-test('the app backdrop is plain: its three stops are the page surface', () => {
-  const value = (name: string) => semantic.find(d => d.name === name)?.value;
-  for (const stop of ['--backdrop-from', '--backdrop-via', '--backdrop-to']) expect([stop, value(stop)]).toEqual([stop, value('--surface')]);
+// #298 — the backdrop is plain since phase B (#281): its three gradient stops, which only
+// copied the page surface, are gone (the backdrop brick paints the surface, globalStylesheetDrift).
+test('no dead backdrop stops are left', () => {
+  const names = [...rootDecls, ...theme].map(d => d.name);
+  for (const stop of ['--backdrop-from', '--backdrop-via', '--backdrop-to', '--color-backdrop-from', '--color-backdrop-via', '--color-backdrop-to']) expect(names).not.toContain(stop);
 });
 
 // #285 review — text that carries meaning reads at AA (4.5:1) on the surfaces it sits on, in

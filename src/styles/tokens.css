@@ -163,11 +163,6 @@
   --scrim: light-dark(color-mix(in srgb, var(--palette-black) 20%, transparent), color-mix(in srgb, var(--palette-black) 20%, transparent)); /* darkens a picture or gradient under light text */
   --scrim-modal: light-dark(color-mix(in srgb, var(--palette-black) 50%, transparent), color-mix(in srgb, var(--palette-black) 70%, transparent)); /* dims the page behind a modal window */
 
-  /* The app backdrop: plain since phase B (#281); the three stops stay so a gradient can return */
-  --backdrop-from: light-dark(var(--palette-slate-50), var(--palette-ink-page));
-  --backdrop-via: light-dark(var(--palette-slate-50), var(--palette-ink-page));
-  --backdrop-to: light-dark(var(--palette-slate-50), var(--palette-ink-page));
-
   /* Text */
   --text: light-dark(var(--palette-slate-900), var(--palette-slate-200));
   --text-muted: light-dark(var(--palette-slate-600), var(--palette-slate-400)); /* secondary text */
@@ -289,9 +284,6 @@
   --color-selected-hover: var(--selected-hover);
   --color-scrim: var(--scrim);
   --color-scrim-modal: var(--scrim-modal);
-  --color-backdrop-from: var(--backdrop-from);
-  --color-backdrop-via: var(--backdrop-via);
-  --color-backdrop-to: var(--backdrop-to);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-text-subtle: var(--text-subtle);

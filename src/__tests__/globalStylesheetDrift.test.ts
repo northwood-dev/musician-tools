@@ -129,3 +129,11 @@ test('buttons rise: a tinted shadow for the full ones, a soft one for the second
   expect(applied('btn-danger')).toEqual(expect.arrayContaining(['shadow-action-danger', 'enabled:hover:-translate-y-px']));
   expect(applied('btn-secondary')).toEqual(expect.arrayContaining(['shadow-control', 'enabled:hover:-translate-y-px']));
 });
+
+// #298 — the app backdrop (body, app frame, full-screen error fallback) is the page surface,
+// plain: no gradient left from before phase B.
+test('the app backdrop is the page surface, plain', () => {
+  const rule = /@utility\s+bg-app\s*\{([^}]*)\}/.exec(CSS)?.[1] ?? '';
+  expect(rule).toMatch(/@apply\s+bg-surface\s*;/);
+  expect(rule).not.toMatch(/gradient/);
+});

@@ -109,9 +109,10 @@
   }
 }
 
-/* The app's backdrop (#269): the body, the app frame and the full-screen error fallback. */
+/* The app's backdrop (#269): the body, the app frame and the full-screen error fallback.
+   Plain since phase B (#281): the page surface (#298). */
 @utility bg-app {
-  background-image: linear-gradient(to bottom right in oklab, var(--backdrop-from), var(--backdrop-via), var(--backdrop-to));
+  @apply bg-surface;
 }
 
 /* Used as motion-safe:animate-fade-in; declared under the no-preference query too, so
