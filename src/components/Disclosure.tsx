@@ -4,8 +4,8 @@ import { cn } from '../utils/cn';
 // The collapsible-header block of the design pass (#141, #180, #182): one header for every
 // section that folds (the Songlist sidebar sections, the song form's Details and instrument
 // headers). The header is a button named by its title, with aria-expanded / aria-controls;
-// the arrow sits on the left, before the title (#289; ▸ closed, rotated to point down when
-// open, animated only under motion-safe). `aside` puts extra controls on the right, outside the header button
+// the arrow sits on the left, before the title (#289): a drawn triangle pointing right when
+// closed, rotated to point down when open (animated only under motion-safe). `aside` puts extra controls on the right, outside the header button
 // (a button can't hold buttons); `lead` puts one on the left of the title (the Songlist
 // sidebar's ⋮⋮ drag handle, #185). The body keeps its context's style (`bodyClassName`), and
 // is only rendered while open. Controlled by the caller (open + onToggle).

@@ -5,6 +5,13 @@ import { instrumentLinkError } from '../utils/streamingLinks';
 import { CloseButton } from './CloseButton';
 import { Chip, ToggleChip } from './Chip';
 import { LastPlayedValue } from './LastPlayedValue';
+import { lastPlayedFor, type LastPlayed } from '../utils/lastPlayed';
+
+// The row's "Last played": unknown shows "?" (LastPlayedValue), never "-", else the date.
+const rowLastPlayed = (lastPlayed: LastPlayed) => ({
+  unknown: lastPlayed.kind === 'unknown',
+  value: lastPlayed.kind === 'date' ? lastPlayed.label : '-',
+});
 import { Disclosure } from './Disclosure';
 import { Field, FieldError } from './Field';
 import { Select } from './Select';
@@ -56,13 +63,6 @@ const getAvailableTechniques = (instrumentType: string) => {
 const getAvailableTunings = (instrumentType: string) => {
   if (!instrumentType) return [];
   return instrumentTuningsMap[instrumentType] || [];
-};
-
-const getLastPlayedForInstrument = (instrumentType: string, plays: SongPlay[] = [], formatter: (date: string | undefined) => string = (d) => d || '-'): string => {
-  if (!plays || plays.length === 0) return '-';
-  const instrumentPlays = plays.filter(p => p.instrumentType === instrumentType);
-  if (instrumentPlays.length === 0) return '-';
-  return formatter(instrumentPlays[0].playedAt);
 };
 
 export default function SongFormInstruments(props: SongFormInstrumentsProps) {
@@ -133,7 +133,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
             aside={<>
             {formatLastPlayed && (
               <span className="text-sm text-text-muted whitespace-nowrap">
-                Last played: <span className="font-medium"><LastPlayedValue unknown={playsUnknown} value={getLastPlayedForInstrument(instrumentType, songPlays, formatLastPlayed)} /></span>
+                Last played: <span className="font-medium"><LastPlayedValue {...rowLastPlayed(lastPlayedFor(instrumentType, songPlays ?? [], Boolean(playsUnknown), formatLastPlayed))} /></span>
               </span>
             )}
             </>}

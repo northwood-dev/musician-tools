@@ -25,6 +25,9 @@ const PADDING = { md: 'p-inside-md', sm: 'py-inside-xs' } as const;
 // between-sm (0.5rem). Radix takes them in pixels.
 const BETWEEN_SM_PX = 8;
 
+// A choice in a panel's list ("+ Add filter"'s filters, "Mark as played"'s instruments): one recipe.
+export const PANEL_ITEM = 'block w-full text-left px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-surface-hover hover:text-accent-text motion-safe:transition-colors';
+
 // A title row always comes with its ✕: `title` and `onClose` are given together or not
 // at all (the type refuses one without the other).
 type TitleRow =

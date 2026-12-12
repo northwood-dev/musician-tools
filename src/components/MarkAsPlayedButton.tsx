@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Panel } from './Panel';
+import { Panel, PANEL_ITEM } from './Panel';
+import { Chevron } from './Chevron';
+import { sinceLabel, type LastPlayed } from '../utils/lastPlayed';
 
 // The song's one "Mark as played" (#327, #288), on the right of the song page's title, in edit
 // mode. One instrument: a click records it. Several: "Mark as played ▾" opens a panel listing
 // them with their last played date ("Guitar · last Dec 1, 2026", "Bass · never"); picking one
 // records it and closes the panel. A page action, so a normal-size button.
-// `lastPlayed` is the row's formatted value: "-" (never played) reads "never", "?" (plays not
-// loaded, #242) stays "?".
+// `lastPlayed` is the same reading as the row's (utils/lastPlayed): a date, never, or unknown (#242).
 export function MarkAsPlayedButton({
   instruments,
   lastPlayed,
@@ -14,7 +15,7 @@ export function MarkAsPlayedButton({
   disabled = false,
 }: {
   instruments: string[];
-  lastPlayed: (instrument: string) => string;
+  lastPlayed: (instrument: string) => LastPlayed;
   onMark: (instrument: string) => void;
   disabled?: boolean;
 }) {
@@ -29,19 +30,15 @@ export function MarkAsPlayedButton({
     );
   }
 
-  const since = (instrument: string) => {
-    const value = lastPlayed(instrument);
-    return value === '-' ? 'never' : `last ${value}`;
-  };
-
   return (
     <Panel
       open={open}
       onOpenChange={setOpen}
       // md: wide enough for "Guitar · last Dec 1, 2026" on one line (sm is a short word's width).
+      size="md"
       trigger={
         <button type="button" className="btn-primary" disabled={disabled}>
-          Mark as played <span aria-hidden="true">▾</span>
+          Mark as played <Chevron className="text-current" />
         </button>
       }
     >
@@ -50,10 +47,10 @@ export function MarkAsPlayedButton({
           <li key={instrument}>
             <button
               type="button"
-              className="block w-full rounded-sm px-inside-sm py-inside-sm text-left text-sm text-text hover:bg-surface-hover motion-safe:transition-colors"
+              className={PANEL_ITEM}
               onClick={() => { setOpen(false); onMark(instrument); }}
             >
-              {instrument} · {since(instrument)}
+              {instrument} · {sinceLabel(lastPlayed(instrument))}
             </button>
           </li>
         ))}

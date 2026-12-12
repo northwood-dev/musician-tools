@@ -40,6 +40,7 @@ import { withSongIfAbsent } from '../hooks/useSonglistMatcher';
 import { songLabel } from '../utils/songLabel';
 import { SongInline } from '../components/SongName';
 import { Chevron } from '../components/Chevron';
+import { lastPlayedFor } from '../utils/lastPlayed';
 
 const initialSong: CreateSongDTO = {
   title: '',
@@ -2328,9 +2329,7 @@ function Songs() {
             {editingUid && (
               <MarkAsPlayedButton
                 instruments={instrumentsOf(form)}
-                lastPlayed={instrument => unknownPlays.has(editingUid)
-                  ? '?'
-                  : formatLastPlayed(editingSongPlays.find(p => p.instrumentType === instrument)?.playedAt)}
+                lastPlayed={instrument => lastPlayedFor(instrument, editingSongPlays, unknownPlays.has(editingUid), formatLastPlayed)}
                 onMark={instrument => { void handleMarkAsPlayedNow(instrument); }}
                 disabled={loading}
               />

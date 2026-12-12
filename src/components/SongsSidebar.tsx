@@ -8,7 +8,7 @@ import { SectionTitle } from './Section';
 import { CloseButton } from './CloseButton';
 import { ICON_BUTTON_RAISED_ROUND } from './iconButton';
 import { Notice } from './Notice';
-import { Panel } from './Panel';
+import { Panel, PANEL_ITEM } from './Panel';
 import { SectionDragHandle, SortableFilterSections, SortableSection } from './SortableFilterSections';
 import {
   FILTER_SECTION_IDS,
@@ -757,7 +757,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                     key={id}
                     type="button"
                     onClick={() => { layout.onAdd(id); openSection[id](true); setAddMenuOpen(false); }}
-                    className="block w-full text-left px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-surface-hover hover:text-accent-text motion-safe:transition-colors"
+                    className={PANEL_ITEM}
                   >
                     {FILTER_SECTION_TITLES[id]}
                     {waitingReason(id) && (

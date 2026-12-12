@@ -75,7 +75,8 @@ test('several instruments: the panel lists them with their dates, picking one re
   renderSongs(`/songs/${DUO.uid}`);
   const button = await screen.findByRole('button', { name: 'Mark as played' });
   expect(button).toHaveClass('btn-primary');
-  expect(button).toHaveTextContent('Mark as played ▾');
+  // Several instruments: the button shows a drawn chevron (a menu opens), hidden from screen readers.
+  expect(button.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
   await waitFor(() => expect(rowLastPlayed('Guitar')).toHaveTextContent('Last played: Mar 1, 2026'));
 
   fireEvent.click(button);
