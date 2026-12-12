@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { BrandMark } from '../components/BrandMark';
 
 // The home page (`/`): a greeting for a signed-in user, the sign-in actions for a visitor.
 export default function HomePage() {
@@ -18,9 +19,7 @@ export default function HomePage() {
         ) : (
           <div className="space-y-between-lg">
             <div className="flex justify-center">
-              <div className="w-20 h-20 rounded-sm bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center">
-                <span className="text-text-on-accent font-semibold text-3xl">♪</span>
-              </div>
+              <BrandMark size="xl" />
             </div>
             <h1 className="text-3xl font-semibold text-gradient">Musician Tools</h1>
             <p className="text-xl text-text-muted">

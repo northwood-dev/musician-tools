@@ -1,3 +1,5 @@
+import { BrandMark } from './BrandMark';
+
 function Footer({ onShowShortcuts }: { onShowShortcuts?: () => void } = {}) {
   // From package.json via Vite's define (vite.config.ts). The typeof guard keeps
   // it safe under Jest, where the build-time constant isn't defined.
@@ -8,9 +10,7 @@ function Footer({ onShowShortcuts }: { onShowShortcuts?: () => void } = {}) {
       <div className="max-w-7xl mx-auto px-gutter py-section">
         <div className="flex flex-col items-center text-center space-y-between-lg">
           <div className="flex items-center gap-between-md">
-            <div className="w-10 h-10 rounded-sm bg-linear-to-br from-brand-mark-from to-brand-mark-to flex items-center justify-center shadow-overlay">
-              <span className="text-text-on-accent font-semibold text-xl">♪</span>
-            </div>
+            <BrandMark size="md" raised />
             <div className="text-left">
               <div className="text-lg font-semibold">Musician Tools</div>
               <div className="text-xs text-text-on-inverse-muted">Practice with intention</div>

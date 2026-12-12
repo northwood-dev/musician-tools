@@ -208,3 +208,10 @@ describe('#316: the mobile menu closes like the other menus', () => {
     expect(mobileNav()).toBeNull();
   });
 });
+
+// #292 review — below 360 px the header shows the logo alone (its text is hidden, its ♪ is
+// decorative): the home link keeps its name.
+test('the logo links home under the name "Musician Tools", even when the text is hidden', () => {
+  renderHeader();
+  expect(screen.getByRole('link', { name: 'Musician Tools' })).toHaveAttribute('href', '/');
+});

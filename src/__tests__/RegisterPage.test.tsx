@@ -104,3 +104,10 @@ test('the same mistake twice is announced twice (a new alert each time) (#127)',
   expect(second).toHaveTextContent(/at least 10 characters/i);
   expect(second).not.toBe(first);
 });
+
+// #292 review — the logo is the home link's only content here, and its ♪ is decorative: the link
+// must carry its own name.
+test('the logo links home under the name "Musician Tools"', () => {
+  renderPage();
+  expect(screen.getByRole('link', { name: 'Musician Tools' })).toHaveAttribute('href', '/');
+});
