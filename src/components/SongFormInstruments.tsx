@@ -5,11 +5,19 @@ import { instrumentLinkError } from '../utils/streamingLinks';
 import { CloseButton } from './CloseButton';
 import { Chip, ToggleChip } from './Chip';
 import { LastPlayedValue } from './LastPlayedValue';
+import { lastPlayedFor, type LastPlayed } from '../utils/lastPlayed';
+
+// The row's "Last played": unknown shows "?" (LastPlayedValue), never "-", else the date.
+const rowLastPlayed = (lastPlayed: LastPlayed) => ({
+  unknown: lastPlayed.kind === 'unknown',
+  value: lastPlayed.kind === 'date' ? lastPlayed.label : '-',
+});
 import { Disclosure } from './Disclosure';
 import { Field, FieldError } from './Field';
 import { Select } from './Select';
 import { cn } from '../utils/cn';
 import { Card } from './Card';
+import { ConfirmDialog } from './ConfirmDialog';
 
 // The caption over a group of controls (stars, chips, link fields): not a field's label.
 const GROUP_CAPTION = 'block text-sm font-medium text-text-muted mb-between-sm';
@@ -32,7 +40,6 @@ interface SongFormInstrumentsProps {
   onToggleTechnique: (technique: string) => void;
   onSetInstrumentLinksForInstrument?: (instrumentType: string, links: Array<{ label?: string; url: string }>) => void;
   onSetMyInstrumentUid: (uid: string | undefined) => void;
-  onMarkAsPlayedNow?: (instrumentType: string) => void;
   
   // Additional data
   myInstruments?: Array<{ uid: string; name: string; type?: string | null }>;
@@ -40,7 +47,6 @@ interface SongFormInstrumentsProps {
   /** #242: this song's plays didn't load — "?" (unknown), not "-" (never played). */
   playsUnknown?: boolean;
   formatLastPlayed?: (dateString: string | undefined) => string;
-  mode: 'add' | 'edit';
   loading: boolean;
   
   // UI state
@@ -59,13 +65,6 @@ const getAvailableTunings = (instrumentType: string) => {
   return instrumentTuningsMap[instrumentType] || [];
 };
 
-const getLastPlayedForInstrument = (instrumentType: string, plays: SongPlay[] = [], formatter: (date: string | undefined) => string = (d) => d || '-'): string => {
-  if (!plays || plays.length === 0) return '-';
-  const instrumentPlays = plays.filter(p => p.instrumentType === instrumentType);
-  if (instrumentPlays.length === 0) return '-';
-  return formatter(instrumentPlays[0].playedAt);
-};
-
 export default function SongFormInstruments(props: SongFormInstrumentsProps) {
   const {
     currentInstruments,
@@ -82,12 +81,10 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
     onToggleTechnique,
     onSetInstrumentLinksForInstrument,
     onSetMyInstrumentUid,
-    onMarkAsPlayedNow,
     myInstruments,
     songPlays,
     playsUnknown = false,
     formatLastPlayed,
-    mode,
     loading,
     expandedInstruments,
     setExpandedInstruments,
@@ -97,6 +94,15 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
   // Why the last link typed for an instrument was refused (#111), shown under its link fields.
   const [linkErrors, setLinkErrors] = useState<Record<string, string | null>>({});
   const [hoveredDifficulty, setHoveredDifficulty] = useState<Record<string, number | null>>({});
+  // The instrument whose removal awaits confirmation (#326).
+  const [pendingRemoval, setPendingRemoval] = useState<string | null>(null);
+
+  const removeInstrument = (instrumentType: string) => {
+    onChangeInstruments(currentInstruments.filter(i => i !== instrumentType));
+    const next = new Set(expandedInstruments);
+    next.delete(instrumentType);
+    setExpandedInstruments(next);
+  };
 
   return (
     <div className="space-y-between-sm">
@@ -127,30 +133,9 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
             aside={<>
             {formatLastPlayed && (
               <span className="text-sm text-text-muted whitespace-nowrap">
-                Last played: <span className="font-medium"><LastPlayedValue unknown={playsUnknown} value={getLastPlayedForInstrument(instrumentType, songPlays, formatLastPlayed)} /></span>
+                Last played: <span className="font-medium"><LastPlayedValue {...rowLastPlayed(lastPlayedFor(instrumentType, songPlays ?? [], Boolean(playsUnknown), formatLastPlayed))} /></span>
               </span>
             )}
-            {onMarkAsPlayedNow && mode === 'edit' && (
-              <button
-                type="button"
-                className="btn-primary btn-sm whitespace-nowrap"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onMarkAsPlayedNow(instrumentType);
-                }}
-                disabled={loading}
-                title="Mark this instrument as played"
-              >
-                Mark as played
-              </button>
-            )}
-            <CloseButton label={`Remove ${instrumentType}`} onClick={(e) => {
-                e.stopPropagation();
-                onChangeInstruments(currentInstruments.filter(i => i !== instrumentType));
-                const next = new Set(expandedInstruments);
-                next.delete(instrumentType);
-                setExpandedInstruments(next);
-              }} disabled={loading} />
             </>}
           >
             {/* Difficulty */}
@@ -341,10 +326,35 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
                 <p className="text-xs text-text-subtle">Add resources for this instrument (videos, tabs, lessons).</p>
               </div>
             </div>
+
+            {/* Remove (#326): at the end of the opened row, after a confirmation. */}
+            <div className="flex justify-end border-t border-border-subtle pt-inside-sm">
+              <button
+                type="button"
+                className="btn-danger btn-sm"
+                onClick={() => setPendingRemoval(instrumentType)}
+                disabled={loading}
+              >
+                Remove {instrumentType}
+              </button>
+            </div>
           </Disclosure>
           </Card>
         );
       })}
+      <ConfirmDialog
+        isOpen={pendingRemoval !== null}
+        title={`Remove ${pendingRemoval ?? ''}?`}
+        message={`Remove ${pendingRemoval ?? ''} from this song? Its difficulty, tuning and links will be lost.`}
+        confirmText="Remove"
+        cancelText="Cancel"
+        isDangerous
+        onConfirm={() => {
+          if (pendingRemoval) removeInstrument(pendingRemoval);
+          setPendingRemoval(null);
+        }}
+        onCancel={() => setPendingRemoval(null)}
+      />
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, relative } from 'path';
 
 // #182 drift guard: every collapsible header gets its arrow from <Disclosure> (or its
-// exported DisclosureArrow): ▸ that rotates, animated only under motion-safe. A
+// exported DisclosureArrow): the drawn chevron that turns, animated only under motion-safe. A
 // hand-written ▾ ▸ ▴ ◂ in a file that uses aria-expanded fails here; decorative text
 // elsewhere ("▸ Play") stays allowed.
 const SRC = join(__dirname, '..');

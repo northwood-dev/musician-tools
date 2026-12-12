@@ -53,7 +53,6 @@ type SongFormProps = {
   onSetCatalogSuggestion?: (value: Exclude<CatalogSuggestion, 'rejected'>) => void;
   onSubmit: (e: React.FormEvent) => void;
   onDelete?: () => void;
-  onMarkAsPlayedNow?: (instrumentType: string) => void;
   songPlays?: SongPlay[];
   /** #242: this song's plays didn't load. */
   playsUnknown?: boolean;
@@ -79,7 +78,7 @@ const getAvailableTechniques = (instrumentType: string) => {
 };
 
 export function SongForm(props: SongFormProps) {
-  const { mode, form, loading, onChange, onSetDurationSeconds, onChangeInstruments, onSetTechniques, onToggleGenre, onToggleLanguage, onSetInstrumentDifficulty, onSetMyInstrumentUid, onSetInstrumentTuning, onToggleTechnique, onSetInstrumentLinksForInstrument, onSetStreamingLinks, onSetCatalogSuggestion, onSubmit, onDelete, onMarkAsPlayedNow, songPlays, playsUnknown, formatLastPlayed, myInstruments, playlistSlot, suggestedAlbums = [], suggestedArtists = [], metadataLoading = false, metadataSource = null, onAutoFillMetadata, duplicate = null, onEditDuplicate, revealDurationRequest = 0 } = props;
+  const { mode, form, loading, onChange, onSetDurationSeconds, onChangeInstruments, onSetTechniques, onToggleGenre, onToggleLanguage, onSetInstrumentDifficulty, onSetMyInstrumentUid, onSetInstrumentTuning, onToggleTechnique, onSetInstrumentLinksForInstrument, onSetStreamingLinks, onSetCatalogSuggestion, onSubmit, onDelete, songPlays, playsUnknown, formatLastPlayed, myInstruments, playlistSlot, suggestedAlbums = [], suggestedArtists = [], metadataLoading = false, metadataSource = null, onAutoFillMetadata, duplicate = null, onEditDuplicate, revealDurationRequest = 0 } = props;
   // A field set by a control that gives a value, not a change event (a menu, an autocomplete):
   // passed on as the event the form's onChange reads (its name and value).
   const setField = (name: string) => (value: string) =>
@@ -540,12 +539,10 @@ export function SongForm(props: SongFormProps) {
           onToggleTechnique={onToggleTechnique}
           onSetInstrumentLinksForInstrument={onSetInstrumentLinksForInstrument}
           onSetMyInstrumentUid={onSetMyInstrumentUid}
-          onMarkAsPlayedNow={onMarkAsPlayedNow}
           myInstruments={myInstruments}
           songPlays={songPlays}
           playsUnknown={playsUnknown}
           formatLastPlayed={formatLastPlayed}
-          mode={mode}
           loading={loading}
           expandedInstruments={expandedInstruments}
           setExpandedInstruments={setExpandedInstruments}

@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Card } from './Card';
 import { Disclosure } from './Disclosure';
-import { CloseButton } from './CloseButton';
 
 // The collapsible-header block (#182): the same header in the Songlist sidebar and in the
 // song form; only the body keeps its context's style. A sidebar section sits in a <Card>.
@@ -32,11 +31,8 @@ export const WithContentOnTheRight: Story = {
       initial={false}
       title="Guitar"
       {...FORM}
-      aside={<>
-        <span className="text-sm text-text-muted whitespace-nowrap">Last played: <span className="font-medium">2 days ago</span></span>
-        <button type="button" className="btn-primary btn-sm whitespace-nowrap">Mark as played</button>
-        <CloseButton label="Remove Guitar" onClick={() => {}} />
-      </>}
+      // An instrument row's header (#289): only its last played date on the right.
+      aside={<span className="text-sm text-text-muted whitespace-nowrap">Last played: <span className="font-medium">2 days ago</span></span>}
     >
       Difficulty, tuning, technique…
     </Demo>

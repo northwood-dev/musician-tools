@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import SongFormInstruments from '../components/SongFormInstruments';
 import { instrumentTechniquesMap, instrumentTuningsMap } from '../constants/instrumentTypes';
 import { chooseOption } from '../test/chooseOption';
@@ -17,11 +17,9 @@ const baseProps = {
   onToggleTechnique: jest.fn(),
   onSetInstrumentLinksForInstrument: jest.fn(),
   onSetMyInstrumentUid: jest.fn(),
-  onMarkAsPlayedNow: jest.fn(),
   myInstruments: [],
   songPlays: [],
   formatLastPlayed: undefined,
-  mode: 'edit' as const,
   loading: false,
   expandedInstruments: new Set(['Guitar']),
   setExpandedInstruments: jest.fn(),
@@ -49,24 +47,53 @@ test('clicking difficulty star calls setter', () => {
   expect(props.onSetInstrumentDifficulty).toHaveBeenCalledWith('Guitar', 3);
 });
 
-test('remove instrument button removes instrument', () => {
-  const props = renderInstrument();
-  const remove = screen.getByRole('button', { name: 'Remove Guitar' });
-  fireEvent.click(remove);
-  expect(props.onChangeInstruments).toHaveBeenCalledWith([]);
+// #326 — an instrument is removed from inside its opened row, after a confirmation.
+test('a closed row has no "Remove Guitar" button in its header', () => {
+  renderInstrument({ expandedInstruments: new Set() });
+  expect(screen.getByRole('button', { name: /Guitar/ })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Remove Guitar' })).toBeNull();
 });
 
-test('mark as played triggers callback and shows last played text', () => {
-  const props = renderInstrument({
+test('the opened row ends with a small red "Remove Guitar" button that asks for confirmation', () => {
+  const props = renderInstrument();
+  const remove = screen.getByRole('button', { name: 'Remove Guitar' });
+  expect(remove).toHaveClass('btn-danger', 'btn-sm');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  fireEvent.click(remove);
+  const dialog = screen.getByRole('dialog', { name: 'Remove Guitar?' });
+  expect(dialog).toHaveTextContent('Remove Guitar from this song? Its difficulty, tuning and links will be lost.');
+  expect(props.onChangeInstruments).not.toHaveBeenCalled();
+});
+
+test('confirming removes the instrument and collapses its row', () => {
+  const onChangeInstruments = jest.fn();
+  const setExpandedInstruments = jest.fn();
+  renderInstrument({ currentInstruments: ['Guitar', 'Bass'], onChangeInstruments, setExpandedInstruments });
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Guitar' }));
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }));
+  expect(onChangeInstruments).toHaveBeenCalledWith(['Bass']);
+  expect(setExpandedInstruments).toHaveBeenCalledWith(new Set());
+});
+
+test('cancelling keeps the instrument', () => {
+  const onChangeInstruments = jest.fn();
+  renderInstrument({ onChangeInstruments });
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Guitar' }));
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+  expect(onChangeInstruments).not.toHaveBeenCalled();
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+// #327 (#288): the row's header keeps only "Last played"; the song's one "Mark as played" is on
+// the page's title row.
+test('the row header shows its last played date and no "Mark as played"', () => {
+  renderInstrument({
     songPlays: [{ instrumentType: 'Guitar', playedAt: '2024-01-01T00:00:00Z' }],
     formatLastPlayed: (d: string | undefined) => `Last: ${d}`,
   });
 
-  const markBtn = screen.getByText('Mark as played');
-  fireEvent.click(markBtn);
-  expect(props.onMarkAsPlayedNow).toHaveBeenCalledWith('Guitar');
-
   expect(screen.getByText(/Last:/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Mark as played/ })).toBeNull();
 });
 
 test('tuning select calls setter', async () => {

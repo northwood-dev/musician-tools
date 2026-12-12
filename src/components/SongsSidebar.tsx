@@ -8,7 +8,8 @@ import { SectionTitle } from './Section';
 import { CloseButton } from './CloseButton';
 import { ICON_BUTTON_RAISED_ROUND } from './iconButton';
 import { Notice } from './Notice';
-import { Panel } from './Panel';
+import { Panel, PANEL_ITEM } from './Panel';
+import { SidebarIcon } from './SidebarIcon';
 import { SectionDragHandle, SortableFilterSections, SortableSection } from './SortableFilterSections';
 import {
   FILTER_SECTION_IDS,
@@ -686,22 +687,34 @@ export default function SongsSidebar(props: SongsSidebarProps) {
       {/* Collapsed rail — desktop only (>= lg). Under lg the "Filters" disclosure
           controls visibility, so the sidebar always shows its full content there. */}
       {!props.sidebarExpanded && (
-        <div className="hidden lg:flex p-inside-sm items-center justify-center">
+        // A fixed 48 px column (the collapsed rail's width), not the sidebar's: centred in the
+        // shrinking sidebar, the button slid in from its middle while it animated (#289).
+        <div className="hidden lg:flex w-12 py-inside-sm items-center justify-center">
           <button
             type="button"
             className={ICON_BUTTON_RAISED_ROUND}
             aria-label="Expand sidebar"
             onClick={() => props.setSidebarExpanded(true)}
           >
-            »
+            <SidebarIcon />
           </button>
         </div>
       )}
       <div className={cn('p-inside-lg space-y-between-md', !props.sidebarExpanded && 'lg:hidden')}>
-          {/* On mobile this row only ever holds "Clear all" (the title and «-collapse are
+          {/* On mobile this row only ever holds "Clear all" (the title and the collapse button are
               desktop-only), so hide it entirely when there's nothing to show — no ghost gap. */}
           <div className={cn(props.hasActiveFilters ? 'flex' : 'hidden', 'lg:flex items-center justify-between mb-between-sm')}>
             <div className="flex items-center gap-between-sm">
+              {/* Before the title (#289): where the expand button stands once collapsed, so
+                  collapsing and expanding again need no mouse move. */}
+              <button
+                type="button"
+                className={cn(ICON_BUTTON_RAISED_ROUND, 'hidden lg:inline-flex')}
+                aria-label="Collapse sidebar"
+                onClick={() => props.setSidebarExpanded(false)}
+              >
+                <SidebarIcon />
+              </button>
               {/* Redundant with the mobile "Filters" disclosure button; keep it only as the
                   static sidebar title on desktop (>= lg). */}
               <SectionTitle level={3} size="sm" className="hidden lg:block">Filters</SectionTitle>
@@ -715,14 +728,6 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                 </button>
               )}
             </div>
-            <button
-              type="button"
-              className={cn(ICON_BUTTON_RAISED_ROUND, 'hidden lg:inline-flex')}
-              aria-label="Collapse sidebar"
-              onClick={() => props.setSidebarExpanded(false)}
-            >
-              «
-            </button>
           </div>
           {layout?.saveFailed && (
             <Notice tone="error" action={<button type="button" className="btn-secondary" onClick={layout.onRetrySave}>Retry</button>}>
@@ -757,7 +762,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                     key={id}
                     type="button"
                     onClick={() => { layout.onAdd(id); openSection[id](true); setAddMenuOpen(false); }}
-                    className="block w-full text-left px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-surface-hover hover:text-accent-text motion-safe:transition-colors"
+                    className={PANEL_ITEM}
                   >
                     {FILTER_SECTION_TITLES[id]}
                     {waitingReason(id) && (

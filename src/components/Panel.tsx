@@ -19,11 +19,15 @@ import { cn } from '../utils/cn';
 // request runs). `width="trigger"` makes it as wide as its button.
 // A size is a width and a padding; `width="trigger"` swaps the width for its button's.
 const WIDTH = { md: 'w-72', sm: 'w-44' } as const;
-const PADDING = { md: 'p-inside-md', sm: 'py-inside-xs' } as const;
+const PADDING = { md: 'p-inside-md', sm: 'p-inside-xs' } as const;
 
 // The gap between a button and its panel, and the margin a panel keeps from the screen's edge:
 // between-sm (0.5rem). Radix takes them in pixels.
 const BETWEEN_SM_PX = 8;
+
+// A choice in a panel's list ("+ Add filter"'s filters, "Mark as played"'s instruments): one recipe.
+// A pill, like a <Select>'s options, so its hover follows the panel's rounded corners.
+export const PANEL_ITEM = 'block w-full text-left rounded-full px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-surface-hover hover:text-accent-text motion-safe:transition-colors';
 
 // A title row always comes with its ✕: `title` and `onClose` are given together or not
 // at all (the type refuses one without the other).

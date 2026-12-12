@@ -100,3 +100,11 @@ test('a press inside released on the backdrop (or the reverse) does not close it
   fireEvent.click(dialog()!);
   expect(dialog()).not.toBeInTheDocument(); // pressed AND released on the backdrop: closes
 });
+
+// #289 (found there) — a <dialog> is centred by the browser's own margin: auto, which Tailwind 4's
+// preflight resets to 0 (every dialog sat in the top-left corner). The brick restores it.
+test('the window is centred on the screen (its margin is auto again)', () => {
+  render(<Demo />);
+  open();
+  expect(screen.getByRole('dialog', { name: 'Delete song(s)' })).toHaveClass('m-auto');
+});

@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useEffect, useState } from 'react';
 import { prefersDarkMode } from '../utils/theme';
-import { Panel, PanelSheet } from './Panel';
+import { Panel, PANEL_ITEM, PanelSheet } from './Panel';
 import { ICON_BUTTON_RAISED_ROUND } from './iconButton';
 import { cn } from '../utils/cn';
 import { BrandMark } from './BrandMark';
@@ -20,9 +20,8 @@ const navLinks: { to: string; label: string }[] = [
   { to: '/my-instruments', label: 'Instruments' },
 ];
 
-// The rows of the bar's menus. Its menu, theme and account buttons are the raised round icon
-// button (iconButton.ts).
-const MENU_ITEM = 'block px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-surface-hover hover:text-accent-text motion-safe:transition-colors';
+// The rows of the bar's mobile menu (the account menu's are the panel's, PANEL_ITEM). Its menu,
+// theme and account buttons are the raised round icon button (iconButton.ts).
 const MOBILE_ITEM = 'rounded-sm px-inside-md py-inside-md text-text-muted hover:bg-surface-hover hover:text-accent-text font-medium motion-safe:transition-colors';
 
 function Header() {
@@ -141,7 +140,7 @@ function Header() {
                         <Link
                           to="/catalog/manage"
                           onClick={() => setAccountMenuOpen(false)}
-                          className={MENU_ITEM}
+                          className={PANEL_ITEM}
                         >
                           Curate
                         </Link>
@@ -149,14 +148,14 @@ function Header() {
                       <Link
                         to="/profile"
                         onClick={() => setAccountMenuOpen(false)}
-                        className={MENU_ITEM}
+                        className={PANEL_ITEM}
                       >
                         Profile
                       </Link>
                       <button
                         type="button"
                         onClick={() => { setAccountMenuOpen(false); handleLogout(); }}
-                        className={cn(MENU_ITEM, 'w-full text-left')}
+                        className={PANEL_ITEM}
                       >
                         Sign out
                       </button>

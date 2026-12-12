@@ -74,7 +74,9 @@ function OpenDialog({ onClose, title, size = 'sm', initialFocus, children }: Dia
         onClose();
       }}
       onCancel={e => { e.preventDefault(); onClose(); }}
-      className={cn(WIDTH[size], 'rounded-lg bg-surface-overlay p-0 text-text shadow-overlay backdrop:bg-scrim-modal')}
+      // m-auto: the browser centres a modal <dialog> with margin: auto, which Tailwind 4's preflight
+      // resets to 0 (every dialog sat in the top-left corner, found in #289).
+      className={cn(WIDTH[size], 'm-auto rounded-lg bg-surface-overlay p-0 text-text shadow-overlay backdrop:bg-scrim-modal')}
     >
       <div className="p-inside-xl">
         <div className="mb-between-md flex items-center justify-between gap-between-md">

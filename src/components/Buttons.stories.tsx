@@ -57,12 +57,12 @@ export const Heights: Story = {
         <button type="button" className="btn-secondary btn-sm shrink-0 self-center">small: not here</button>
       </div>
       <ul className="space-y-between-sm">
-        {['Guitar', 'Bass'].map(instrument => (
+        {['2026-12-01 · Guitar', '2026-11-30 · Bass'].map(instrument => (
           <li key={instrument} className="flex items-center gap-between-sm rounded-lg border border-border-rest bg-surface-nested px-inside-lg py-inside-xs">
             <span className="flex-1 text-sm font-medium text-text">{instrument}</span>
-            {instrument === 'Bass' && <button type="button" className="btn-secondary">normal: not here</button>}
-            <button type="button" className="btn-primary btn-sm">Mark as played</button>
-            <CloseButton label={`Remove ${instrument}`} onClick={fn()} />
+            {instrument.endsWith('Bass') && <button type="button" className="btn-secondary">normal: not here</button>}
+            <button type="button" className="btn-secondary btn-sm">Edit</button>
+            <button type="button" className="btn-danger btn-sm">Delete</button>
           </li>
         ))}
       </ul>
