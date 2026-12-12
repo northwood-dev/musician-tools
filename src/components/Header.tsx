@@ -84,7 +84,7 @@ function Header() {
                     </button>
                   </PanelSheet.Trigger>
                 )}
-                <Link to="/" className="flex items-center gap-between-sm group">
+                <Link to="/" aria-label="Musician Tools" className="flex items-center gap-between-sm group">
                   <BrandMark size="sm" />
                   {/* Keep the title visible down to ~360px (all common phones); only the
                       very narrowest screens fall back to the ♪ icon alone */}

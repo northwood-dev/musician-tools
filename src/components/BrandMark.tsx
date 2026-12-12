@@ -2,8 +2,9 @@ import { cn } from '../utils/cn';
 
 // The Musician Tools logo (#292): a round gradient mark with a white ♪. Round since phase B's
 // rounder look (cards, fields, pills); the iPhone home-screen icon alone stays a full square, as
-// iOS rounds it itself (public/, `npm run icons`). The ♪ is decorative: the name is always
-// written next to the mark.
+// iOS rounds it itself (public/, `npm run icons`). The ♪ is decorative (aria-hidden): the name
+// is written next to the mark, or, where the mark stands alone in a link (sign-in, register, the
+// header below 360 px), the link carries aria-label="Musician Tools".
 //   sm  32 px  the header
 //   md  40 px  the footer, the error screen
 //   lg  64 px  sign-in, register

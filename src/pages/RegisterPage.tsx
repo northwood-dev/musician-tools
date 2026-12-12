@@ -85,7 +85,7 @@ function RegisterPage() {
       <div className="w-full max-w-md space-y-between-xl">
         {/* Logo & Header */}
         <div className="text-center space-y-between-lg">
-          <Link to="/" className="flex justify-center">
+          <Link to="/" aria-label="Musician Tools" className="flex justify-center">
             <BrandMark size="lg" />
           </Link>
           <div>

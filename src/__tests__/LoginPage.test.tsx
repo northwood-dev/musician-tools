@@ -106,3 +106,10 @@ test('the same credential error twice is announced twice (a new alert each time)
   await waitFor(() => expect(screen.getByRole('alert')).not.toBe(first));
   expect(screen.getByRole('alert')).toHaveTextContent('Invalid email or password');
 });
+
+// #292 review — the logo is the home link's only content here, and its ♪ is decorative: the link
+// must carry its own name.
+test('the logo links home under the name "Musician Tools"', () => {
+  renderPage();
+  expect(screen.getByRole('link', { name: 'Musician Tools' })).toHaveAttribute('href', '/');
+});

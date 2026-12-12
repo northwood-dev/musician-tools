@@ -7,7 +7,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Sizes: Story = {
-  args: { size: 'sm' },
+  args: { size: 'sm' }, // required by the type; the render shows every size
   render: () => (
     <div className="flex items-end gap-between-lg">
       <BrandMark size="sm" />

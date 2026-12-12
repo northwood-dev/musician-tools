@@ -14,7 +14,7 @@ test.each([
   expect(mark).toHaveTextContent('♪');
 });
 
-test('its ♪ is decorative: the name "Musician Tools" is written next to it', () => {
+test('its ♪ is decorative: the name comes from the text or the link around it', () => {
   const { container } = render(<BrandMark size="sm" />);
   expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
 });

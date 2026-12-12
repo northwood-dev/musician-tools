@@ -9,11 +9,12 @@
 //   apple-touch-icon.png  180×180, RGB (no alpha). A FULL square with square corners:
 //                         iOS rounds home-screen icons itself, and transparent corners
 //                         would turn black. The note is shrunk toward the centre for margin.
-//   favicon-32.png        32×32, RGBA. The favicon as is (rounded corners, transparent
+//   favicon-32.png        32×32, RGBA. The favicon as is (round since #292, transparent
 //                         outside), for browsers that can't read the SVG favicon.
 //
 // If the logo changes, change favicon.svg and rerun. The parser below expects its current
-// shape (one gradient, one rounded rect, then a stem <rect>, a cubic flag <path> and a
+// shape (one gradient, one background rect with a corner radius — half its size, a circle, since
+// #292 — then a stem <rect>, a cubic flag <path> and a
 // rotated <ellipse>) and stops loudly if it no longer finds it.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { deflateSync, crc32 } from 'node:zlib';
