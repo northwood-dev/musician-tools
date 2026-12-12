@@ -16,6 +16,9 @@ const RECIPES: { what: string; all: RegExp[]; unless?: RegExp }[] = [
   { what: 'a hand-written solid brand button', all: [/\bbg-(brand-500|accent)(?![\w-])/, /\btext-(white|text-on-accent)(?![\w-])/], unless: /\brounded-full\b|\btext-2xs\b/ },
   { what: 'a hand-written outline button', all: [/\brounded-md\b/, /\bborder-(gray-(200|300)|border|border-strong)(?![\w-])/, /\bpx-(3|inside-md)\b/, /\bpy-(1(\.5)?|inside-(xs|sm))\b/] },
   { what: 'a size override on a btn-* class (use btn-sm)', all: [/\bbtn-(primary|secondary|danger|link)\b/, /(^|[\s'"`])(p[xy]?-(\d+(\.\d+)?|inside-\w+)|text-(xs|sm|base|lg))(?=[\s'"`]|$)/] },
+  // #309: a button's height comes from its recipe (normal = a field's, small = btn-sm). Only the
+  // tap target may raise it.
+  { what: 'a height written on a btn-* class (the recipe sets it; use btn-sm for small)', all: [/\bbtn-(primary|secondary|danger|link)\b/, /(^|[\s'"`])(min-)?h-(?!tap-target(?=[\s'"`]|$))[\w./-]+(?=[\s'"`]|$)/] },
 ];
 
 function sourceFiles(dir: string): string[] {
@@ -27,6 +30,22 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
+// What a line writes by hand that belongs to the button block.
+export function handWritten(line: string): string[] {
+  // Variant classes (hover:, focus-visible:, dark:…) are states, not the recipe itself.
+  const plain = line.replace(/(^|[\s'"`])[a-z-]+:[^\s'"`]+/g, '$1');
+  return RECIPES.filter(({ all, unless }) => all.every(p => p.test(plain)) && !(unless && unless.test(plain))).map(r => r.what);
+}
+
+test('the guard catches a height written on a button (probe)', () => {
+  expect(handWritten('className="btn-primary h-10"')).toHaveLength(1);
+  expect(handWritten('className="btn-secondary btn-sm min-h-9"')).toHaveLength(1);
+  expect(handWritten('className="btn-danger py-inside-xs"')).toHaveLength(1);
+  expect(handWritten('className="btn-primary btn-sm min-h-tap-target"')).toEqual([]);
+  expect(handWritten('className="btn-primary w-full justify-center"')).toEqual([]);
+  expect(handWritten('className="h-9 w-9 rounded-full"')).toEqual([]);
+});
+
 test('no button colour or size is written by hand outside the button block', () => {
   const offenders: string[] = [];
   for (const file of sourceFiles(SRC)) {
@@ -34,11 +53,7 @@ test('no button colour or size is written by hand outside the button block', () 
     // The chip block owns its own pill colours (#159): a chip is not a button recipe.
     if (rel === 'components/Chip.tsx') continue;
     readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
-      // Variant classes (hover:, focus-visible:, dark:…) are states, not the recipe itself.
-      const plain = line.replace(/(^|[\s'"`])[a-z-]+:[^\s'"`]+/g, '$1');
-      for (const { what, all, unless } of RECIPES) {
-        if (all.every(p => p.test(plain)) && !(unless && unless.test(plain))) offenders.push(`${rel}:${i + 1} — ${what}`);
-      }
+      for (const what of handWritten(line)) offenders.push(`${rel}:${i + 1} — ${what}`);
     });
   }
   expect(offenders).toEqual([]);

@@ -3,12 +3,12 @@ import { cn } from '../utils/cn';
 
 // The ✕ of the button block (#154): close a panel, dismiss a message, clear a field,
 // remove an item. `label` is REQUIRED — it is the accessible name and the tooltip — so no
-// ✕ can ship as an unnamed "✕ button" again (three did before). A 32px target with a
-// visible keyboard focus. `tone="inherit"` takes the surrounding text colour (inside a
+// ✕ can ship as an unnamed "✕ button" again (three did before). A 36px target (a small button's
+// height, #287) with a visible keyboard focus. `tone="inherit"` takes the surrounding text colour (inside a
 // coloured Notice); the default is a quiet grey. Position it with `className`.
 // The icon-button recipe the ✕ uses, shared with the other small icon buttons (the ⋮⋮
-// drag handle of the Songlist sidebar, #185): 32px target, visible keyboard focus.
-export const ICON_BUTTON = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm motion-safe:transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-current disabled:opacity-50 disabled:cursor-not-allowed';
+// drag handle of the Songlist sidebar, #185): 36px target (#287), visible keyboard focus.
+export const ICON_BUTTON = 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm motion-safe:transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-current disabled:opacity-50 disabled:cursor-not-allowed';
 export const ICON_BUTTON_QUIET = 'text-text-subtle hover:text-text hover:bg-surface-hover';
 
 export function CloseButton({

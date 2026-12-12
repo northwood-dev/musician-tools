@@ -27,3 +27,9 @@ test('a close button without a name is refused', () => {
   expect(() => render(<CloseButton label="  " onClick={() => {}} />)).toThrow(/needs a label/);
   (console.error as jest.Mock).mockRestore();
 });
+
+// #309 — an icon button's target is a small pill's height (36 px), so a row has one height (#287).
+test('the ✕ target is 36 px, a small button\'s height', () => {
+  render(<CloseButton label="Remove Guitar" onClick={() => {}} />);
+  expect(screen.getByRole('button', { name: 'Remove Guitar' })).toHaveClass('h-9', 'w-9');
+});
