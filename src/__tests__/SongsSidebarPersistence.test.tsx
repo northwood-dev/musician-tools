@@ -70,9 +70,10 @@ test('the sidebar toggles are round 36 px icon buttons, not text pills', async (
   expect(collapse.className).not.toMatch(/\bbtn-/);
 });
 
-// #289 — one arrow in the app: the toggles hold the drawn chevron (right to expand, left to
-// collapse), not the » « glyphs.
-test('the sidebar toggles hold the drawn chevron, not a glyph', async () => {
+// #289 — the toggles hold the sidebar icon (one drawing, no arrow arguing with the chevrons of
+// the filter modules), and the collapse button comes before the "Filters" title, where the expand
+// button stands once collapsed: collapse and expand without moving the mouse.
+test('the sidebar toggles hold the sidebar icon; collapse comes before the Filters title', async () => {
   localStorage.setItem('songsSidebarExpanded', 'false');
   renderSongs();
   const expand = screen.getByLabelText('Expand sidebar');
@@ -82,4 +83,6 @@ test('the sidebar toggles hold the drawn chevron, not a glyph', async () => {
   const collapse = await screen.findByLabelText('Collapse sidebar');
   expect(collapse.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
   expect(collapse).toHaveTextContent('');
+  const title = screen.getByRole('heading', { name: 'Filters' });
+  expect(collapse.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
