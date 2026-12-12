@@ -151,4 +151,17 @@ describe('on Radix Popover', () => {
     expect(trigger()).not.toHaveAttribute('aria-haspopup');
     expect(trigger()).toHaveAttribute('aria-expanded', 'true');
   });
+
+  // Q8 (#315): a panel under a full-width button (the sidebar's "+ Add filter") can be as wide as
+  // its button, like a <Select>'s list, instead of its size's fixed width.
+  test('it can take its button\'s width', async () => {
+    render(
+      <Panel open onOpenChange={() => {}} width="trigger" size="sm" trigger={<button type="button">+ Add filter</button>}>
+        <p>Filters to add</p>
+      </Panel>,
+    );
+    const frame = (await screen.findByText('Filters to add')).closest('[role="dialog"]');
+    expect(frame).toHaveClass('w-popover-trigger');
+    expect(frame).not.toHaveClass('w-44');
+  });
 });

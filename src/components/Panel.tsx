@@ -16,6 +16,11 @@ const SIZE = {
   md: 'w-72 p-inside-md z-20',
   sm: 'w-44 py-inside-xs z-50',
 };
+// The same sizes without their width, for a panel as wide as its button (`width="trigger"`).
+const SIZE_NO_WIDTH = {
+  md: 'p-inside-md',
+  sm: 'py-inside-xs',
+};
 
 // A title row always comes with its ✕: `title` and `onClose` are given together or not
 // at all (the type refuses one without the other).
@@ -51,6 +56,9 @@ type PopoverProps = {
   trigger: ReactElement;
   blocked?: boolean;
   size?: 'md' | 'sm';
+  /** `trigger`: as wide as its button, like a <Select>'s list (the sidebar's full-width
+   *  "+ Add filter"); otherwise the size's width. */
+  width?: 'trigger';
   children: ReactNode;
 } & TitleRow;
 
@@ -80,7 +88,7 @@ export function Panel(props: PopoverProps | LegacyProps) {
   );
 }
 
-function PopoverPanel({ open, onOpenChange, trigger, blocked = false, size = 'md', children, ...titleRow }: PopoverProps) {
+function PopoverPanel({ open, onOpenChange, trigger, blocked = false, size = 'md', width, children, ...titleRow }: PopoverProps) {
   const keepOpen = (event: Event) => { if (blocked) event.preventDefault(); };
   const contentRef = useRef<HTMLDivElement>(null);
   return (
@@ -103,7 +111,7 @@ function PopoverPanel({ open, onOpenChange, trigger, blocked = false, size = 'md
           onOpenAutoFocus={event => { event.preventDefault(); contentRef.current?.focus(); }}
           onEscapeKeyDown={keepOpen}
           onInteractOutside={keepOpen}
-          className={cn('shadow-overlay rounded-lg border border-border bg-surface-overlay outline-hidden', SIZE[size], 'z-50')}
+          className={cn('shadow-overlay rounded-lg border border-border bg-surface-overlay outline-hidden', width === 'trigger' ? [SIZE_NO_WIDTH[size], 'w-popover-trigger'] : SIZE[size], 'z-50')}
         >
           <Frame {...titleRow}>{children}</Frame>
         </Popover.Content>

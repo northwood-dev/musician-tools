@@ -744,6 +744,8 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               open={addMenuOpen}
               onOpenChange={setAddMenuOpen}
               size="sm"
+              // As wide as its full-width button, so no filter name wraps (Q8).
+              width="trigger"
               trigger={<button type="button" className="btn-secondary w-full">+ Add filter</button>}
             >
               <div role="group" aria-label="Add a filter">

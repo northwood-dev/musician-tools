@@ -270,6 +270,8 @@
   /* The header's ☰ menu, as wide as the header it opens under (#316): Radix measures its anchor
      and sets this on the menu itself, read inline there like the one above. */
   --width-popover-anchor: var(--radix-popper-anchor-width);
+  /* A panel as wide as its button (#315, the sidebar's "+ Add filter"), measured by Radix Popover. */
+  --width-popover-trigger: var(--radix-popover-trigger-width);
 
   --color-*: initial;
   --color-surface: var(--surface);

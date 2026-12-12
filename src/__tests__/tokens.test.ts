@@ -68,7 +68,7 @@ test('Tailwind sees semantic names only: its theme never points at the palette',
   // The one other source: sizes Radix measures at run time (#293: a <Select>'s list as wide as
   // its field; #316: the header's ☰ menu as wide as the header), named in the theme rather than
   // written arbitrary.
-  const RUNTIME = new Set(['--radix-select-trigger-width', '--radix-popper-anchor-width']);
+  const RUNTIME = new Set(['--radix-select-trigger-width', '--radix-popper-anchor-width', '--radix-popover-trigger-width']);
   const unknown = theme.flatMap(d => [...d.value.matchAll(/var\((--[\w-]+)\)/g)].map(m => m[1])).filter(n => !semanticNames.has(n) && !RUNTIME.has(n));
   expect(unknown).toEqual([]);
 });
