@@ -81,7 +81,7 @@ function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-app flex items-center justify-center px-gutter py-section">
+    <div className="min-h-screen flex items-center justify-center px-gutter py-section">
       <div className="w-full max-w-md space-y-between-xl">
         {/* Logo & Header */}
         <div className="text-center space-y-between-lg">

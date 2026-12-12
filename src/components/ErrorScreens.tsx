@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { Link, useRouteError } from 'react-router-dom';
 import { isDevBuild } from '../utils/buildMode';
 import { prefersDarkMode } from '../utils/theme';
-import { APP_BACKGROUND } from '../constants/appBackground';
 import { BrandMark } from './BrandMark';
 
 // Local builds only: what crashed, without opening the console. Beta testers never see it.
@@ -64,7 +63,7 @@ export function AppErrorScreen() {
   }, []);
 
   return (
-    <div className={`flex flex-col min-h-screen ${APP_BACKGROUND}`}>
+    <div className="flex flex-col min-h-screen">
       <div className="flex items-center justify-center gap-between-md pt-section">
         <BrandMark size="md" />
         <span className="text-2xl font-semibold text-gradient">Musician Tools</span>
