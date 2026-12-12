@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Panel } from './Panel';
 import { useDismissablePanel } from '../hooks/useDismissablePanel';
+import { Select } from './Select';
+import { chooseOption } from '../test/chooseOption';
+import { pressOutside } from '../test/pressOutside';
 
 function Demo({ title, closeDisabled }: { title?: string; closeDisabled?: boolean }) {
   const [open, setOpen] = useState(true);
@@ -46,4 +49,97 @@ test('without a title there is no title row nor ✕', () => {
   render(<Demo />);
   expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
   expect(screen.getByText('Panel body')).toBeInTheDocument();
+});
+
+// #314 — the panel on Radix Popover: the brick owns the button (`trigger`) and the open state's
+// behaviour (outside press, Escape, focus back), driven as a user drives it.
+describe('on Radix Popover', () => {
+  function PopoverDemo({ blocked = false, initialOpen = false }: { blocked?: boolean; initialOpen?: boolean }) {
+    const [open, setOpen] = useState(initialOpen);
+    const [instrument, setInstrument] = useState('');
+    return (
+      <>
+        <p>Outside the panel</p>
+        <Panel
+          open={open}
+          onOpenChange={setOpen}
+          blocked={blocked}
+          trigger={<button type="button">Set instrument</button>}
+          title="Add an instrument"
+          onClose={() => setOpen(false)}
+        >
+          <Select aria-label="Instrument to add" value={instrument} onValueChange={setInstrument} options={['Guitar', 'Bass']} placeholder="Choose an instrument" />
+          <p>Panel body</p>
+        </Panel>
+      </>
+    );
+  }
+  const trigger = () => screen.getByRole('button', { name: 'Set instrument' });
+  const pressOutsidePanel = () => pressOutside(screen.getByText('Outside the panel'));
+
+  test('its button opens and closes it, and says whether it is open', async () => {
+    render(<PopoverDemo />);
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(trigger());
+    expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+    expect(await screen.findByText('Panel body')).toBeInTheDocument();
+    fireEvent.click(trigger());
+    expect(screen.queryByText('Panel body')).toBeNull();
+  });
+
+  // Its content is drawn at the end of the page: focus must move into it, or Tab would never reach
+  // it. It lands on the panel itself, not on its first control, so a mouse user sees no focus ring
+  // on the ✕; Tab then reaches the ✕ and the controls.
+  test('opening moves focus onto the panel itself, not onto its ✕', async () => {
+    render(<PopoverDemo />);
+    fireEvent.click(trigger());
+    const close = await screen.findByRole('button', { name: 'Close' });
+    await waitFor(() => expect(document.activeElement).toBe(close.closest('[role="dialog"]')));
+  });
+
+  test('an outside press closes it', async () => {
+    render(<PopoverDemo initialOpen />);
+    await screen.findByText('Panel body');
+    await pressOutsidePanel();
+    expect(screen.queryByText('Panel body')).toBeNull();
+  });
+
+  test('Escape closes it and gives focus back to its button', async () => {
+    render(<PopoverDemo />);
+    fireEvent.click(trigger());
+    await screen.findByText('Panel body');
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    expect(screen.queryByText('Panel body')).toBeNull();
+    await waitFor(() => expect(trigger()).toHaveFocus());
+  });
+
+  test('picking in a menu inside keeps it open', async () => {
+    render(<PopoverDemo initialOpen />);
+    await chooseOption(await screen.findByRole('combobox', { name: 'Instrument to add' }), 'Bass');
+    expect(screen.getByText('Panel body')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Instrument to add' })).toHaveTextContent('Bass');
+  });
+
+  test('Escape in an open menu inside closes only the menu', async () => {
+    render(<PopoverDemo initialOpen />);
+    fireEvent.keyDown(await screen.findByRole('combobox', { name: 'Instrument to add' }), { key: 'Enter' });
+    fireEvent.keyDown(await screen.findByRole('listbox'), { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(screen.getByText('Panel body')).toBeInTheDocument();
+  });
+
+  test('while a request runs (blocked), nothing but the request closes it', async () => {
+    render(<PopoverDemo initialOpen blocked />);
+    await screen.findByText('Panel body');
+    await pressOutsidePanel();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    expect(screen.getByText('Panel body')).toBeInTheDocument();
+  });
+
+  test('it is a disclosure, not a menu (#145)', async () => {
+    render(<PopoverDemo initialOpen />);
+    await screen.findByText('Panel body');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.queryByRole('menuitem')).toBeNull();
+  });
 });

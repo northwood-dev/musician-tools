@@ -1,4 +1,4 @@
-import { screen, fireEvent, within, act } from '@testing-library/react';
+import { screen, fireEvent, within, act, waitFor } from '@testing-library/react';
 import { renderSongs } from '../test/renderSongs';
 import { chooseOption } from '../test/chooseOption';
 
@@ -31,6 +31,7 @@ jest.mock('../services/playlistService', () => ({
 }));
 
 import { songService, SongsGoneError } from '../services/songService';
+import { pressOutside } from '../test/pressOutside';
 
 const mockedSongs = songService as jest.Mocked<typeof songService>;
 
@@ -296,7 +297,7 @@ describe('#134: the Set instrument menu closes like its ✕ on an outside click 
 
   test('an outside click closes it', async () => {
     await openSetInstrument();
-    fireEvent.mouseDown(screen.getByText('Beta'));
+    await pressOutside(screen.getByText('Beta'));
     expect(menuOpen()).toBe(false);
   });
 
@@ -316,9 +317,9 @@ describe('#134: the Set instrument menu closes like its ✕ on an outside click 
 
   test('Escape closes it and puts focus back on the Set instrument button', async () => {
     await openSetInstrument();
-    fireEvent.keyDown(document.body, { key: 'Escape' });
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
     expect(menuOpen()).toBe(false);
-    expect(screen.getByRole('button', { name: 'Set instrument' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Set instrument' })).toHaveFocus());
   });
 
   test('closing drops the unconfirmed choice, as ✕ does', async () => {

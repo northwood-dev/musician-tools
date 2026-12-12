@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { instrumentTypeOptions } from '../constants/instrumentTypes';
 import { songService, type AddInstrumentResult } from '../services/songService';
-import { useDismissablePanel } from '../hooks/useDismissablePanel';
 import { Panel } from './Panel';
 import { Select } from './Select';
 
@@ -36,8 +35,6 @@ export function BulkSetInstrument({
     onOpenChange(false);
     setInstrument('');
   };
-  // Outside click and Escape close like ✕, and like ✕ not while the add runs (#38).
-  const panel = useDismissablePanel({ open, onClose: close, blocked: submitting });
 
   const submit = async () => {
     let result: AddInstrumentResult;
@@ -55,51 +52,46 @@ export function BulkSetInstrument({
     onAdded({ instrument, ...result });
   };
 
+  // Outside press and Escape close like ✕, and like ✕ not while the add runs (#38): the
+  // Panel brick (Radix Popover, #314) gives the behaviour.
   return (
-    <div className="relative">
-      <button
-        ref={panel.buttonRef}
-        type="button"
-        className="btn-primary"
-        onClick={() => (open ? close() : onOpenChange(true))}
-        disabled={disabled}
-        aria-expanded={open}
-        aria-controls={panel.panelId}
-      >
-        Set instrument
-      </button>
-      {open && (
-        <Panel panel={panel} title="Add an instrument" onClose={close} closeDisabled={submitting}>
-          <Select
-            aria-label="Instrument to add"
-            value={instrument}
-            onValueChange={setInstrument}
-            options={instrumentTypeOptions}
-            placeholder="Choose an instrument"
-            size="sm"
-            disabled={submitting}
-          />
-          <p className="mt-between-sm mb-between-md text-xs text-text-subtle">Their other instruments stay.</p>
-          <div className="flex justify-end gap-between-sm">
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={close}
-              disabled={submitting}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => { void submit(); }}
-              disabled={instrument === '' || submitting}
-            >
-              Add
-            </button>
-          </div>
-        </Panel>
-      )}
-    </div>
+    <Panel
+      open={open}
+      onOpenChange={next => (next ? onOpenChange(true) : close())}
+      blocked={submitting}
+      trigger={<button type="button" className="btn-primary" disabled={disabled}>Set instrument</button>}
+      title="Add an instrument"
+      onClose={close}
+      closeDisabled={submitting}
+    >
+      <Select
+        aria-label="Instrument to add"
+        value={instrument}
+        onValueChange={setInstrument}
+        options={instrumentTypeOptions}
+        placeholder="Choose an instrument"
+        size="sm"
+        disabled={submitting}
+      />
+      <p className="mt-between-sm mb-between-md text-xs text-text-subtle">Their other instruments stay.</p>
+      <div className="flex justify-end gap-between-sm">
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={close}
+          disabled={submitting}
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="btn-primary"
+          onClick={() => { void submit(); }}
+          disabled={instrument === '' || submitting}
+        >
+          Add
+        </button>
+      </div>
+    </Panel>
   );
 }
