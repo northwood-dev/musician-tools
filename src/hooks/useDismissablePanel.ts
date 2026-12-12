@@ -15,6 +15,10 @@ import { useEffect, useId, useRef } from 'react';
 // `panelId` is unique per instance: put it on the panel's `id` and the button's
 // `aria-controls`, so the button points to what it opened.
 //
+// A layer the panel opens outside itself on the page (a Select's drop-down list, drawn at the
+// end of the body) is still the panel: put `onPanelMouseDown` on the panel, so a press that
+// reaches it through React's tree (portals included) counts as inside.
+//
 // An Escape a nearer element already handled (a dialog, an autocomplete list — they call
 // preventDefault) is theirs: one Escape closes one thing.
 export interface UseDismissablePanelOptions {
@@ -27,6 +31,8 @@ export function useDismissablePanel({ open, onClose, blocked = false }: UseDismi
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  // Set by a press that went through the panel in React's tree, read by the document listener.
+  const pressedInside = useRef(false);
   // Read at event time, so the listeners don't re-subscribe on every render.
   const latest = useRef({ onClose, blocked });
   useEffect(() => {
@@ -35,8 +41,10 @@ export function useDismissablePanel({ open, onClose, blocked = false }: UseDismi
 
   useEffect(() => {
     if (!open) return;
+    // Each press starts unmarked; the panel's own handler marks it on its way up.
+    const onPressStart = () => { pressedInside.current = false; };
     const onPress = (event: MouseEvent) => {
-      if (latest.current.blocked) return;
+      if (latest.current.blocked || pressedInside.current) return;
       const target = event.target as Node;
       if (buttonRef.current?.contains(target) || panelRef.current?.contains(target)) return;
       latest.current.onClose();
@@ -47,13 +55,17 @@ export function useDismissablePanel({ open, onClose, blocked = false }: UseDismi
       latest.current.onClose();
       buttonRef.current?.focus();
     };
+    document.addEventListener('mousedown', onPressStart, true);
     document.addEventListener('mousedown', onPress);
     document.addEventListener('keydown', onKey);
     return () => {
+      document.removeEventListener('mousedown', onPressStart, true);
       document.removeEventListener('mousedown', onPress);
       document.removeEventListener('keydown', onKey);
     };
   }, [open]);
 
-  return { buttonRef, panelRef, panelId };
+  const onPanelMouseDown = () => { pressedInside.current = true; };
+
+  return { buttonRef, panelRef, panelId, onPanelMouseDown };
 }

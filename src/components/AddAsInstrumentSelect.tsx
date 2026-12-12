@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { Field } from './Field';
+import { Select } from './Select';
 import { instrumentTypeOptions } from '../constants/instrumentTypes';
 import { NO_INSTRUMENT_CHOICE } from '../hooks/useAddAsInstrument';
 import type { AddAsInstrument } from '../hooks/useAddAsInstrument';
@@ -14,26 +15,22 @@ export default function AddAsInstrumentSelect({ addAs, disabled = false, classNa
   const messageId = `${useId()}-message`;
 
   return (
-    // An inline field: the label beside its select, the message after them.
+    // An inline field: the label beside its menu, the message after them.
     <Field label="Add as" layout="inline" className={className}>
       {control => (
         <>
           <div className="w-full sm:w-56">
-            <select
+            <Select
               {...control}
               ref={addAs.selectRef}
-              className="input-base text-sm"
               value={addAs.choice ?? ''}
+              onValueChange={addAs.choose}
+              options={[{ value: NO_INSTRUMENT_CHOICE, label: 'No instrument' }, ...instrumentTypeOptions]}
+              placeholder="Choose an instrument"
+              size="sm"
               disabled={disabled}
               aria-describedby={addAs.needsChoice ? messageId : undefined}
-              onChange={e => addAs.choose(e.target.value)}
-            >
-              {addAs.choice === null && <option value="" disabled>Choose an instrument</option>}
-              <option value={NO_INSTRUMENT_CHOICE}>No instrument</option>
-              {instrumentTypeOptions.map(instrument => (
-                <option key={instrument} value={instrument}>{instrument}</option>
-              ))}
-            </select>
+            />
           </div>
           {addAs.needsChoice && (
             <span id={messageId} role="alert" className="text-sm text-warning">Choose an instrument first.</span>

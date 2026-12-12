@@ -44,7 +44,7 @@ export interface AddAsInstrument {
    * must then send nothing, and the selector is pointed out.
    */
   requireChoice: () => { instrument: string | undefined } | null;
-  selectRef: React.RefObject<HTMLSelectElement | null>;
+  selectRef: React.RefObject<HTMLButtonElement | null>;
 }
 
 // `preferred` (#191): a page that already knows the instrument (the Songlist filtered on
@@ -57,7 +57,7 @@ export function useAddAsInstrument(preferred?: string): AddAsInstrument {
   useEffect(() => {
     if (preferred && isKnownChoice(preferred)) setChoice(preferred);
   }, [preferred]);
-  const selectRef = useRef<HTMLSelectElement | null>(null);
+  const selectRef = useRef<HTMLButtonElement | null>(null);
 
   const choose = (value: string) => {
     setChoice(value);

@@ -1,5 +1,6 @@
 import { screen, fireEvent, within, act } from '@testing-library/react';
 import { renderSongs } from '../test/renderSongs';
+import { chooseOption } from '../test/chooseOption';
 
 // #185 / #198: the user adds and removes Songlist sidebar sections; the layout is saved on the account.
 jest.mock('../services/songService', () => ({
@@ -121,7 +122,7 @@ test('"+ Add filter" lists the hidden sections; picking one adds it at the end, 
   fireEvent.click(within(menu).getByRole('button', { name: 'Key filters' }));
   await settle();
   expect(shownSections()).toEqual(['genre', 'key']);
-  expect(screen.getByRole('option', { name: 'All keys' })).toBeInTheDocument(); // opened
+  expect(screen.getByRole('combobox', { name: 'Filter by key' })).toHaveTextContent('All keys'); // opened
   expect(screen.queryByRole('group', { name: 'Add a filter' })).not.toBeInTheDocument();
   expect(profile.saveSonglistFilterSections).toHaveBeenLastCalledWith(['genre', 'key']);
 });
@@ -363,7 +364,7 @@ test('with Piano chosen, the menu says Capo needs Guitar; with Drums, Tuning nee
   expect(within(menu).getByRole('button', { name: /Difficulty filter/ })).not.toHaveTextContent('needs');
   fireEvent.keyDown(document, { key: 'Escape' });
 
-  fireEvent.change(screen.getByRole('option', { name: 'No instrument' }).closest('select')!, { target: { value: 'Drums' } });
+  await chooseOption(screen.getByRole('combobox', { name: "Song's instrument" }), 'Drums');
   await settle();
   openAddMenu();
   menu = screen.getByRole('group', { name: 'Add a filter' });

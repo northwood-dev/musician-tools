@@ -3,6 +3,7 @@ import { instrumentTypeOptions } from '../constants/instrumentTypes';
 import { songService, type AddInstrumentResult } from '../services/songService';
 import { useDismissablePanel } from '../hooks/useDismissablePanel';
 import { Panel } from './Panel';
+import { Select } from './Select';
 
 export type InstrumentAdded = AddInstrumentResult & { instrument: string };
 
@@ -69,18 +70,15 @@ export function BulkSetInstrument({
       </button>
       {open && (
         <Panel panel={panel} title="Add an instrument" onClose={close} closeDisabled={submitting}>
-          <select
+          <Select
             aria-label="Instrument to add"
-            className="input-base text-sm"
             value={instrument}
-            onChange={e => setInstrument(e.target.value)}
+            onValueChange={setInstrument}
+            options={instrumentTypeOptions}
+            placeholder="Choose an instrument"
+            size="sm"
             disabled={submitting}
-          >
-            <option value="">Choose an instrument</option>
-            {instrumentTypeOptions.map(type => (
-              <option key={type} value={type}>{type}</option>
-            ))}
-          </select>
+          />
           <p className="mt-between-sm mb-between-md text-xs text-text-subtle">Their other instruments stay.</p>
           <div className="flex justify-end gap-between-sm">
             <button

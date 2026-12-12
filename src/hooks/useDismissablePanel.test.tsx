@@ -1,18 +1,21 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { useDismissablePanel } from './useDismissablePanel';
 
 // A button that opens a menu, as the bulk bar and the header build them (#38).
 function Menu({ blocked = false }: { blocked?: boolean }) {
   const [open, setOpen] = useState(false);
-  const { buttonRef, panelRef, panelId } = useDismissablePanel({ open, onClose: () => setOpen(false), blocked });
+  const { buttonRef, panelRef, panelId, onPanelMouseDown } = useDismissablePanel({ open, onClose: () => setOpen(false), blocked });
   return (
     <div>
       <p>Elsewhere on the page</p>
       <button ref={buttonRef} type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(o => !o)}>Open menu</button>
       {open && (
-        <div ref={panelRef} id={panelId} role="group" aria-label="The menu">
+        <div ref={panelRef} id={panelId} role="group" aria-label="The menu" onMouseDown={onPanelMouseDown}>
           <button type="button">Inside</button>
+          {/* Stands for a drop-down list the panel opens in a layer of its own (a Select). */}
+          {createPortal(<button type="button">In a layer</button>, document.body)}
         </div>
       )}
       <input aria-label="Some field" />
@@ -37,6 +40,15 @@ test('a press inside the menu leaves it open', () => {
   openMenu();
   fireEvent.mouseDown(screen.getByRole('button', { name: 'Inside' }));
   expect(menu()).toBeInTheDocument();
+});
+
+test('a press in a layer the menu opened (a drop-down list, outside it on the page) leaves it open', () => {
+  render(<Menu />);
+  openMenu();
+  fireEvent.mouseDown(screen.getByRole('button', { name: 'In a layer' }));
+  expect(menu()).toBeInTheDocument();
+  fireEvent.mouseDown(screen.getByText('Elsewhere on the page')); // and the next press outside still closes it
+  expect(menu()).toBeNull();
 });
 
 test('a press on its own button is left to the button (no close-then-reopen)', () => {

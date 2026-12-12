@@ -217,12 +217,18 @@ describe("a song's page", () => {
 describe('instruments that did not load', () => {
   beforeEach(() => { instrumentsFail = true; });
 
+  // The My instrument filter's list, opened.
+  const myInstrumentOption = async (name: string) => {
+    fireEvent.keyDown(await screen.findByRole('combobox', { name: 'My instrument' }), { key: 'Enter' });
+    return screen.findByRole('option', { name });
+  };
+
   test('says so, and Retry brings them into the My instrument filter', async () => {
     renderSongs();
     expect(await screen.findByText(INSTRUMENTS_FAILED)).toBeInTheDocument();
     instrumentsFail = false;
     fireEvent.click(retryButton('Retry loading your instruments'));
-    expect(await screen.findByRole('option', { name: 'Guitar - My Strat' })).toBeInTheDocument();
+    expect(await myInstrumentOption('Guitar - My Strat')).toBeInTheDocument();
     expect(screen.queryByText(INSTRUMENTS_FAILED)).toBeNull();
   });
 
@@ -239,7 +245,7 @@ describe('instruments that did not load', () => {
       .mockImplementationOnce(() => new Promise((_, reject) => { failLate = reject; }))
       .mockImplementation(() => Promise.resolve([STRAT]));
     renderSongs();
-    expect(await screen.findByRole('option', { name: 'Guitar - My Strat' })).toBeInTheDocument();
+    expect(await myInstrumentOption('Guitar - My Strat')).toBeInTheDocument();
     await act(async () => { failLate(new Error('network')); });
     expect(screen.queryByText(INSTRUMENTS_FAILED)).toBeNull();
   });

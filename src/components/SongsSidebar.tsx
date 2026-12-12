@@ -3,6 +3,7 @@ import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Card } from './Card';
 import { Disclosure } from './Disclosure';
 import { Field } from './Field';
+import { Select, type SelectOption } from './Select';
 import { SectionTitle } from './Section';
 import { CloseButton } from './CloseButton';
 import { Notice } from './Notice';
@@ -16,9 +17,31 @@ import {
   type FilterSectionId,
 } from '../utils/filterSections';
 import { cn } from '../utils/cn';
+import { keyOptions, modeOptions, timeSignatureOptions } from '../utils/songFieldOptions';
 
 // The small caption above a filter's control.
 const FILTER_LABEL = 'mb-between-sm text-xs font-semibold text-text-muted';
+
+// A filter's menu under its caption (#302): the caption is also the menu's accessible name, and
+// its "All …" option (`all`) is a real choice that removes the filter.
+function FilterSelect({ label, all, value, onValueChange, options }: {
+  label: string;
+  all: string;
+  value: string;
+  onValueChange: (value: string) => void;
+  options: readonly (string | SelectOption)[];
+}) {
+  return (
+    <>
+      <div className={FILTER_LABEL}>{label}</div>
+      <Select aria-label={label} size="sm" value={value} onValueChange={onValueChange} options={options} placeholder={all} emptyLabel={all} />
+    </>
+  );
+}
+
+// The difficulty and capo filters hold a number; their menu, a string ('' for none).
+const toMenuValue = (n: number | '') => (n === '' ? '' : String(n));
+const fromMenuValue = (v: string): number | '' => (v === '' ? '' : Number(v));
 
 // A filter section: a nested card (a card inside the sidebar's card, #283) holding a disclosure
 // (its header, its body when open).
@@ -166,32 +189,23 @@ export default function SongsSidebar(props: SongsSidebarProps) {
             bodyClassName="p-inside-lg border-t border-border-subtle space-y-between-md"
           >
             <div>
-              <div className={FILTER_LABEL}>Song's instrument</div>
-              <select
+              <FilterSelect
+                label="Song's instrument"
+                all="All instruments"
                 value={props.instrumentFilter}
-                onChange={(e) => props.setInstrumentFilter(e.target.value)}
-                className="input-base text-sm"
-              >
-                <option value="">All instruments</option>
-                <option value={NO_INSTRUMENT}>No instrument</option>
-                {props.instrumentTypeOptions.map(inst => (
-                  <option key={inst} value={inst}>{inst}</option>
-                ))}
-              </select>
+                onValueChange={props.setInstrumentFilter}
+                options={[{ value: NO_INSTRUMENT, label: 'No instrument' }, ...props.instrumentTypeOptions]}
+              />
             </div>
 
             <div>
-              <div className={FILTER_LABEL}>My instrument</div>
-              <select
+              <FilterSelect
+                label="My instrument"
+                all="All my instruments"
                 value={props.myInstrumentFilter}
-                onChange={(e) => props.setMyInstrumentFilter(e.target.value)}
-                className="input-base text-sm"
-              >
-                <option value="">All my instruments</option>
-                {props.myInstruments.map(mi => (
-                  <option key={mi.uid} value={mi.uid}>{mi.type ? `${mi.type} - ${mi.name}` : mi.name}</option>
-                ))}
-              </select>
+                onValueChange={props.setMyInstrumentFilter}
+                options={props.myInstruments.map(mi => ({ value: mi.uid, label: mi.type ? `${mi.type} - ${mi.name}` : mi.name }))}
+              />
             </div>
 
             <div className="pt-inside-sm">
@@ -219,17 +233,13 @@ export default function SongsSidebar(props: SongsSidebarProps) {
             onToggle={() => props.setPlaylistAccordionOpen(!props.playlistAccordionOpen)}
             bodyClassName="p-inside-lg border-t border-border-subtle space-y-between-md"
           >
-            <div className={FILTER_LABEL}>Filter by playlist</div>
-            <select
-              className="input-base text-sm"
+            <FilterSelect
+              label="Filter by playlist"
+              all="All playlists"
               value={props.playlistFilter}
-              onChange={e => props.setPlaylistFilter(e.target.value)}
-            >
-              <option value="">All playlists</option>
-              {props.playlists.map(playlist => (
-                <option key={playlist.uid} value={playlist.uid}>{playlist.name}</option>
-              ))}
-            </select>
+              onValueChange={props.setPlaylistFilter}
+              options={props.playlists.map(playlist => ({ value: playlist.uid, label: playlist.name }))}
+            />
             {props.playlistFilter && (
               <div className="pt-inside-xs">
                 <button
@@ -253,20 +263,13 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               onToggle={() => props.setDifficultyAccordionOpen(!props.difficultyAccordionOpen)}
               bodyClassName="p-inside-lg border-t border-border-subtle"
             >
-              <div className={FILTER_LABEL}>Filter by difficulty (max)</div>
-              <select
-                value={props.instrumentDifficultyFilter === '' ? '' : props.instrumentDifficultyFilter}
-                onChange={(e) => {
-                  const val = e.target.value === '' ? '' : Number(e.target.value);
-                  props.setInstrumentDifficultyFilter(val as number | '');
-                }}
-                className="input-base text-sm"
-              >
-                <option value="">All difficulties</option>
-                {[1,2,3,4,5].map(n => (
-                  <option key={n} value={n}>{`Up to ${n} ★`}</option>
-                ))}
-              </select>
+              <FilterSelect
+                label="Filter by difficulty (max)"
+                all="All difficulties"
+                value={toMenuValue(props.instrumentDifficultyFilter)}
+                onValueChange={v => props.setInstrumentDifficultyFilter(fromMenuValue(v))}
+                options={[1, 2, 3, 4, 5].map(n => ({ value: String(n), label: `Up to ${n} ★` }))}
+              />
             </FilterSection>
           ),
     capo:
@@ -279,20 +282,13 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               onToggle={() => props.setCapoAccordionOpen(!props.capoAccordionOpen)}
               bodyClassName="p-inside-lg border-t border-border-subtle"
             >
-              <div className={FILTER_LABEL}>Filter by capo</div>
-              <select
-                value={props.capoFilter === '' ? '' : props.capoFilter}
-                onChange={(e) => {
-                  const val = e.target.value === '' ? '' : Number(e.target.value);
-                  props.setCapoFilter(val as number | '');
-                }}
-                className="input-base text-sm"
-              >
-                <option value="">All capo positions</option>
-                {Array.from({ length: 12 }, (_, idx) => idx + 1).map(n => (
-                  <option key={n} value={n}>{`Capo ${n}`}</option>
-                ))}
-              </select>
+              <FilterSelect
+                label="Filter by capo"
+                all="All capo positions"
+                value={toMenuValue(props.capoFilter)}
+                onValueChange={v => props.setCapoFilter(fromMenuValue(v))}
+                options={Array.from({ length: 12 }, (_, idx) => idx + 1).map(n => ({ value: String(n), label: `Capo ${n}` }))}
+              />
             </FilterSection>
           ),
     tuning:
@@ -305,20 +301,19 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               onToggle={() => props.setTuningAccordionOpen(!props.tuningAccordionOpen)}
               bodyClassName="p-inside-lg border-t border-border-subtle"
             >
-              <div className={FILTER_LABEL}>Filter by tuning</div>
               {props.tuningFilterOptions.length === 0 ? (
-                <p className="text-sm text-text-muted">No tunings available for {props.instrumentFilter}.</p>
+                <>
+                  <div className={FILTER_LABEL}>Filter by tuning</div>
+                  <p className="text-sm text-text-muted">No tunings available for {props.instrumentFilter}.</p>
+                </>
               ) : (
-                <select
-                  className="input-base text-sm"
+                <FilterSelect
+                  label="Filter by tuning"
+                  all="All tunings"
                   value={props.tuningFilter}
-                  onChange={e => props.setTuningFilter(e.target.value)}
-                >
-                  <option value="">All tunings</option>
-                  {props.tuningFilterOptions.map(opt => (
-                    <option key={opt.value} value={opt.value}>{opt.label}</option>
-                  ))}
-                </select>
+                  onValueChange={props.setTuningFilter}
+                  options={props.tuningFilterOptions}
+                />
               )}
             </FilterSection>
           ),
@@ -542,28 +537,13 @@ export default function SongsSidebar(props: SongsSidebarProps) {
             onToggle={() => props.setKeyAccordionOpen(!props.keyAccordionOpen)}
             bodyClassName="p-inside-lg border-t border-border-subtle"
           >
-            <div className={FILTER_LABEL}>Filter by key</div>
-            <select
-              className="input-base text-sm"
+            <FilterSelect
+              label="Filter by key"
+              all="All keys"
               value={props.keyFilter}
-              onChange={e => props.setKeyFilter(e.target.value)}
-            >
-              <option value="">All keys</option>
-              <option value="C">C</option>
-              <option value="C#">C#</option>
-              <option value="Db">Db</option>
-              <option value="D">D</option>
-              <option value="Eb">Eb</option>
-              <option value="E">E</option>
-              <option value="F">F</option>
-              <option value="F#">F#</option>
-              <option value="Gb">Gb</option>
-              <option value="G">G</option>
-              <option value="Ab">Ab</option>
-              <option value="A">A</option>
-              <option value="Bb">Bb</option>
-              <option value="B">B</option>
-            </select>
+              onValueChange={props.setKeyFilter}
+              options={keyOptions}
+            />
           </FilterSection>
           ),
     mode:
@@ -576,23 +556,13 @@ export default function SongsSidebar(props: SongsSidebarProps) {
             onToggle={() => props.setModeAccordionOpen(!props.modeAccordionOpen)}
             bodyClassName="p-inside-lg border-t border-border-subtle"
           >
-            <div className={FILTER_LABEL}>Filter by mode</div>
-            <select
-              className="input-base text-sm"
+            <FilterSelect
+              label="Filter by mode"
+              all="All modes"
               value={props.modeFilter}
-              onChange={e => props.setModeFilter(e.target.value)}
-            >
-              <option value="">All modes</option>
-              <option value="Major">Major</option>
-              <option value="Minor">Minor</option>
-              <option value="Dorian">Dorian</option>
-              <option value="Phrygian">Phrygian</option>
-              <option value="Lydian">Lydian</option>
-              <option value="Mixolydian">Mixolydian</option>
-              <option value="Aeolian">Aeolian</option>
-              <option value="Locrian">Locrian</option>
-              <option value="Other">Other</option>
-            </select>
+              onValueChange={props.setModeFilter}
+              options={modeOptions}
+            />
           </FilterSection>
           ),
     timeSignature:
@@ -605,26 +575,13 @@ export default function SongsSidebar(props: SongsSidebarProps) {
             onToggle={() => props.setTimeSignatureAccordionOpen(!props.timeSignatureAccordionOpen)}
             bodyClassName="p-inside-lg border-t border-border-subtle"
           >
-            <div className={FILTER_LABEL}>Filter by time signature</div>
-            <select
-              className="input-base text-sm"
+            <FilterSelect
+              label="Filter by time signature"
+              all="All time signatures"
               value={props.timeSignatureFilter}
-              onChange={e => props.setTimeSignatureFilter(e.target.value)}
-            >
-              <option value="">All time signatures</option>
-              <option value="2/4">2/4</option>
-              <option value="3/4">3/4</option>
-              <option value="4/4">4/4</option>
-              <option value="5/4">5/4</option>
-              <option value="6/8">6/8</option>
-              <option value="7/8">7/8</option>
-              <option value="9/8">9/8</option>
-              <option value="12/8">12/8</option>
-              <option value="5/8">5/8</option>
-              <option value="7/4">7/4</option>
-              <option value="3/8">3/8</option>
-              <option value="Other">Other</option>
-            </select>
+              onValueChange={props.setTimeSignatureFilter}
+              options={timeSignatureOptions}
+            />
           </FilterSection>
           ),
     bpm:

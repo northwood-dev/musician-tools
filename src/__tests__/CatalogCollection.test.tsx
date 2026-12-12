@@ -46,7 +46,7 @@ test('#34: the "Add as" selector shows the choice remembered from another Catalo
   localStorage.setItem('catalogAddAsInstrument', 'Bass');
   renderDetail();
   await screen.findByText('Rock 90s');
-  expect(screen.getByLabelText('Add as')).toHaveDisplayValue('Bass');
+  expect(screen.getByLabelText('Add as')).toHaveTextContent('Bass');
 });
 
 test('#34: adding the collection sends the chosen instrument, and the confirmation says so', async () => {

@@ -1,5 +1,6 @@
 import { screen, fireEvent, within, act } from '@testing-library/react';
 import { renderSongs } from '../test/renderSongs';
+import { chooseOption } from '../test/chooseOption';
 
 jest.mock('../services/songService', () => ({
   SongsGoneError: class extends Error {},
@@ -46,22 +47,17 @@ beforeEach(() => {
 const selectSong = async (label: string) => {
   fireEvent.click(await screen.findByRole('checkbox', { name: new RegExp(label) }));
 };
-// The Song's instrument filter: its select is the one holding the No instrument option.
-const filterOnInstrument = async (value: string) => {
-  const option = await screen.findByRole('option', { name: 'No instrument' });
-  fireEvent.change(option.closest('select')!, { target: { value } });
-};
-const filterOnNoInstrument = async () => {
-  const option = await screen.findByRole('option', { name: 'No instrument' });
-  await filterOnInstrument((option as HTMLOptionElement).value);
-};
+// The Song's instrument filter, in the sidebar.
+const filterOnInstrument = async (instrument: string) =>
+  chooseOption(await screen.findByRole('combobox', { name: "Song's instrument" }), instrument);
+const filterOnNoInstrument = () => filterOnInstrument('No instrument');
 const search = (text: string) =>
   fireEvent.change(screen.getByPlaceholderText('Search by artist, title, or album…'), { target: { value: text } });
 // The add settles a promise after the click (the request, then the panel closing and the
 // toast), so the click runs inside an async act that lets it finish.
 const setInstrument = async (instrument: string) => {
   fireEvent.click(screen.getByRole('button', { name: 'Set instrument' }));
-  fireEvent.change(await screen.findByRole('combobox', { name: 'Instrument to add' }), { target: { value: instrument } });
+  await chooseOption(await screen.findByRole('combobox', { name: 'Instrument to add' }), instrument);
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add' })); });
 };
 
@@ -122,7 +118,7 @@ describe('#96: Set instrument refuses empty input and fails cleanly', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Set instrument' }));
 
     expect(await screen.findByRole('button', { name: 'Add' })).toBeDisabled();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Instrument to add' }), { target: { value: 'Bass' } });
+    await chooseOption(screen.getByRole('combobox', { name: 'Instrument to add' }), 'Bass');
     expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled();
   });
 
@@ -135,7 +131,7 @@ describe('#96: Set instrument refuses empty input and fails cleanly', () => {
     await setInstrument('Bass');
 
     expect(await screen.findByText('Could not set the instrument')).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Instrument to add' })).toHaveValue('Bass');
+    expect(screen.getByRole('combobox', { name: 'Instrument to add' })).toHaveTextContent('Bass');
     expect(screen.getByText(/1 song\(s\) selected/)).toBeInTheDocument();
     expect(screen.getByText('Alpha')).toBeInTheDocument(); // still without an instrument
   });
@@ -308,6 +304,14 @@ describe('#134: the Set instrument menu closes like its ✕ on an outside click 
     const select = await openSetInstrument();
     fireEvent.mouseDown(select);
     expect(menuOpen()).toBe(true);
+    // The list opens in a layer of its own, outside the panel: a press on an option is still
+    // inside the panel.
+    fireEvent.keyDown(select, { key: 'Enter' });
+    const bass = await screen.findByRole('option', { name: 'Bass' });
+    fireEvent.mouseDown(bass);
+    fireEvent.click(bass);
+    expect(menuOpen()).toBe(true);
+    expect(screen.getByRole('combobox', { name: 'Instrument to add' })).toHaveTextContent('Bass');
   });
 
   test('Escape closes it and puts focus back on the Set instrument button', async () => {
@@ -319,10 +323,10 @@ describe('#134: the Set instrument menu closes like its ✕ on an outside click 
 
   test('closing drops the unconfirmed choice, as ✕ does', async () => {
     const select = await openSetInstrument();
-    fireEvent.change(select, { target: { value: 'Bass' } });
+    await chooseOption(select, 'Bass');
     fireEvent.keyDown(document.body, { key: 'Escape' });
     fireEvent.click(screen.getByRole('button', { name: 'Set instrument' }));
-    expect(screen.getByRole('combobox', { name: 'Instrument to add' })).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: 'Instrument to add' })).toHaveTextContent('Choose an instrument');
   });
 
   test('while the request runs, an outside click and Escape leave it open', async () => {

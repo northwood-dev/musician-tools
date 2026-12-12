@@ -1,4 +1,5 @@
 import * as RadixSelect from '@radix-ui/react-select';
+import type { Ref } from 'react';
 import { cn } from '../utils/cn';
 
 // The drop-down menu brick (#293): replaces the native <select>, whose list was the operating
@@ -31,6 +32,8 @@ export interface SelectProps {
   'aria-label'?: string;
   'aria-describedby'?: string;
   'aria-invalid'?: true;
+  // Lets a page point the user to the menu (focus it), like the Catalog's "Add as".
+  ref?: Ref<HTMLButtonElement>;
 }
 
 // Radix forbids an item whose value is "", so the empty value travels as this sentinel inside

@@ -1,5 +1,6 @@
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { renderSongs } from '../test/renderSongs';
+import { chooseOption } from '../test/chooseOption';
 
 // #250: Mark as played on a song with no duration leaves its session entry without minutes.
 // The server says so (`noDuration`), and the page tells the user why the session shows 0.
@@ -73,10 +74,8 @@ describe('song page', () => {
 });
 
 describe('Songlist, several selected songs', () => {
-  const filterOnGuitar = async () => {
-    const option = await screen.findByRole('option', { name: 'No instrument' });
-    fireEvent.change(option.closest('select')!, { target: { value: 'Guitar' } });
-  };
+  const filterOnGuitar = async () =>
+    chooseOption(await screen.findByRole('combobox', { name: "Song's instrument" }), 'Guitar');
   const select = async (title: string) =>
     fireEvent.click(await screen.findByRole('checkbox', { name: new RegExp(title) }));
 

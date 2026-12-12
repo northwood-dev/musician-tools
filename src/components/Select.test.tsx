@@ -94,3 +94,10 @@ test('a small menu (a sidebar filter) uses the small text', () => {
   render(<Select aria-label="Filter by key" size="sm" value="" onValueChange={() => {}} options={KEYS} placeholder="All keys" emptyLabel="All keys" />);
   expect(screen.getByRole('combobox', { name: 'Filter by key' })).toHaveClass('text-sm');
 });
+
+test('a ref reaches the menu, so a page can point the user to it (focus)', () => {
+  const ref = { current: null as HTMLButtonElement | null };
+  render(<Select ref={ref} aria-label="Add as" value="" onValueChange={() => {}} options={KEYS} placeholder="Choose an instrument" />);
+  ref.current?.focus();
+  expect(screen.getByRole('combobox', { name: 'Add as' })).toHaveFocus();
+});
