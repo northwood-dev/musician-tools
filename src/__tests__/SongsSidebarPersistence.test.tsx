@@ -55,3 +55,17 @@ describe('Songs sidebar persistence', () => {
     await waitFor(() => expect(localStorage.getItem('songsSidebarExpanded')).toBe('true'));
   });
 });
+
+// #287 — the » / « toggles are round icon buttons, like the header's (36 px): a text pill at a
+// normal button's width overflowed the 46 px collapsed rail.
+test('the sidebar toggles are round 36 px icon buttons, not text pills', async () => {
+  localStorage.setItem('songsSidebarExpanded', 'false');
+  renderSongs();
+  const expand = screen.getByLabelText('Expand sidebar');
+  expect(expand).toHaveClass('h-9', 'w-9', 'rounded-full', 'bg-control');
+  expect(expand.className).not.toMatch(/\bbtn-/);
+  fireEvent.click(expand);
+  const collapse = await screen.findByLabelText('Collapse sidebar');
+  expect(collapse).toHaveClass('h-9', 'w-9', 'rounded-full', 'bg-control');
+  expect(collapse.className).not.toMatch(/\bbtn-/);
+});

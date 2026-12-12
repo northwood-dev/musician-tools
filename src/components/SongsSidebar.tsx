@@ -5,7 +5,7 @@ import { Disclosure } from './Disclosure';
 import { Field } from './Field';
 import { Select, type SelectOption } from './Select';
 import { SectionTitle } from './Section';
-import { CloseButton } from './CloseButton';
+import { CloseButton, ICON_BUTTON, ICON_BUTTON_RAISED } from './CloseButton';
 import { Notice } from './Notice';
 import { Panel } from './Panel';
 import { SectionDragHandle, SortableFilterSections, SortableSection } from './SortableFilterSections';
@@ -690,7 +690,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
         <div className="hidden lg:flex p-inside-sm items-center justify-center">
           <button
             type="button"
-            className="btn-secondary"
+            className={cn(ICON_BUTTON, ICON_BUTTON_RAISED)}
             aria-label="Expand sidebar"
             onClick={() => props.setSidebarExpanded(true)}
           >
@@ -718,7 +718,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
             </div>
             <button
               type="button"
-              className="hidden lg:inline-flex btn-secondary"
+              className={cn(ICON_BUTTON, ICON_BUTTON_RAISED, 'hidden lg:inline-flex')}
               aria-label="Collapse sidebar"
               onClick={() => props.setSidebarExpanded(false)}
             >

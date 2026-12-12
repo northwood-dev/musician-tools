@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { prefersDarkMode } from '../utils/theme';
 import { useDismissablePanel } from '../hooks/useDismissablePanel';
 import { Panel } from './Panel';
+import { ICON_BUTTON as ICON_BUTTON_BASE, ICON_BUTTON_RAISED } from './CloseButton';
 import { cn } from '../utils/cn';
 
 // Single source of truth for the main nav links, mapped for both the desktop bar
@@ -19,8 +20,9 @@ const navLinks: { to: string; label: string }[] = [
   { to: '/my-instruments', label: 'Instruments' },
 ];
 
-// The square icon buttons on the bar (menu, theme, account), and the rows of its menus.
-const ICON_BUTTON = 'w-9 h-9 rounded-full bg-control ring-1 ring-border-rest shadow-rest hover:bg-control-hover flex items-center justify-center motion-safe:transition-colors';
+// The round icon buttons on the bar (menu, theme, account): the shared raised icon button (#287),
+// and the rows of its menus.
+const ICON_BUTTON = cn(ICON_BUTTON_BASE, ICON_BUTTON_RAISED);
 const MENU_ITEM = 'block px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-surface-hover hover:text-accent-text motion-safe:transition-colors';
 const MOBILE_ITEM = 'rounded-sm px-inside-md py-inside-md text-text-muted hover:bg-surface-hover hover:text-accent-text font-medium motion-safe:transition-colors';
 
