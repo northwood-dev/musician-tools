@@ -556,25 +556,21 @@ export function SongForm(props: SongFormProps) {
         
         <Field label="Add an instrument" className="mt-between-lg">
           {control => (
-          <select
+          // An action menu: a pick adds the instrument, and the menu goes back to its prompt.
+          <Select
             {...control}
             value={selectedInstrumentType}
-            onChange={(e) => {
-              const value = e.target.value;
+            onValueChange={(value) => {
               if (value && !currentInstruments.includes(value)) {
                 onChangeInstruments([...currentInstruments, value]);
                 setExpandedInstruments(new Set([...expandedInstruments, value]));
               }
               setSelectedInstrumentType('');
             }}
-            className="input-base"
+            options={instrumentTypeOptions.filter(inst => !currentInstruments.includes(inst))}
+            placeholder="Select an instrument to add"
             disabled={loading}
-          >
-            <option value="">Select an instrument to add</option>
-            {instrumentTypeOptions.filter(inst => !currentInstruments.includes(inst)).map(inst => (
-              <option key={inst} value={inst}>{inst}</option>
-            ))}
-          </select>
+          />
           )}
         </Field>
       </div>

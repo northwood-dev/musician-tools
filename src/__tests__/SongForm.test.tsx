@@ -37,7 +37,7 @@ function renderForm(overrides: Partial<CreateSongDTO> = {}, extraProps: Partial<
       onSetDurationSeconds={onSetDurationSeconds}
       onToggleGenre={jest.fn()}
       onToggleLanguage={jest.fn()}
-      onChangeInstruments={jest.fn()}
+      onChangeInstruments={extraProps.onChangeInstruments || jest.fn()}
       onSetTechniques={jest.fn()}
       onSetMyInstrumentUid={jest.fn()}
       onToggleTechnique={jest.fn()}
@@ -79,6 +79,21 @@ test.each([
   fireEvent.click(screen.getByText('Details'));
   await chooseOption(screen.getByRole('combobox', { name: label }), clearLabel);
   expect(changed(onChange)).toEqual([{ name, value: '' }]);
+});
+
+// #303 — "Add an instrument" is an action menu on the Select brick: a pick adds the instrument,
+// then the menu goes back to its prompt; instruments already on the song aren't offered.
+test('"Add an instrument" adds the picked instrument and returns to its prompt', async () => {
+  const onChangeInstruments = jest.fn();
+  renderForm({ instrument: ['Guitar'] }, { onChangeInstruments });
+  const menu = screen.getByRole('combobox', { name: 'Add an instrument' });
+  expect(menu).toHaveTextContent('Select an instrument to add');
+  await chooseOption(menu, 'Bass');
+  expect(onChangeInstruments).toHaveBeenCalledWith(['Guitar', 'Bass']);
+  expect(menu).toHaveTextContent('Select an instrument to add');
+  fireEvent.keyDown(menu, { key: 'Enter' });
+  expect(await screen.findByRole('option', { name: 'Bass' })).toBeInTheDocument();
+  expect(screen.queryByRole('option', { name: 'Guitar' })).toBeNull();
 });
 
 test('renders the Duration (m:ss) field and shows stored seconds as m:ss', () => {
