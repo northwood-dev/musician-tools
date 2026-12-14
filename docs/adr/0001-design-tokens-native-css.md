@@ -31,6 +31,7 @@
    - Variants use `cva` and `cn()` (clsx + tailwind-merge).
    - A brick moves to Radix only for a real gain: focus, Escape and outside press, positioning, screen readers, a known bug. Each migration costs tests, so a simple brick without trouble stays as it is.
    - **On Radix:** `<Select>` (Radix Select, #293) and `<Panel>` (Radix Popover, #308: the bulk-action panels, "+ Add filter", "Add to collection", the header's account menu), with its sheet form `<PanelSheet>` for a panel hanging from a whole bar (the header's mobile menu ☰).
+   - **On Ariakit, not Radix:** `<Combobox>`, the type-to-filter lists. Radix has no combobox (ADR 0002, #313).
    - **Native or hand-written, on purpose:**
      - `<Dialog>`: the native `<dialog>`, whose top layer and focus trap are the browser's (#203, #205);
      - `<Tabs>`: hand-written keyboard, tested;

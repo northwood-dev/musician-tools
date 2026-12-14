@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { SongForm } from '../components/SongForm';
 import type { CreateSongDTO } from '../services/songService';
 import { chooseOption } from '../test/chooseOption';
@@ -172,23 +172,25 @@ test('correcting the input clears the error on change', () => {
   expect(screen.queryByText(/seconds must be 0–59/i)).not.toBeInTheDocument();
 });
 
-test('hides artist suggestions when exact single match', () => {
-  renderForm({ artist: '' }, { suggestedArtists: ['The Beatles'] });
-  const input = screen.getByLabelText('Artist') as HTMLInputElement;
-  fireEvent.change(input, { target: { value: 'The Beatles' } });
-  // Wait a tick for UI update
-  // The dropdown should not be visible because it's a single exact match
-  const dropdowns = screen.queryAllByRole('button', { name: 'The Beatles' });
-  expect(dropdowns.length).toBe(0);
+// No one-item list of exactly what's typed (the field already holds the only suggestion).
+test('hides artist suggestions when exact single match', async () => {
+  renderForm({ artist: 'The Beatles' }, { suggestedArtists: ['The Beatles'] });
+  await act(async () => { (screen.getByLabelText('Artist') as HTMLInputElement).focus(); });
+  expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
 });
 
-test('hides album suggestions when exact single match (parity with artist)', () => {
-  renderForm({ album: '' }, { suggestedAlbums: ['Revolver'] });
+test('hides album suggestions when exact single match (parity with artist)', async () => {
+  renderForm({ album: 'Revolver' }, { suggestedAlbums: ['Revolver', 'Rubber Soul'] });
   fireEvent.click(screen.getByText('Details'));
-  const input = screen.getByLabelText('Album') as HTMLInputElement;
-  fireEvent.change(input, { target: { value: 'Revolver' } });
-  const dropdowns = screen.queryAllByRole('button', { name: 'Revolver' });
-  expect(dropdowns.length).toBe(0);
+  await act(async () => { (screen.getByLabelText('Album') as HTMLInputElement).focus(); });
+  expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+});
+
+test('focusing Artist lists the suggestions, and picking one sets the artist', async () => {
+  const { onChange } = renderForm({ artist: '' }, { suggestedArtists: ['The Beatles', 'The Who'] });
+  await act(async () => { (screen.getByLabelText('Artist') as HTMLInputElement).focus(); });
+  await act(async () => { fireEvent.click(screen.getByRole('option', { name: 'The Who' })); });
+  expect(changed(onChange)).toContainEqual({ name: 'artist', value: 'The Who' });
 });
 
 // Keyboard navigation on the multi-select search comboboxes (Genres, Languages).

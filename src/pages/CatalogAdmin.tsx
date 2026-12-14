@@ -436,7 +436,6 @@ export default function CatalogAdmin() {
               value={form.artist ?? ''}
               onValueChange={(v) => setField('artist', v)}
               suggestions={facets?.artist ?? []}
-              inputClassName="input-base"
             />
           )}
         </Field>
@@ -482,7 +481,6 @@ export default function CatalogAdmin() {
               value={form.album ?? ''}
               onValueChange={(v) => setField('album', v)}
               suggestions={facets?.album ?? []}
-              inputClassName="input-base"
             />
           )}
         </Field>

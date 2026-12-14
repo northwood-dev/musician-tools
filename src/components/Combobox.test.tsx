@@ -1,0 +1,137 @@
+import { useState } from 'react';
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
+import { Combobox, type ComboboxOption } from './Combobox';
+import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
+
+// #313: the type-to-filter brick, on Ariakit. Tested through roles and keys only.
+function Harness({ options, onPick = () => {}, onSubmit, onPageEscape = () => {}, openOnFocus }: {
+  options: ComboboxOption[];
+  openOnFocus?: boolean;
+  onPick?: (option: ComboboxOption) => void;
+  onSubmit?: (e: React.FormEvent) => void;
+  onPageEscape?: () => void;
+}) {
+  const [text, setText] = useState('');
+  // The page's own Escape, as on a song (#187): back to the Songlist, also from a field.
+  useKeyboardShortcut('Escape', onPageEscape, { inFields: true });
+  return (
+    <form onSubmit={onSubmit ?? (e => e.preventDefault())}>
+      <Combobox
+        aria-label="Artist"
+        value={text}
+        onValueChange={setText}
+        options={options.filter(o => o.label.toLowerCase().includes(text.toLowerCase()))}
+        onPick={option => { setText(option.label); onPick(option); }}
+        openOnFocus={openOnFocus}
+      />
+    </form>
+  );
+}
+
+const bands = [
+  { value: 'beatles', label: 'The Beatles' },
+  { value: 'who', label: 'The Who' },
+];
+
+const type = async (input: HTMLElement, text: string) => {
+  await act(async () => { fireEvent.change(input, { target: { value: text } }); });
+};
+// Returns false when the key was used up (preventDefault).
+const key = async (input: HTMLElement, k: string) => {
+  let notPrevented = true;
+  await act(async () => { notPrevented = fireEvent.keyDown(input, { key: k }); });
+  return notPrevented;
+};
+
+test('typing lists the matching options; the arrows and Enter pick one, without submitting the form', async () => {
+  const onSubmit = jest.fn(e => e.preventDefault());
+  const onPick = jest.fn();
+  render(<Harness options={bands} onPick={onPick} onSubmit={onSubmit} />);
+  const input = screen.getByRole('combobox', { name: 'Artist' });
+
+  await type(input, 'the');
+  expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual(['The Beatles', 'The Who']);
+
+  await key(input, 'ArrowDown');
+  await key(input, 'ArrowDown');
+  await key(input, 'Enter');
+  expect(onPick).toHaveBeenCalledWith({ value: 'who', label: 'The Who' });
+  expect(input).toHaveValue('The Who');
+  expect(onSubmit).not.toHaveBeenCalled();
+  await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
+});
+
+// #38 / #187: one Escape closes one thing. The prototype showed Ariakit closing the list AND
+// letting the page's Escape go back to the Songlist.
+test('Escape with the list open closes it and stops there; with the list closed it reaches the page', async () => {
+  const onPageEscape = jest.fn();
+  render(<Harness options={bands} onPageEscape={onPageEscape} />);
+  const input = screen.getByRole('combobox', { name: 'Artist' });
+
+  await type(input, 'the');
+  expect(screen.getAllByRole('option')).toHaveLength(2);
+  expect(await key(input, 'Escape')).toBe(false);
+  await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
+  expect(onPageEscape).not.toHaveBeenCalled();
+
+  await key(input, 'Escape');
+  expect(onPageEscape).toHaveBeenCalledTimes(1);
+});
+
+test('leaving the field (Tab) closes the list without picking anything', async () => {
+  const onPick = jest.fn();
+  render(<><Harness options={bands} onPick={onPick} /><input aria-label="Next field" /></>);
+  const input = screen.getByRole('combobox', { name: 'Artist' });
+  await type(input, 'the');
+  await key(input, 'ArrowDown');
+  await act(async () => { screen.getByRole('textbox', { name: 'Next field' }).focus(); });
+  await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
+  expect(onPick).not.toHaveBeenCalled();
+  expect(input).toHaveValue('the');
+});
+
+test('openOnFocus lists the options as soon as the field gets focus; without it, typing opens the list', async () => {
+  const { unmount } = render(<Harness options={bands} openOnFocus />);
+  await act(async () => { screen.getByRole('combobox', { name: 'Artist' }).focus(); });
+  expect(screen.getAllByRole('option')).toHaveLength(2);
+  unmount();
+
+  render(<Harness options={bands} />);
+  await act(async () => { screen.getByRole('combobox', { name: 'Artist' }).focus(); });
+  expect(screen.queryByRole('option')).toBeNull();
+});
+
+test('no list at all while no option matches, so Escape goes to the page', async () => {
+  const onPageEscape = jest.fn();
+  render(<Harness options={bands} openOnFocus onPageEscape={onPageEscape} />);
+  const input = screen.getByRole('combobox', { name: 'Artist' });
+  await type(input, 'zzz');
+  expect(screen.queryByRole('listbox')).toBeNull();
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+  await key(input, 'Escape');
+  expect(onPageEscape).toHaveBeenCalledTimes(1);
+});
+
+test('after Escape closed the list, typing opens it again', async () => {
+  render(<Harness options={bands} />);
+  const input = screen.getByRole('combobox', { name: 'Artist' });
+  await type(input, 'the');
+  await key(input, 'Escape');
+  await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
+  await type(input, 'the w');
+  expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual(['The Who']);
+});
+
+// Ariakit hands keys on to the highlighted option (a second, proxied event): Escape must be
+// used up there too, or the page sees it.
+test('Escape with an option highlighted closes the list and stops there', async () => {
+  const onPageEscape = jest.fn();
+  render(<Harness options={bands} onPageEscape={onPageEscape} />);
+  const input = screen.getByRole('combobox', { name: 'Artist' });
+  await type(input, 'the');
+  await key(input, 'ArrowDown');
+  expect(input).toHaveAttribute('aria-activedescendant');
+  expect(await key(input, 'Escape')).toBe(false);
+  await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
+  expect(onPageEscape).not.toHaveBeenCalled();
+});

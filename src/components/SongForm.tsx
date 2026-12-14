@@ -199,9 +199,7 @@ export function SongForm(props: SongFormProps) {
             value={form.artist}
             onValueChange={setField('artist')}
             suggestions={suggestedArtists}
-            inputClassName="input-base"
             disabled={loading}
-            autoComplete="off"
           />
         )}
       </Field>
@@ -342,10 +340,7 @@ export function SongForm(props: SongFormProps) {
               value={typeof form.album === 'string' ? form.album : ''}
               onValueChange={setField('album')}
               suggestions={suggestedAlbums}
-              inputClassName="input-base"
-              wrapperClassName="relative z-25"
               disabled={loading}
-              autoComplete="off"
             />
           )}
         </Field>
