@@ -243,3 +243,17 @@ test('a create option is set apart in the accent colour', async () => {
   expect(screen.getByRole('option', { name: 'Create "The"' })).toHaveClass('text-accent-text');
   expect(screen.getByRole('option', { name: 'The Who' })).not.toHaveClass('text-accent-text');
 });
+
+// Found in Chrome (Add an entry, #337): a ↓ pressed while nothing matches and there is no empty
+// message (no list at all) must not highlight the results that come later.
+test('↓ with nothing to show leaves no highlight waiting for the next results', async () => {
+  render(<Harness options={bands} />);
+  const input = screen.getByRole('combobox', { name: 'Artist' });
+  await act(async () => { input.focus(); });
+  await type(input, 'zzz');
+  await key(input, 'ArrowDown');
+  await key(input, 'Escape');
+  await type(input, 'the');
+  expect(screen.getAllByRole('option')).toHaveLength(2);
+  expect(input).not.toHaveAttribute('aria-activedescendant');
+});

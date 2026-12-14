@@ -95,7 +95,9 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
           if (e.key === 'Enter' && !(shown && store.getState().activeId)) e.preventDefault();
           if (e.key === 'ArrowDown' && !shown) {
             e.preventDefault();
-            highlightFirst.current = true;
+            // Only when there is an option to highlight: a ↓ on nothing is spent, never kept for
+            // results that come later (found in Chrome on Add an entry, #337).
+            highlightFirst.current = options.length > 0;
             setOpen(true);
           }
         }}
