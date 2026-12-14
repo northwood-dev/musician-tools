@@ -91,7 +91,8 @@ const normalizeText = (value) => {
 
 // #306 — a song's tuning per instrument. An explicit standard is stored as no tuning, the
 // one way to say "standard"; the Other instrument has no tuning. undefined (absent on a
-// partial update) and anything that isn't an object pass through untouched.
+// partial update) and anything that isn't an object pass through untouched: unlike the
+// scalar normalizers above, this one only folds, it never rejects (the column is free JSONB).
 const normalizeInstrumentTuning = (value) => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
   const kept = {};

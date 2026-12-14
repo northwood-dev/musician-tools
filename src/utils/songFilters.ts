@@ -4,7 +4,7 @@ import type { ArtistAlias } from '../services/artistAliasService';
 import { songSearchMatcher } from './songSearch';
 import { instrumentsOf } from './songInstruments';
 import { listOf } from './listOf';
-import { instrumentStandardTunings, instrumentTuningsMap, standardTuningLabel } from '../constants/instrumentTypes';
+import { instrumentTuningsMap, standardTuningLabel, type TuningOption } from '../constants/instrumentTypes';
 
 // Special `instrumentFilter` value: match only songs linked to no instrument (orphans).
 export const NO_INSTRUMENT = '__none__';
@@ -15,11 +15,10 @@ export const STANDARD_TUNING = '__standard__';
 
 /** The Songlist's "Filter by tuning" choices for an instrument: its standard first, named as in
  * the song form, then its other tunings. None for an instrument with no tunings (#306). */
-export function tuningFilterOptions(instrument: string): { value: string; label: string }[] {
+export function tuningFilterOptionsFor(instrument: string): TuningOption[] {
   const tunings = instrumentTuningsMap[instrument];
   if (!tunings) return [];
-  const standard = instrumentStandardTunings[instrument] ? [{ value: STANDARD_TUNING, label: standardTuningLabel(instrument) }] : [];
-  return [...standard, ...tunings];
+  return [{ value: STANDARD_TUNING, label: standardTuningLabel(instrument) }, ...tunings];
 }
 
 /** An instrument filter naming a real instrument: not empty, not the No instrument value (#98). */
@@ -187,7 +186,7 @@ export function applySongFilters(songs: Song[], opts: SongFilterOptions): Song[]
     const passesMyInstrument = !myInstrumentFilter || song.myInstrumentUid === myInstrumentFilter;
 
     // Tuning/difficulty are per-instrument: not applicable when filtering for instrument-less songs.
-    const songTuning = instrumentFilter ? song.instrumentTuning?.[instrumentFilter] : undefined;
+    const songTuning = song.instrumentTuning?.[instrumentFilter];
     const passesTuning = isNoInstrument || !tuningFilter || (!!instrumentFilter && (
       tuningFilter === STANDARD_TUNING ? !songTuning : songTuning === tuningFilter
     ));

@@ -36,14 +36,18 @@ export interface TuningOption {
 // #306 — "no tuning set" IS standard tuning: an instrument's standard is never stored, it is
 // the empty choice, named with its notes. The back end folds an explicit standard to empty, so
 // it keeps the same list (backend/constants/standardTunings.js, guarded by a drift test).
-export const instrumentStandardTunings: Record<string, string> = {
+export const instrumentStandardTunings: Partial<Record<string, string>> = {
   Guitar: 'EADGBE',
   Bass: 'EADG',
   Ukulele: 'GCEA',
   Violin: 'GDAE',
 };
 
-export const standardTuningLabel = (instrument: string) => `Standard (${instrumentStandardTunings[instrument]})`;
+// An instrument given tunings but no standard yet still gets a readable empty choice.
+export const standardTuningLabel = (instrument: string) => {
+  const notes = instrumentStandardTunings[instrument];
+  return notes ? `Standard (${notes})` : 'Standard tuning';
+};
 
 export const instrumentTuningsMap: Record<string, TuningOption[]> = {
   'Guitar': [

@@ -1,4 +1,4 @@
-import { applySongFilters, describeActiveFilters, NO_INSTRUMENT, STANDARD_TUNING, tuningFilterOptions, type ActiveFilterState } from '../utils/songFilters';
+import { applySongFilters, describeActiveFilters, NO_INSTRUMENT, STANDARD_TUNING, tuningFilterOptionsFor, type ActiveFilterState } from '../utils/songFilters';
 import type { Song } from '../services/songService';
 
 const noFilters: ActiveFilterState = {
@@ -326,12 +326,12 @@ test.each([
   ['Ukulele', ['Standard (GCEA)', 'DGBE (Low G)', 'Other']],
   ['Violin', ['Standard (GDAE)', 'Other']],
 ])('the %s tuning filter starts with its standard, named as in the song form', (instrument, expected) => {
-  expect(tuningFilterOptions(instrument).map(o => o.label)).toEqual(expected);
-  expect(tuningFilterOptions(instrument)[0].value).toBe(STANDARD_TUNING);
+  expect(tuningFilterOptionsFor(instrument).map(o => o.label)).toEqual(expected);
+  expect(tuningFilterOptionsFor(instrument)[0].value).toBe(STANDARD_TUNING);
 });
 
 test.each(['Piano', 'Drums', 'Other', '', NO_INSTRUMENT])('no tuning filter options for "%s"', instrument => {
-  expect(tuningFilterOptions(instrument)).toEqual([]);
+  expect(tuningFilterOptionsFor(instrument)).toEqual([]);
 });
 
 test('filters by language', () => {
@@ -369,7 +369,7 @@ describe('describeActiveFilters', () => {
   const names = {
     playlists: [{ uid: 'p1', name: 'Gig set' }],
     myInstruments: [{ uid: 'mi1', type: 'Guitar', name: 'Strat' }, { uid: 'mi2', type: null, name: 'Uke' }],
-    tunings: tuningFilterOptions('Guitar'), // the real sidebar labels
+    tunings: tuningFilterOptionsFor('Guitar'), // the real sidebar labels
   };
   const labels = (f: Partial<ActiveFilterState>) => describeActiveFilters({ ...noFilters, ...f }, names).map(c => c.label);
 

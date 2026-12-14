@@ -195,7 +195,7 @@ describe('songcontroller', () => {
       const update = jest.fn();
       Song.findOne.mockResolvedValue({ userUid: 'user-1', instrumentTuning: { Guitar: 'DADGBE' }, update });
       await controller.updateSong(
-        { params: { uid: SONG_UID }, session: { user: 'user-1' }, body: { instrumentTuning: { Guitar: 'EADGBE', Ukulele: 'DGBE' } } },
+        { params: { uid: SONG_UID }, session: { user: 'user-1' }, body: { instrumentTuning: { Guitar: 'EADGBE', Ukulele: 'DGBE', Other: 'Other' } } },
         mockRes(),
         mockNext()
       );
