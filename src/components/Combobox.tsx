@@ -16,6 +16,8 @@ export interface ComboboxOption {
   // Options in a row with the same group are listed under its title (Sessions: Recent, Songs,
   // Topics), which says why one value can show twice.
   group?: string;
+  // Shown after the label, inside the option (a draft's badge).
+  suffix?: ReactNode;
 }
 
 // Consecutive options with the same group, in order.
@@ -107,6 +109,7 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
               onClick={() => onPick(option)}
             >
               {option.label}
+              {option.suffix}
             </Ariakit.ComboboxItem>
           ));
           if (run.group === undefined) return <Fragment key={`run-${r}`}>{items}</Fragment>;

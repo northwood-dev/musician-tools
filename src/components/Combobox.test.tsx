@@ -192,3 +192,11 @@ test('options with a group are listed under that group\'s title, in order', asyn
     .toEqual(['Pixies — Debaser', 'The Breeders — Cannonball']);
   expect(within(screen.getByRole('group', { name: 'Recent' })).getAllByRole('option')).toHaveLength(1);
 });
+
+// Add an entry (#337): a draft shows its badge after the label, inside the option.
+test('an option can show extra content after its label', async () => {
+  const withBadge: ComboboxOption[] = [{ value: 'c1', label: 'Pixies — Debaser', suffix: <span>Draft</span> }];
+  render(<Harness options={withBadge} openOnFocus />);
+  await act(async () => { screen.getByRole('combobox', { name: 'Artist' }).focus(); });
+  expect(screen.getByRole('option')).toHaveTextContent('Pixies — DebaserDraft');
+});

@@ -17,12 +17,7 @@ import { useRowSelection } from '../hooks/useRowSelection';
 import { runBounded, BatchSkippedError } from '../utils/runBounded';
 import { useGlobalToast } from '../contexts/GlobalToastContext';
 import { describeAbandonedWork, worthReporting } from '../hooks/useBulkAddToSonglist';
-import {
-  comboboxInputAria,
-  comboboxOptionAria,
-  handleComboKeyDown,
-  useScrollHighlightIntoView,
-} from '../utils/comboboxKeyboard';
+import { Combobox } from '../components/Combobox';
 import { BulkRecap } from '../components/BulkRecap';
 import { Page, PageTitle } from '../components/Page';
 import { EmptyState } from '../components/EmptyState';
@@ -33,8 +28,8 @@ import { Card } from '../components/Card';
 // Curator Collection composer (story 20.2). Lives at /catalog/manage/collections/:uid:
 // rename / delete the Collection, see its member entries (Remove each), and Add entries
 // via a keyboard-accessible search typeahead (no drag, DL-14). Curator-only; reuses the
-// backend Collections API (20.1). The typeahead reuses the shared comboboxKeyboard utils
-// (NOT AutocompleteInput, which is a string picker).
+// backend Collections API (20.1). The typeahead is the <Combobox> brick (#313), fed by a
+// debounced Catalog search.
 
 const DEBOUNCE_MS = 280;
 const SEARCH_LIMIT = 10;
@@ -82,9 +77,6 @@ export default function CatalogCollectionCompose() {
   // Add-by-search typeahead
   const [searchInput, setSearchInput] = useState('');
   const [results, setResults] = useState<CatalogSong[]>([]);
-  const [open, setOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(-1);
-  const listRef = useRef<HTMLDivElement>(null);
   const searchAbortRef = useRef<AbortController | null>(null);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -159,18 +151,16 @@ export default function CatalogCollectionCompose() {
   // aborted on cleanup (unmount / next keystroke), so it never paints after unmount.
   useEffect(() => {
     const q = searchInput.trim();
-    if (!q) { setResults([]); setOpen(false); setActiveIndex(-1); return; }
+    if (!q) { setResults([]); return; }
     const ctrl = new AbortController();
     const t = setTimeout(() => {
       searchAbortRef.current = ctrl;
       catalogService.listCatalog({ search: q, includeDrafts: true, sort: 'artist', limit: SEARCH_LIMIT }, ctrl.signal)
-        .then(res => { setResults(res.items); setOpen(res.items.length > 0); setActiveIndex(-1); })
-        .catch(err => { if (err?.name !== 'AbortError') { setResults([]); setOpen(false); } });
+        .then(res => setResults(res.items))
+        .catch(err => { if (err?.name !== 'AbortError') setResults([]); });
     }, DEBOUNCE_MS);
     return () => { clearTimeout(t); ctrl.abort(); };
   }, [searchInput]);
-
-  useScrollHighlightIntoView(listRef, activeIndex, open);
 
   // Role gate AFTER hooks (stable hook order). Not a 404 oracle.
   if (!user?.isCurator) {
@@ -179,8 +169,6 @@ export default function CatalogCollectionCompose() {
 
   const addEntry = async (entry: CatalogSong) => {
     if (!collection || memberIds.has(entry.uid)) return;
-    setOpen(false);
-    setActiveIndex(-1);
     // optimistic append; dedupe in the updater so a fast double-add can't duplicate a
     // member (render-time visibleResults then drops it from the dropdown).
     setCollection(prev => (prev && !prev.songs.some(s => s.uid === entry.uid)) ? { ...prev, songs: [...prev.songs, entry] } : prev);
@@ -351,45 +339,27 @@ export default function CatalogCollectionCompose() {
           </div>
 
           {/* Add-by-search typeahead */}
-          <Field label="Add an entry" className="relative mt-between-xl">
-            {control => <>
-              <input
-                {...control}
-                type="text"
-                className="input-base"
+          <Field label="Add an entry" className="mt-between-xl">
+            {control => (
+              <Combobox
+                id={control.id}
                 placeholder="Search by artist or title…"
                 value={searchInput}
+                onValueChange={setSearchInput}
+                // The list shows once results come back, and again on focus while there are some.
+                options={visibleResults.map(entry => ({
+                  value: entry.uid,
+                  label: songLabel(entry),
+                  suffix: entry.publishedAt == null ? <DraftBadge /> : undefined,
+                }))}
+                onPick={option => {
+                  const entry = visibleResults.find(r => r.uid === option.value);
+                  if (entry) void addEntry(entry);
+                }}
+                openOnFocus
                 disabled={removing}
-                onChange={e => setSearchInput(e.target.value)}
-                onKeyDown={e => handleComboKeyDown(e, visibleResults, activeIndex, setActiveIndex, setOpen, addEntry)}
-                onFocus={() => { if (visibleResults.length > 0) setOpen(true); }}
-                onBlur={() => setTimeout(() => setOpen(false), 200)}
-                {...comboboxInputAria('collection-search-list', open, activeIndex)}
               />
-              {open && visibleResults.length > 0 && (
-                <div
-                  ref={listRef}
-                  id="collection-search-list"
-                  role="listbox"
-                  className="listbox-base max-h-64"
-                >
-                  {visibleResults.map((entry, index) => (
-                    <button
-                      key={entry.uid}
-                      type="button"
-                      {...comboboxOptionAria('collection-search-list', index, activeIndex)}
-                      className={cn('w-full text-left px-inside-md py-inside-sm text-sm text-text border-b border-border last:border-b-0 min-h-tap-target', index === activeIndex && 'bg-accent-soft')}
-                      onMouseEnter={() => setActiveIndex(index)}
-                      onMouseDown={e => e.preventDefault() /* keep input focus so blur-close doesn't cancel the click */}
-                      onClick={() => addEntry(entry)}
-                    >
-                      {songLabel(entry)}
-                      {entry.publishedAt == null && <DraftBadge />}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </>}
+            )}
           </Field>
 
           {/* Members */}
