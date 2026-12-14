@@ -72,7 +72,7 @@ export function Select({ value, onValueChange, options, placeholder, emptyLabel,
       <RadixSelect.Portal>
         <RadixSelect.Content
           position="popper"
-          // The gap under the field: between-xs (0.25rem), as .listbox-base's mt-between-xs; Radix
+          // The gap under the field: between-xs (0.25rem), as the <Combobox> brick's list; Radix
           // takes it in pixels.
           sideOffset={4}
           className="z-50 w-select-trigger max-h-96 overflow-hidden p-inside-sm listbox-surface"

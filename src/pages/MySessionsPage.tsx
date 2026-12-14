@@ -673,10 +673,7 @@ function MySessionsPage() {
           {songsAndTopicsFailed && "Couldn't load your songs and topics: the song and topic menus may be incomplete."}
         </LiveNotice>
 
-        {/* relative z-20: the entry picker dropdown overflows the card bottom —
-            this lifts the whole form card above the History card so the dropdown
-            is not painted under it */}
-        <Card className="space-y-between-lg relative z-20">
+        <Card className="space-y-between-lg">
           <div className="flex items-center justify-between">
             <SectionTitle>
               {editingSessionUid ? 'Edit session' : 'New session'}
