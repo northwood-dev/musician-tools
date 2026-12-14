@@ -5,6 +5,8 @@
 // INTEGER columns. `undefined` is passed through so a partial PUT leaves the field
 // untouched.
 
+const { STANDARD_TUNINGS } = require('../constants/standardTunings');
+
 // Coerce to an integer within [min, max], else null. undefined -> undefined (absent).
 const normalizeInt = (value, { min, max }) => {
   if (value === undefined) return undefined;
@@ -87,4 +89,17 @@ const normalizeText = (value) => {
   return trimmed === '' ? null : trimmed;
 };
 
-module.exports = { normalizeInt, normalizeDurationSeconds, normalizeLanguage, normalizeMode, normalizeText, MODE_VALUES };
+// #306 — a song's tuning per instrument. An explicit standard is stored as no tuning, the
+// one way to say "standard"; the Other instrument has no tuning. undefined (absent on a
+// partial update) and anything that isn't an object pass through untouched.
+const normalizeInstrumentTuning = (value) => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  const kept = {};
+  for (const [instrument, tuning] of Object.entries(value)) {
+    if (instrument === 'Other' || tuning === STANDARD_TUNINGS[instrument]) continue;
+    kept[instrument] = tuning;
+  }
+  return kept;
+};
+
+module.exports = { normalizeInt, normalizeDurationSeconds, normalizeLanguage, normalizeMode, normalizeText, normalizeInstrumentTuning, MODE_VALUES };

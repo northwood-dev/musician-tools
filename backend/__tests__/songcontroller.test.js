@@ -178,6 +178,40 @@ describe('songcontroller', () => {
     expect(update2.mock.calls[0][0].durationSeconds).toBe(420);
   });
 
+  // #306: "no tuning set" IS standard tuning, so the server never stores an explicit standard.
+  describe('#306 — one way to store standard tuning', () => {
+    const SONG_UID = '55555555-5555-4555-8555-555555555555';
+
+    test('createSong stores an explicit standard and an Other tuning as no tuning, keeps the rest', async () => {
+      await controller.createSong(
+        { session: { user: 'user-1' }, body: { title: 'Tuned', instrumentTuning: { Guitar: 'EADGBE', Bass: 'DADG', Other: 'Other' } } },
+        mockRes(),
+        mockNext()
+      );
+      expect(Song.create.mock.calls[0][0].instrumentTuning).toEqual({ Bass: 'DADG' });
+    });
+
+    test('updateSong stores an explicit standard as no tuning; an absent field keeps the song\'s tuning', async () => {
+      const update = jest.fn();
+      Song.findOne.mockResolvedValue({ userUid: 'user-1', instrumentTuning: { Guitar: 'DADGBE' }, update });
+      await controller.updateSong(
+        { params: { uid: SONG_UID }, session: { user: 'user-1' }, body: { instrumentTuning: { Guitar: 'EADGBE', Ukulele: 'DGBE' } } },
+        mockRes(),
+        mockNext()
+      );
+      expect(update.mock.calls[0][0].instrumentTuning).toEqual({ Ukulele: 'DGBE' });
+
+      const update2 = jest.fn();
+      Song.findOne.mockResolvedValue({ userUid: 'user-1', instrumentTuning: { Guitar: 'DADGBE' }, update: update2 });
+      await controller.updateSong(
+        { params: { uid: SONG_UID }, session: { user: 'user-1' }, body: { title: 'Renamed' } },
+        mockRes(),
+        mockNext()
+      );
+      expect(update2.mock.calls[0][0].instrumentTuning).toEqual({ Guitar: 'DADGBE' });
+    });
+  });
+
   // #211: a song typed by hand is suggested to the Catalog unless its owner unchecks the box.
   describe('#211 — suggestion to the Catalog', () => {
     const UID = '55555555-5555-4555-8555-555555555555';

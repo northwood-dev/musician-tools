@@ -105,16 +105,35 @@ test('tuning select calls setter', async () => {
 });
 
 // #303 — the tuning and "my instrument" menus are on the Select brick.
-test('"Standard tuning" is a real choice: choosing it resets the tuning', async () => {
+test('"Standard (EADGBE)" is a real choice: choosing it resets the tuning', async () => {
   const props = renderInstrument({ instrumentTuning: { Guitar: 'DADGBE' } });
   const menu = screen.getByRole('combobox', { name: 'Guitar tuning' });
-  await chooseOption(menu, 'Standard tuning');
+  await chooseOption(menu, 'Standard (EADGBE)');
   expect(props.onSetInstrumentTuning).toHaveBeenCalledWith('Guitar', null);
 });
 
-test('with no tuning set, the tuning menu reads "Standard tuning"', () => {
-  renderInstrument({ instrumentTuning: {} });
-  expect(screen.getByRole('combobox', { name: 'Guitar tuning' })).toHaveTextContent('Standard tuning');
+// #306 — standard tuning is offered once: no explicit "… (Standard)" entry beside the empty one.
+test.each([
+  ['Guitar', ['Standard (EADGBE)', 'DADGBE (Drop D)', 'EbAbDbGbBbEb (Half-step down)', 'DADGAD', 'DGDGBD (Open G)', 'Other']],
+  ['Bass', ['Standard (EADG)', 'BEADG (5-string)', 'BEADGC (6-string)', 'DADG (Drop D 4-string)', 'EbAbDbGb (Half-step down 4-string)', 'BbEbAbDbGb (Half-step down 5-string)', 'Other']],
+  ['Ukulele', ['Standard (GCEA)', 'DGBE (Low G)', 'Other']],
+  ['Violin', ['Standard (GDAE)', 'Other']],
+])('the %s tuning menu offers standard tuning once', async (instrument, expected) => {
+  renderInstrument({ currentInstruments: [instrument], expandedInstruments: new Set([instrument]), instrumentTuning: {} });
+  fireEvent.keyDown(screen.getByRole('combobox', { name: `${instrument} tuning` }), { key: 'Enter' });
+  const options = await screen.findAllByRole('option');
+  expect(options.map(o => o.textContent)).toEqual(expected);
+});
+
+// #306 — no tuning set IS standard tuning, named with the instrument's notes.
+test.each([
+  ['Guitar', 'Standard (EADGBE)'],
+  ['Bass', 'Standard (EADG)'],
+  ['Ukulele', 'Standard (GCEA)'],
+  ['Violin', 'Standard (GDAE)'],
+])('with no tuning set, the %s tuning menu reads "%s"', (instrument, label) => {
+  renderInstrument({ currentInstruments: [instrument], expandedInstruments: new Set([instrument]), instrumentTuning: {} });
+  expect(screen.getByRole('combobox', { name: `${instrument} tuning` })).toHaveTextContent(label);
 });
 
 const myGuitars = [
@@ -218,4 +237,11 @@ describe('instrument links are checked (#113)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/at most 10 links/);
     expect(props.onSetInstrumentLinksForInstrument).not.toHaveBeenCalled();
   });
+});
+
+// #306 — "Standard" means nothing for an unknown instrument: Other has no tuning, like Piano.
+test('an Other row has no Tuning field', () => {
+  renderInstrument({ currentInstruments: ['Other'], expandedInstruments: new Set(['Other']) });
+  expect(screen.queryByRole('combobox', { name: 'Other tuning' })).toBeNull();
+  expect(screen.queryByText('Tuning')).toBeNull();
 });
