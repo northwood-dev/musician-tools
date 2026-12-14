@@ -13,11 +13,11 @@ import { instrumentService, type Instrument } from '../services/instrumentServic
 import { songPlayService, type SongPlay } from '../services/songPlayService';
 import { playlistService, PlaylistConflictError, type Playlist } from '../services/playlistService';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { instrumentTechniquesMap, instrumentTuningsMap, instrumentTypeOptions } from '../constants/instrumentTypes';
+import { instrumentTechniquesMap, instrumentTypeOptions } from '../constants/instrumentTypes';
 import { sectionOfFilter, type FilterSectionId } from '../utils/filterSections';
 import { useFilterSectionsLayout } from '../hooks/useFilterSectionsLayout';
 import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
-import { applySongFilters, describeActiveFilters, isRealInstrument, type ActiveFilterChip } from '../utils/songFilters';
+import { applySongFilters, describeActiveFilters, isRealInstrument, tuningFilterOptions as tuningFilterOptionsOf, type ActiveFilterChip } from '../utils/songFilters';
 import { handleComboKeyDown, useScrollHighlightIntoView, comboboxInputAria, comboboxOptionAria } from '../utils/comboboxKeyboard';
 import { useAutosave } from '../hooks/useAutosave';
 import { useRowSelection } from '../hooks/useRowSelection';
@@ -466,7 +466,7 @@ function Songs() {
   const activeFilterChips = describeActiveFilters(activeFilterState, {
     playlists,
     myInstruments,
-    tunings: instrumentTuningsMap[instrumentFilter] || [],
+    tunings: tuningFilterOptionsOf(instrumentFilter),
   });
   // #195: single source of truth — the mobile "Filters · N" badge counts the chips the
   // user sees (three genres = 3), and hasActiveFilters follows it.
@@ -763,7 +763,7 @@ function Songs() {
       return isSame ? prev : next;
     });
 
-    const allowedTunings = new Set((instrumentTuningsMap[instrumentFilter] || []).map(t => t.value));
+    const allowedTunings = new Set(tuningFilterOptionsOf(instrumentFilter).map(t => t.value));
     setTuningFilter(prev => (prev && !allowedTunings.has(prev) ? '' : prev));
   }, [instrumentFilter]);
 
@@ -2041,8 +2041,7 @@ function Songs() {
   );
 
   const availableTechniqueFilters = instrumentFilter ? instrumentTechniquesMap[instrumentFilter] || [] : [];
-  const availableTuningFilters = instrumentFilter ? instrumentTuningsMap[instrumentFilter] || [] : [];
-  const tuningFilterOptions = availableTuningFilters.filter(opt => opt.value);
+  const tuningFilterOptions = tuningFilterOptionsOf(instrumentFilter);
   const showTuningFilters = isRealInstrument(instrumentFilter) && instrumentFilter !== 'Drums';
 
   // #250: shown inside the page's own column — the song page's with its other notices, the

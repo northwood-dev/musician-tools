@@ -147,3 +147,26 @@ test('after a removal, focus goes to the next chip, else the previous one, else 
   fireEvent.click(screen.getByRole('button', { name: 'Remove Jazz' }));
   expect(screen.getByPlaceholderText('Search by artist, title, or album…')).toHaveFocus();
 });
+
+// #306 — "EADGBE (Standard)" left the tuning list: a browser that remembered it falls back to
+// all tunings (the songs show), while the Standard filter is remembered like any other.
+test('a remembered tuning filter that is no longer offered falls back to all tunings', async () => {
+  saved({ songsInstrumentFilter: 'Guitar', songsTuningFilter: 'EADGBE' });
+  mockedSongs.getAllSongs.mockResolvedValue([{ ...rockFast, instrumentTuning: { Guitar: 'EADGBE' } }] as never);
+  renderSongs();
+  expect(await screen.findByText('Alpha')).toBeInTheDocument();
+  expect(chipLabels()).toEqual(['Remove Guitar']);
+  expect(localStorage.getItem('songsTuningFilter')).toBe('');
+});
+
+test('the remembered Standard tuning filter shows as "Standard (EADGBE)" and finds the songs with no tuning set', async () => {
+  saved({ songsInstrumentFilter: 'Guitar', songsTuningFilter: '__standard__' });
+  mockedSongs.getAllSongs.mockResolvedValue([
+    rockFast,
+    { ...rockFast, uid: 'song-c', title: 'Gamma', instrumentTuning: { Guitar: 'DADGBE' } },
+  ] as never);
+  renderSongs();
+  expect(await screen.findByText('Alpha')).toBeInTheDocument();
+  expect(screen.queryByText('Gamma')).not.toBeInTheDocument();
+  expect(chipLabels()).toEqual(['Remove Guitar', 'Remove Standard (EADGBE)']);
+});
