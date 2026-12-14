@@ -1,4 +1,5 @@
 import { Combobox } from './Combobox';
+import { matchesTyped, nameOptions } from '../utils/comboboxOptions';
 
 // Artist / Album (story 19.11, #313): free text with suggestions, on the <Combobox> brick.
 // Used by the song form and the Catalog form; the <label> stays with the caller.
@@ -15,13 +16,13 @@ export interface AutocompleteInputProps {
 }
 
 export function AutocompleteInput({ value, suggestions, ...field }: AutocompleteInputProps) {
-  const matches = suggestions.filter(s => !value || s.toLowerCase().includes(value.toLowerCase()));
+  const matches = suggestions.filter(s => !value || matchesTyped(s, value)); // value can be null at run time (an empty album)
   const onlyWhatsTyped = matches.length === 1 && matches[0] === value;
   return (
     <Combobox
       {...field}
       value={value}
-      options={onlyWhatsTyped ? [] : matches.map(s => ({ value: s, label: s }))}
+      options={onlyWhatsTyped ? [] : nameOptions(matches)}
       onPick={option => field.onValueChange(option.label)}
       openOnFocus
     />

@@ -19,6 +19,7 @@ import { useFilterSectionsLayout } from '../hooks/useFilterSectionsLayout';
 import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 import { applySongFilters, describeActiveFilters, isRealInstrument, tuningFilterOptionsFor, type ActiveFilterChip } from '../utils/songFilters';
 import { Combobox, type ComboboxOption } from '../components/Combobox';
+import { matchesTyped } from '../utils/comboboxOptions';
 import { useAutosave } from '../hooks/useAutosave';
 import { useRowSelection } from '../hooks/useRowSelection';
 import { Toast } from '../components/Toast';
@@ -43,7 +44,6 @@ import { Chevron } from '../components/Chevron';
 import { lastPlayedFor } from '../utils/lastPlayed';
 
 // The value of the playlist picker's Create row (never a playlist uid).
-const CREATE_PLAYLIST = '__create_playlist__';
 
 const initialSong: CreateSongDTO = {
   title: '',
@@ -372,7 +372,7 @@ function Songs() {
   const clearedPlaylistsForEditRef = useRef<string | null>(null);
   // Trim the query so a trailing space can't desync this from the create-detection.
   const filteredPlaylists = playlists.filter(
-    p => !selectedPlaylistUids.has(p.uid) && p.name.toLowerCase().includes(playlistSearchQuery.trim().toLowerCase()),
+    p => !selectedPlaylistUids.has(p.uid) && matchesTyped(p.name, playlistSearchQuery.trim()),
   );
   // Story 10.2: offer "Create playlist" when the typed name matches NO existing
   // playlist (case-insensitive, same folding as the server's lower(name) index).
@@ -385,7 +385,7 @@ function Songs() {
   // The picker's rows (#313): the matching playlists, then the Create row last when shown.
   const playlistPickerOptions: ComboboxOption[] = [
     ...filteredPlaylists.map(p => ({ value: p.uid, label: p.name })),
-    ...(showCreatePlaylist ? [{ value: CREATE_PLAYLIST, label: `Create playlist "${rawCreatePlaylistText}"`, create: true }] : []),
+    ...(showCreatePlaylist ? [{ value: rawCreatePlaylistText, label: `Create playlist "${rawCreatePlaylistText}"`, create: true }] : []),
   ];
   const [suggestedAlbums, setSuggestedAlbums] = useState<string[]>([]);
   const [suggestedArtists, setSuggestedArtists] = useState<string[]>([]);
@@ -2383,12 +2383,13 @@ function Songs() {
                     so a new playlist can be created on the fly by typing a name. */}
                 <div>
                     <Combobox
+                      aria-label="Add to playlists"
                       placeholder="Search, select or create a playlist"
                       value={playlistSearchQuery}
                       onValueChange={setPlaylistSearchQuery}
                       options={playlistPickerOptions}
                       onPick={option => {
-                        if (option.value === CREATE_PLAYLIST) {
+                        if (option.create) {
                           void handleCreatePlaylist(rawCreatePlaylistText);
                         } else {
                           handleTogglePlaylist(option.value);

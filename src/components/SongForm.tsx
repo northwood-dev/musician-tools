@@ -10,6 +10,7 @@ import { DuplicateBanner } from './DuplicateBanner';
 import { Select } from './Select';
 import { keyOptions, timeSignatureOptions, modeOptions, genreOptions, languageOptions } from '../utils/songFieldOptions';
 import { Combobox } from './Combobox';
+import { matchesTyped, nameOptions } from '../utils/comboboxOptions';
 import { AutocompleteInput } from './AutocompleteInput';
 import { StreamingLinksEditor } from './StreamingLinksEditor';
 import type { StreamingLink } from '../utils/streamingLinks';
@@ -18,7 +19,7 @@ import { listOf } from '../utils/listOf';
 import { RemovableChip } from './Chip';
 import { Disclosure } from './Disclosure';
 import { songLabel } from '../utils/songLabel';
-import { Field } from './Field';
+import { Field, type FieldControlProps } from './Field';
 import { Card } from './Card';
 
 // The caption over a group of controls (links, instruments): not a field's own label.
@@ -494,7 +495,7 @@ export function SongForm(props: SongFormProps) {
 // is the <Combobox> brick; picked values show as chips under it (✕ removes one) and leave the
 // list; a pick empties the search and closes the list.
 function MultiPick({ control, placeholder, choices, picked, onToggle, emptyMessage, disabled }: {
-  control: { id: string };
+  control: FieldControlProps;
   placeholder: string;
   choices: readonly string[];
   picked: string[];
@@ -503,15 +504,15 @@ function MultiPick({ control, placeholder, choices, picked, onToggle, emptyMessa
   disabled: boolean;
 }) {
   const [search, setSearch] = useState('');
-  const matches = choices.filter(c => !picked.includes(c) && c.toLowerCase().includes(search.toLowerCase()));
+  const matches = choices.filter(c => !picked.includes(c) && matchesTyped(c, search));
   return (
     <>
       <Combobox
-        id={control.id}
+        {...control}
         placeholder={placeholder}
         value={search}
         onValueChange={setSearch}
-        options={matches.map(c => ({ value: c, label: c }))}
+        options={nameOptions(matches)}
         onPick={option => { onToggle(option.value); setSearch(''); }}
         openOnFocus
         emptyMessage={emptyMessage}

@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { SongForm } from '../components/SongForm';
 import type { CreateSongDTO } from '../services/songService';
@@ -498,4 +499,41 @@ describe('Suggest this song for the Catalog (#211)', () => {
     renderWithSuggestion({ catalogSuggestion: 'private', sourceCatalogUid: 'cat-1' });
     expect(screen.queryByRole('checkbox', { name: 'Suggest this song for the Catalog' })).not.toBeInTheDocument();
   });
+});
+
+// #334, review #313: a chip's ✕ removes the value and puts it back in the list, for Genres and
+// for Languages. The form is driven like the Songs page does: the toggles update the form.
+function StatefulForm({ genre, language }: { genre: string[]; language: string[] }) {
+  const [form, setForm] = React.useState({ ...baseForm, genre, language } as CreateSongDTO);
+  const toggle = (key: 'genre' | 'language') => (value: string) => setForm(f => {
+    const list = (f[key] as string[] | undefined) ?? [];
+    return { ...f, [key]: list.includes(value) ? list.filter(v => v !== value) : [...list, value] };
+  });
+  return (
+    <SongForm
+      mode="add" form={form} loading={false}
+      onChange={jest.fn()} onSetDurationSeconds={jest.fn()}
+      onToggleGenre={toggle('genre')} onToggleLanguage={toggle('language')}
+      onChangeInstruments={jest.fn()} onSetTechniques={jest.fn()} onSetMyInstrumentUid={jest.fn()}
+      onToggleTechnique={jest.fn()} onSubmit={jest.fn()}
+    />
+  );
+}
+
+test.each([
+  ['genre', 'Blues', 'blu'],
+  ['language', 'French', 'fren'],
+] as const)('%s chip: ✕ removes the value and puts it back in the list', async (field, value, typed) => {
+  render(<StatefulForm genre={field === 'genre' ? [value] : []} language={field === 'language' ? [value] : []} />);
+  openDetails();
+  const input = screen.getByPlaceholderText(`Search or select a ${field}`);
+  await focusField(input);
+  await typeIn(input, typed);
+  expect(screen.queryByRole('option', { name: value })).not.toBeInTheDocument();
+
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: new RegExp(`Remove ${value}`, 'i') })); });
+  expect(screen.queryByRole('button', { name: new RegExp(`Remove ${value}`, 'i') })).not.toBeInTheDocument();
+  await focusField(input);
+  await typeIn(input, typed);
+  expect(screen.getByRole('option', { name: value })).toBeInTheDocument();
 });

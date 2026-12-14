@@ -342,7 +342,7 @@ export default function CatalogCollectionCompose() {
           <Field label="Add an entry" className="mt-between-xl">
             {control => (
               <Combobox
-                id={control.id}
+                {...control}
                 placeholder="Search by artist or title…"
                 value={searchInput}
                 onValueChange={setSearchInput}

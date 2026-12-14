@@ -200,3 +200,46 @@ test('an option can show extra content after its label', async () => {
   await act(async () => { screen.getByRole('combobox', { name: 'Artist' }).focus(); });
   expect(screen.getByRole('option')).toHaveTextContent('Pixies — DebaserDraft');
 });
+
+// Review #313: Enter never submits the form from the field, list open or closed (as before
+// the brick: a pick, then Enter, must not log a Sessions entry nor save a song).
+test('Enter with the list closed is used up too', async () => {
+  render(<Harness options={bands} />);
+  const input = screen.getByRole('combobox', { name: 'Artist' });
+  await act(async () => { input.focus(); });
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+  expect(await key(input, 'Enter')).toBe(false);
+});
+
+// Review #313: a <Field>'s help or error line stays tied to the field.
+test('the field passes on aria-describedby and aria-invalid', () => {
+  render(<Combobox aria-label="Genres" aria-describedby="genres-error" aria-invalid value="" onValueChange={() => {}} options={[]} onPick={() => {}} />);
+  const input = screen.getByRole('combobox', { name: 'Genres' });
+  expect(input).toHaveAttribute('aria-describedby', 'genres-error');
+  expect(input).toHaveAttribute('aria-invalid', 'true');
+});
+
+// Review #313: ↓ on a list showing only its empty message highlights nothing later on.
+test('↓ on an empty list leaves no highlight waiting for the next results', async () => {
+  render(<Harness options={bands} emptyMessage="Nothing found" />);
+  const input = screen.getByRole('combobox', { name: 'Artist' });
+  await act(async () => { input.focus(); });
+  await type(input, 'zzz');
+  await key(input, 'Escape');
+  await key(input, 'ArrowDown');
+  expect(screen.getByText('Nothing found')).toBeInTheDocument();
+  await key(input, 'Escape');
+  await type(input, 'the');
+  expect(screen.getAllByRole('option')).toHaveLength(2);
+  expect(input).not.toHaveAttribute('aria-activedescendant');
+});
+
+// The row that creates what's typed stands apart, in the accent colour.
+test('a create option is set apart in the accent colour', async () => {
+  const withCreate: ComboboxOption[] = [...bands, { value: 'new', label: 'Create "The"', create: true }];
+  render(<Harness options={withCreate} />);
+  const input = screen.getByRole('combobox', { name: 'Artist' });
+  await type(input, 'the');
+  expect(screen.getByRole('option', { name: 'Create "The"' })).toHaveClass('text-accent-text');
+  expect(screen.getByRole('option', { name: 'The Who' })).not.toHaveClass('text-accent-text');
+});

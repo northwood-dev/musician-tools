@@ -45,6 +45,9 @@ interface ComboboxProps {
   id?: string;
   name?: string;
   'aria-label'?: string;
+  // From <Field>: its help or error line, and the error state.
+  'aria-describedby'?: string;
+  'aria-invalid'?: boolean | 'true' | 'false';
   placeholder?: string;
   disabled?: boolean;
   className?: string;
@@ -64,6 +67,8 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
   // options are in place.
   const highlightFirst = useRef(false);
   const firstId = Ariakit.useStoreState(store, 'renderedItems')[0]?.id;
+  // A ↓ that found nothing to highlight is spent when the list closes, never saved for later.
+  useEffect(() => { if (!shown) highlightFirst.current = false; }, [shown]);
   useEffect(() => {
     if (!shown || !highlightFirst.current || !firstId) return;
     highlightFirst.current = false;
@@ -85,6 +90,9 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
             e.preventDefault();
             setOpen(false);
           }
+          // Enter picks the highlighted option (Ariakit) and never submits the form around the
+          // field: with nothing highlighted, list open or closed, it is used up here.
+          if (e.key === 'Enter' && !(shown && store.getState().activeId)) e.preventDefault();
           if (e.key === 'ArrowDown' && !shown) {
             e.preventDefault();
             highlightFirst.current = true;
