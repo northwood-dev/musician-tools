@@ -157,3 +157,17 @@ test('the list is drawn outside the field\'s container, at the end of the page',
   const list = screen.getByRole('listbox');
   expect(screen.getByTestId('card')).not.toContainElement(list);
 });
+
+// As before #313: one ↓ on a closed list opens it with the first option highlighted, so ↓ Enter
+// picks it.
+test('ArrowDown on a closed list opens it and highlights the first option', async () => {
+  const onPick = jest.fn();
+  render(<Harness options={bands} onPick={onPick} />);
+  const input = screen.getByRole('combobox', { name: 'Artist' });
+  await act(async () => { input.focus(); });
+  expect(screen.queryByRole('listbox')).toBeNull();
+  await key(input, 'ArrowDown');
+  expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: 'The Beatles' }).id);
+  await key(input, 'Enter');
+  expect(onPick).toHaveBeenCalledWith({ value: 'beatles', label: 'The Beatles' });
+});

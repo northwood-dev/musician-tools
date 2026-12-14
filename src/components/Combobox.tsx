@@ -1,5 +1,6 @@
 import * as Ariakit from '@ariakit/react';
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { cn } from '../utils/cn';
 
 // The type-to-filter brick (#313): a field you type in, with a list of options under it.
 // Built on Ariakit's Combobox (ADR 0002): Radix has no combobox primitive. The list is drawn
@@ -10,6 +11,8 @@ import { useState, type KeyboardEvent } from 'react';
 export interface ComboboxOption {
   value: string;
   label: string;
+  // The row that creates what's typed ("Create playlist "Jazz""), set apart in the accent colour.
+  create?: boolean;
 }
 
 interface ComboboxProps {
@@ -20,8 +23,9 @@ interface ComboboxProps {
   onPick: (option: ComboboxOption) => void;
   // Open the list as soon as the field gets focus (Genres, Sessions…), not only on typing.
   openOnFocus?: boolean;
-  // Shown in the list when nothing matches ("No genres found"); without it, no list at all.
-  emptyMessage?: string;
+  // Shown in the list when nothing matches ("No genres found", or a load state with Retry);
+  // without it, no list at all.
+  emptyMessage?: ReactNode;
   id?: string;
   name?: string;
   'aria-label'?: string;
@@ -34,8 +38,18 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
   // Open with nothing to show is closed: no empty list, aria-expanded false, Escape free.
   const hasContent = options.length > 0 || emptyMessage !== undefined;
   const shown = open && hasContent;
+  const store = Ariakit.useComboboxStore({ value, setValue: onValueChange, open: shown, setOpen });
+  // ↓ on a closed list opens it with the first option highlighted (as before #313), once the
+  // options are in place.
+  const highlightFirst = useRef(false);
+  const firstId = Ariakit.useStoreState(store, 'renderedItems')[0]?.id;
+  useEffect(() => {
+    if (!shown || !highlightFirst.current || !firstId) return;
+    highlightFirst.current = false;
+    store.setActiveId(firstId);
+  }, [shown, firstId, store]);
   return (
-    <Ariakit.ComboboxProvider value={value} setValue={onValueChange} open={shown} setOpen={setOpen}>
+    <Ariakit.ComboboxProvider store={store}>
       <Ariakit.Combobox
         {...field}
         className="input-base"
@@ -50,6 +64,11 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
             e.preventDefault();
             setOpen(false);
           }
+          if (e.key === 'ArrowDown' && !shown) {
+            e.preventDefault();
+            highlightFirst.current = true;
+            setOpen(true);
+          }
         }}
       />
       {/* A list with nothing to show is never drawn. */}
@@ -61,7 +80,10 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
             value={option.label}
             // The screen sets the text on a pick (the name, or empty for a multi-pick).
             setValueOnClick={false}
-            className="flex items-center min-h-tap-target px-inside-lg rounded-full text-sm text-text cursor-pointer data-active-item:bg-surface-hover"
+            className={cn(
+              'flex items-center min-h-tap-target px-inside-lg rounded-full text-sm cursor-pointer data-active-item:bg-surface-hover',
+              option.create ? 'text-accent-text' : 'text-text',
+            )}
             onClick={() => onPick(option)}
           >
             {option.label}

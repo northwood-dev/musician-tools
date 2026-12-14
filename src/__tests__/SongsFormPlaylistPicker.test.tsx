@@ -1,4 +1,5 @@
-import { screen, fireEvent, act, within } from '@testing-library/react';
+import { screen, act, within } from '@testing-library/react';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { renderSongs } from '../test/renderSongs';
 
 jest.mock('../services/songService', () => ({
@@ -46,17 +47,26 @@ const gigSet: Playlist = { uid: 'p2', name: 'Gig set', songUids: [] };
 
 const settle = () => act(async () => { await new Promise(r => setTimeout(r, 0)); });
 
+// The picker is the <Combobox> brick (#313): driven like a user would (user-event).
+let user: UserEvent;
+// With fake timers on, user-event must advance them itself.
+const useFakeTimersWithUser = () => {
+  jest.useFakeTimers();
+  user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+};
+
 const openPickerWithPlaylists = async (playlists: Playlist[]) => {
   mockedPlaylists.getAllPlaylists.mockResolvedValue(playlists);
   renderSongs();
-  fireEvent.click(await screen.findByText('Alpha'));
+  await user.click(await screen.findByText('Alpha'));
   const field = await screen.findByPlaceholderText('Search, select or create a playlist');
   await settle();
-  fireEvent.focus(field);
+  await user.click(field);
   return field;
 };
 
 beforeEach(() => {
+  user = userEvent.setup();
   localStorage.clear();
   jest.clearAllMocks();
 });
@@ -64,7 +74,7 @@ beforeEach(() => {
 test('searching the exact name of a selected playlist says it is already selected', async () => {
   const field = await openPickerWithPlaylists([warmups, gigSet]);
 
-  fireEvent.change(field, { target: { value: 'Warmups' } });
+  await user.type(field, 'Warmups');
 
   expect(await screen.findByText('Already selected')).toBeInTheDocument();
   expect(screen.queryByText('No playlists found')).not.toBeInTheDocument();
@@ -86,7 +96,7 @@ test('with no playlist at all, the picker invites to create the first one', asyn
 test('the exact name in another case counts as the same playlist', async () => {
   const field = await openPickerWithPlaylists([warmups, gigSet]);
 
-  fireEvent.change(field, { target: { value: 'WARMUPS' } });
+  await user.type(field, 'WARMUPS');
 
   expect(await screen.findByText('Already selected')).toBeInTheDocument();
 });
@@ -94,7 +104,7 @@ test('the exact name in another case counts as the same playlist', async () => {
 test('a name partly matching a selected playlist still offers the Create option', async () => {
   const field = await openPickerWithPlaylists([warmups, gigSet]);
 
-  fireEvent.change(field, { target: { value: 'Warm' } });
+  await user.type(field, 'Warm');
 
   expect(await screen.findByText('Create playlist "Warm"')).toBeInTheDocument();
   expect(screen.queryByText('Already selected')).not.toBeInTheDocument();
@@ -103,7 +113,7 @@ test('a name partly matching a selected playlist still offers the Create option'
 test('a name matching nothing offers the Create option', async () => {
   const field = await openPickerWithPlaylists([warmups, gigSet]);
 
-  fireEvent.change(field, { target: { value: 'Jazz' } });
+  await user.type(field, 'Jazz');
 
   expect(await screen.findByText('Create playlist "Jazz"')).toBeInTheDocument();
   expect(screen.queryByText('Already selected')).not.toBeInTheDocument();
@@ -112,7 +122,7 @@ test('a name matching nothing offers the Create option', async () => {
 test('a search matching an available playlist lists it, with no message', async () => {
   const field = await openPickerWithPlaylists([warmups, gigSet]);
 
-  fireEvent.change(field, { target: { value: 'Gig' } });
+  await user.type(field, 'Gig');
 
   expect(within(await screen.findByRole('listbox')).getByText('Gig set')).toBeInTheDocument();
   expect(screen.queryByText('Already selected')).not.toBeInTheDocument();
@@ -123,7 +133,7 @@ test('the exact name of a selected playlist that an available one contains lists
   const rockBallads: Playlist = { uid: 'p4', name: 'Rock ballads', songUids: [] };
   const field = await openPickerWithPlaylists([rock, rockBallads]);
 
-  fireEvent.change(field, { target: { value: 'Rock' } });
+  await user.type(field, 'Rock');
 
   expect(within(await screen.findByRole('listbox')).getByText('Rock ballads')).toBeInTheDocument();
   expect(screen.queryByText('Already selected')).not.toBeInTheDocument();
@@ -143,10 +153,10 @@ describe('#56: the picker tells loading, failed and loaded apart', () => {
   // Opens the picker of song Alpha, with getAllPlaylists answered as the test chooses.
   const openPicker = async () => {
     renderSongs();
-    fireEvent.click(await screen.findByText('Alpha'));
+    await user.click(await screen.findByText('Alpha'));
     const field = await screen.findByPlaceholderText('Search, select or create a playlist');
     await settle();
-    fireEvent.focus(field);
+    await user.click(field);
     return field;
   };
 
@@ -168,8 +178,8 @@ describe('#56: the picker tells loading, failed and loaded apart', () => {
     expect(screen.queryByText('Type a name to create your first playlist')).not.toBeInTheDocument();
 
     mockedPlaylists.getAllPlaylists.mockResolvedValue([warmups, gigSet]);
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    fireEvent.focus(screen.getByPlaceholderText('Search, select or create a playlist'));
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    await user.click(screen.getByPlaceholderText('Search, select or create a playlist'));
 
     expect(await screen.findByText('Gig set')).toBeInTheDocument();
     expect(screen.queryByText("Couldn't load your playlists")).not.toBeInTheDocument();
@@ -182,7 +192,7 @@ describe('#56: the picker tells loading, failed and loaded apart', () => {
     answer();
     const field = await openPicker();
 
-    fireEvent.change(field, { target: { value: 'Jazz' } });
+    await user.type(field, 'Jazz');
 
     expect(await screen.findByText('Create playlist "Jazz"')).toBeInTheDocument();
   });
@@ -196,7 +206,7 @@ describe('#56: the picker tells loading, failed and loaded apart', () => {
     await screen.findByText("Couldn't load your playlists");
 
     mockedPlaylists.getAllPlaylists.mockResolvedValue([warmups, gigSet]);
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
 
     expect(await screen.findByTitle('Warmups')).toBeInTheDocument();
     expect(chip('Gig set')).not.toBeInTheDocument();
@@ -208,16 +218,16 @@ describe('#56: the picker tells loading, failed and loaded apart', () => {
     await screen.findByText('Type a name to create your first playlist');
 
     mockedPlaylists.createPlaylist.mockResolvedValueOnce({ uid: 'p-jazz', name: 'Jazz', songUids: ['song-a'] });
-    fireEvent.change(field, { target: { value: 'Jazz' } });
-    fireEvent.click(await screen.findByText('Create playlist "Jazz"'));
+    await user.type(field, 'Jazz');
+    await user.click(await screen.findByText('Create playlist "Jazz"'));
     mockedPlaylists.removeSongFromPlaylist.mockReturnValue(new Promise(() => {}));
-    fireEvent.click(await screen.findByTitle('Jazz')); // untick: the server hasn't answered yet
+    await user.click(await screen.findByTitle('Jazz')); // untick: the server hasn't answered yet
     expect(screen.getByRole('button', { name: 'Jazz, being removed — click to keep' })).toBeInTheDocument();
 
     mockedPlaylists.createPlaylist.mockResolvedValueOnce({ uid: 'p-rock', name: 'Rock', songUids: ['song-a'] });
-    fireEvent.focus(field);
-    fireEvent.change(field, { target: { value: 'Rock' } });
-    fireEvent.click(await screen.findByText('Create playlist "Rock"'));
+    await user.click(field);
+    await user.type(field, 'Rock');
+    await user.click(await screen.findByText('Create playlist "Rock"'));
 
     expect(await screen.findByTitle('Rock')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Jazz, being removed — click to keep' })).toBeInTheDocument();
@@ -230,13 +240,13 @@ describe('#56: the picker tells loading, failed and loaded apart', () => {
 
     const jazz: Playlist = { uid: 'p-jazz', name: 'Jazz', songUids: ['song-a'] };
     mockedPlaylists.createPlaylist.mockResolvedValueOnce(jazz);
-    fireEvent.change(field, { target: { value: 'Jazz' } });
-    fireEvent.click(await screen.findByText('Create playlist "Jazz"'));
+    await user.type(field, 'Jazz');
+    await user.click(await screen.findByText('Create playlist "Jazz"'));
     expect(await screen.findByTitle('Jazz')).toBeInTheDocument();
 
     mockedPlaylists.getAllPlaylists.mockResolvedValue([warmups, gigSet, jazz]);
-    fireEvent.focus(field);
-    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+    await user.click(field);
+    await user.click(await screen.findByRole('button', { name: 'Retry' }));
 
     expect(await screen.findByTitle('Warmups')).toBeInTheDocument();
     expect(chip('Jazz')).toBeInTheDocument();
@@ -266,15 +276,15 @@ describe('#60: the last click on a playlist wins', () => {
 
   const chip = (name: string) => screen.queryByTitle(name);
   const pick = async (name: string) => {
-    fireEvent.focus(screen.getByPlaceholderText('Search, select or create a playlist'));
-    fireEvent.click(within(await screen.findByRole('listbox')).getByText(name));
+    await user.click(screen.getByPlaceholderText('Search, select or create a playlist'));
+    await user.click(within(await screen.findByRole('listbox')).getByText(name));
   };
 
   test('select then unselect fast: one request at a time, and the song ends out of the playlist', async () => {
     await openPickerWithPlaylists([warmups, gigSet]);
 
     await pick('Gig set');
-    fireEvent.click(await screen.findByTitle('Gig set'));
+    await user.click(await screen.findByTitle('Gig set'));
 
     const beingRemoved = { name: 'Gig set, being removed — click to keep' };
     expect(screen.getByRole('button', beingRemoved)).toBeInTheDocument();
@@ -293,7 +303,7 @@ describe('#60: the last click on a playlist wins', () => {
   test('unselect then select fast: the song ends in the playlist', async () => {
     await openPickerWithPlaylists([warmups, gigSet]);
 
-    fireEvent.click(await screen.findByTitle('Warmups'));
+    await user.click(await screen.findByTitle('Warmups'));
     await pick('Warmups');
     expect(chip('Warmups')).toBeInTheDocument();
     expect(inFlight('p1')).toBe(1);
@@ -309,7 +319,7 @@ describe('#60: the last click on a playlist wins', () => {
     await openPickerWithPlaylists([warmups, gigSet]);
 
     await pick('Gig set');
-    fireEvent.click(await screen.findByTitle('Gig set'));
+    await user.click(await screen.findByTitle('Gig set'));
     await pick('Gig set');
 
     await act(async () => { answer('add', 'p2').resolve({ ...gigSet, songUids: ['song-a'] }); });
@@ -323,7 +333,7 @@ describe('#60: the last click on a playlist wins', () => {
   test('two playlists are saved independently', async () => {
     await openPickerWithPlaylists([warmups, gigSet]);
 
-    fireEvent.click(await screen.findByTitle('Warmups'));
+    await user.click(await screen.findByTitle('Warmups'));
     await pick('Gig set');
 
     expect(inFlight('p1')).toBe(1);
@@ -334,7 +344,7 @@ describe('#60: the last click on a playlist wins', () => {
     await openPickerWithPlaylists([warmups, gigSet]);
 
     await pick('Gig set');
-    fireEvent.click(await screen.findByTitle('Gig set'));
+    await user.click(await screen.findByTitle('Gig set'));
     await pick('Gig set');
     expect(chip('Gig set')).toBeInTheDocument();
 
@@ -350,8 +360,8 @@ describe('#60: the last click on a playlist wins', () => {
     await openPickerWithPlaylists([warmups, gigSet]);
 
     await pick('Gig set');
-    fireEvent.click(await screen.findByTitle('Gig set'));
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Songlist' }));
+    await user.click(await screen.findByTitle('Gig set'));
+    await user.click(screen.getByRole('button', { name: 'Back to Songlist' }));
     await settle();
 
     await act(async () => { answer('add', 'p2').resolve({ ...gigSet, songUids: ['song-a'] }); });
@@ -384,9 +394,9 @@ describe('#60: the last click on a playlist wins', () => {
     await openPickerWithPlaylists([warmups, gigSet]);
 
     await pick('Gig set');
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Songlist' }));
+    await user.click(screen.getByRole('button', { name: 'Back to Songlist' }));
     await settle();
-    fireEvent.click(await screen.findByText('Beta'));
+    await user.click(await screen.findByText('Beta'));
     await screen.findByPlaceholderText('Search, select or create a playlist');
     await settle();
 
@@ -417,14 +427,14 @@ describe('#92: a playlist chip shows when it is being saved', () => {
   afterEach(() => { jest.useRealTimers(); });
 
   const pick = async (name: string) => {
-    fireEvent.focus(screen.getByPlaceholderText('Search, select or create a playlist'));
-    fireEvent.click(within(await screen.findByRole('listbox')).getByText(name));
+    await user.click(screen.getByPlaceholderText('Search, select or create a playlist'));
+    await user.click(within(await screen.findByRole('listbox')).getByText(name));
   };
   const wait = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
 
   test('a spinner shows only once the request has taken 300 ms, and goes when it answers', async () => {
     await openPickerWithPlaylists([warmups, gigSet]);
-    jest.useFakeTimers();
+    useFakeTimersWithUser();
     await pick('Gig set');
 
     const chipEl = screen.getByTitle('Gig set');
@@ -440,7 +450,7 @@ describe('#92: a playlist chip shows when it is being saved', () => {
   test('a playlist being removed stays shown as such until the server confirms', async () => {
     await openPickerWithPlaylists([warmups, gigSet]);
 
-    fireEvent.click(screen.getByTitle('Warmups'));
+    await user.click(screen.getByTitle('Warmups'));
 
     expect(screen.getByRole('button', { name: 'Warmups, being removed — click to keep' })).toBeInTheDocument();
 
@@ -451,8 +461,8 @@ describe('#92: a playlist chip shows when it is being saved', () => {
   test('clicking a chip being removed keeps the playlist, and the server ends with the song in it', async () => {
     await openPickerWithPlaylists([warmups, gigSet]);
 
-    fireEvent.click(screen.getByTitle('Warmups'));
-    fireEvent.click(screen.getByRole('button', { name: 'Warmups, being removed — click to keep' }));
+    await user.click(screen.getByTitle('Warmups'));
+    await user.click(screen.getByRole('button', { name: 'Warmups, being removed — click to keep' }));
     expect(screen.queryByRole('button', { name: /being removed/ })).not.toBeInTheDocument();
     expect(screen.getByTitle('Warmups')).toBeInTheDocument();
 
@@ -467,7 +477,7 @@ describe('#92: a playlist chip shows when it is being saved', () => {
   test('a failed removal brings the chip back to normal and says so', async () => {
     await openPickerWithPlaylists([warmups, gigSet]);
 
-    fireEvent.click(screen.getByTitle('Warmups'));
+    await user.click(screen.getByTitle('Warmups'));
     await act(async () => { answer('p1').reject(new Error('network')); });
 
     expect(screen.getByTitle('Warmups')).toBeInTheDocument();
@@ -478,12 +488,12 @@ describe('#92: a playlist chip shows when it is being saved', () => {
   test('a removal confirmed while the song was closed leaves no stale chip when it is reopened', async () => {
     await openPickerWithPlaylists([warmups, gigSet]);
 
-    fireEvent.click(screen.getByTitle('Warmups'));
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Songlist' }));
+    await user.click(screen.getByTitle('Warmups'));
+    await user.click(screen.getByRole('button', { name: 'Back to Songlist' }));
     await settle();
     await act(async () => { answer('p1').resolve({ ...warmups, songUids: [] }); });
 
-    fireEvent.click(await screen.findByText('Alpha'));
+    await user.click(await screen.findByText('Alpha'));
     await screen.findByPlaceholderText('Search, select or create a playlist');
     await settle();
 
@@ -491,9 +501,9 @@ describe('#92: a playlist chip shows when it is being saved', () => {
   });
 
   const reopenAlpha = async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Songlist' }));
+    await user.click(screen.getByRole('button', { name: 'Back to Songlist' }));
     await settle();
-    fireEvent.click(await screen.findByText('Alpha'));
+    await user.click(await screen.findByText('Alpha'));
     await screen.findByPlaceholderText('Search, select or create a playlist');
     await settle();
   };
@@ -501,7 +511,7 @@ describe('#92: a playlist chip shows when it is being saved', () => {
   test('reopening the song mid-request shows the last click, not the server state', async () => {
     await openPickerWithPlaylists([warmups, gigSet]);
 
-    fireEvent.click(screen.getByTitle('Warmups'));
+    await user.click(screen.getByTitle('Warmups'));
     await reopenAlpha();
 
     expect(screen.getByRole('button', { name: 'Warmups, being removed — click to keep' })).toBeInTheDocument();
@@ -509,9 +519,9 @@ describe('#92: a playlist chip shows when it is being saved', () => {
 
   test('reopening the song during a slow request brings its spinner back', async () => {
     await openPickerWithPlaylists([warmups, gigSet]);
-    jest.useFakeTimers();
+    useFakeTimersWithUser();
 
-    fireEvent.click(screen.getByTitle('Warmups'));
+    await user.click(screen.getByTitle('Warmups'));
     await wait(300);
     jest.useRealTimers();
     await reopenAlpha();
@@ -532,7 +542,7 @@ describe('#91 review: the playlist list loads through one path, newest request w
 
   test('an older failed load answering last does not undo a newer successful one', async () => {
     renderSongs();
-    fireEvent.click(await screen.findByText('Alpha'));
+    await user.click(await screen.findByText('Alpha'));
     await screen.findByPlaceholderText('Search, select or create a playlist');
     await settle();
     expect(loads.length).toBeGreaterThan(1); // the page loads the list more than once on mount
@@ -544,10 +554,10 @@ describe('#91 review: the playlist list loads through one path, newest request w
     expect(await screen.findByTitle('Warmups')).toBeInTheDocument();
 
     // The page reloads the list on the way back; the next song opened is still ticked.
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Songlist' }));
+    await user.click(screen.getByRole('button', { name: 'Back to Songlist' }));
     await settle();
     await act(async () => { loads.slice(1 + newer.length).forEach(l => l.resolve([warmups, gigSet])); });
-    fireEvent.click(await screen.findByText('Alpha'));
+    await user.click(await screen.findByText('Alpha'));
     await screen.findByPlaceholderText('Search, select or create a playlist');
     await settle();
 
@@ -556,15 +566,15 @@ describe('#91 review: the playlist list loads through one path, newest request w
 
   test('a playlist created while the list loads survives the answer of that older load', async () => {
     renderSongs();
-    fireEvent.click(await screen.findByText('Alpha'));
+    await user.click(await screen.findByText('Alpha'));
     const field = await screen.findByPlaceholderText('Search, select or create a playlist');
     await settle();
 
     const jazz: Playlist = { uid: 'p-jazz', name: 'Jazz', songUids: ['song-a'] };
     mockedPlaylists.createPlaylist.mockResolvedValueOnce(jazz);
-    fireEvent.focus(field);
-    fireEvent.change(field, { target: { value: 'Jazz' } });
-    fireEvent.click(await screen.findByText('Create playlist "Jazz"'));
+    await user.click(field);
+    await user.type(field, 'Jazz');
+    await user.click(await screen.findByText('Create playlist "Jazz"'));
     expect(await screen.findByTitle('Jazz')).toBeInTheDocument();
 
     await act(async () => { loads.forEach(l => l.resolve([warmups, gigSet])); });
