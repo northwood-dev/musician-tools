@@ -8,6 +8,7 @@ import { parseDurationToSeconds, formatSecondsToMmss } from '../utils/duration';
 import { DuplicateBanner } from './DuplicateBanner';
 // Shared option lists (story 19.5) — single source used by the Catalog curator form too.
 import { Select } from './Select';
+import { GenreComboProto, PrototypeSwitcher, usePrototypeVariant } from './Combobox.prototype';
 import { keyOptions, timeSignatureOptions, modeOptions, genreOptions, languageOptions } from '../utils/songFieldOptions';
 import { handleComboKeyDown, useScrollHighlightIntoView, comboboxInputAria, comboboxOptionAria } from '../utils/comboboxKeyboard';
 import { AutocompleteInput } from './AutocompleteInput';
@@ -87,6 +88,7 @@ export function SongForm(props: SongFormProps) {
   const currentInstruments = useMemo(() => instrumentsOf({ instrument: form.instrument }), [form.instrument]);
   const currentTechniques = useMemo(() => Array.isArray(form.technique) ? form.technique : [], [form.technique]);
   const currentGenres = listOf(form.genre);
+  const protoVariant = usePrototypeVariant(); // PROTOTYPE #313
   const currentLanguages = listOf(form.language);
   const [selectedInstrumentType, setSelectedInstrumentType] = useState('');
   const [expandedInstruments, setExpandedInstruments] = useState<Set<string>>(new Set(currentInstruments));
@@ -169,6 +171,7 @@ export function SongForm(props: SongFormProps) {
 
   return (
     <form onSubmit={onSubmit} className="space-y-between-lg">
+      <PrototypeSwitcher />
       {/* Top quick links aggregated from all instruments */}
       {allInstrumentLinks.length > 0 && (
         <>
@@ -281,7 +284,9 @@ export function SongForm(props: SongFormProps) {
         bodyClassName="space-y-between-lg p-inside-lg"
       >
         <Field label="Genres">
-          {control => (<>
+          {control => protoVariant ? (
+            <GenreComboProto variant={protoVariant} currentGenres={currentGenres} onToggleGenre={onToggleGenre} disabled={loading} />
+          ) : (<>
           <div className="relative z-30">
             <input
               {...control}

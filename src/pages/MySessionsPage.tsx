@@ -24,6 +24,7 @@ import { Field } from '../components/Field';
 import { Select } from '../components/Select';
 import { SectionTitle } from '../components/Section';
 import { cn } from '../utils/cn';
+import { PrototypeSwitcher, SessionEntryComboProto, usePrototypeVariant } from '../components/Combobox.prototype';
 
 type EntryDraft = {
   key: number;
@@ -69,6 +70,7 @@ function EntryRefPicker({
   const [open, setOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const [searchText, setSearchText] = useState('');
+  const protoVariant = usePrototypeVariant(); // PROTOTYPE #313
   const [active, setActive] = useState(-1);
   const listRef = useRef<HTMLDivElement>(null);
   const listId = `entry-${index}-listbox`;
@@ -142,6 +144,22 @@ function EntryRefPicker({
     setActive(-1);
     setOpen(false);
   };
+
+  if (protoVariant) {
+    return (
+      <SessionEntryComboProto
+        variant={protoVariant}
+        index={index}
+        display={display}
+        searchText={searchText}
+        onSearch={text => { setSearchText(text); setSearching(true); }}
+        onFocusReset={() => setSearching(false)}
+        groups={groups}
+        onPick={pick}
+        disabled={loading}
+      />
+    );
+  }
 
   return (
     <div className="relative w-full sm:flex-1 min-w-0">
@@ -724,6 +742,7 @@ function MySessionsPage() {
       <Toast message={toastMessage} />
       <ErrorBanner message={error} onDismiss={() => setError(null)} />
       <Page width="wide" title="My sessions" className="space-y-between-xl">
+        <PrototypeSwitcher />
         <LiveNotice
           tone="error"
           label="Songs and topics error"
