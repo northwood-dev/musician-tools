@@ -20,6 +20,8 @@ interface ComboboxProps {
   onPick: (option: ComboboxOption) => void;
   // Open the list as soon as the field gets focus (Genres, Sessions…), not only on typing.
   openOnFocus?: boolean;
+  // Shown in the list when nothing matches ("No genres found"); without it, no list at all.
+  emptyMessage?: string;
   id?: string;
   name?: string;
   'aria-label'?: string;
@@ -27,10 +29,11 @@ interface ComboboxProps {
   disabled?: boolean;
 }
 
-export function Combobox({ value, onValueChange, options, onPick, openOnFocus = false, ...field }: ComboboxProps) {
+export function Combobox({ value, onValueChange, options, onPick, openOnFocus = false, emptyMessage, ...field }: ComboboxProps) {
   const [open, setOpen] = useState(false);
-  // Open with nothing to offer is closed: no empty list, aria-expanded false, Escape free.
-  const shown = open && options.length > 0;
+  // Open with nothing to show is closed: no empty list, aria-expanded false, Escape free.
+  const hasContent = options.length > 0 || emptyMessage !== undefined;
+  const shown = open && hasContent;
   return (
     <Ariakit.ComboboxProvider value={value} setValue={onValueChange} open={shown} setOpen={setOpen}>
       <Ariakit.Combobox
@@ -49,19 +52,24 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
           }
         }}
       />
-      {/* A list with nothing to offer is never shown. */}
-      {options.length > 0 && (
-      <Ariakit.ComboboxPopover gutter={4} sameWidth unmountOnHide className="z-50 max-h-96 overflow-y-auto p-inside-sm listbox-surface">
+      {/* A list with nothing to show is never drawn. */}
+      {hasContent && (
+      <Ariakit.ComboboxPopover gutter={4} sameWidth portal unmountOnHide className="z-50 max-h-96 overflow-y-auto p-inside-sm listbox-surface">
         {options.map(option => (
           <Ariakit.ComboboxItem
             key={option.value}
             value={option.label}
+            // The screen sets the text on a pick (the name, or empty for a multi-pick).
+            setValueOnClick={false}
             className="flex items-center min-h-tap-target px-inside-lg rounded-full text-sm text-text cursor-pointer data-active-item:bg-surface-hover"
             onClick={() => onPick(option)}
           >
             {option.label}
           </Ariakit.ComboboxItem>
         ))}
+        {options.length === 0 && (
+          <div className="px-inside-lg py-inside-sm text-sm text-text-subtle">{emptyMessage}</div>
+        )}
       </Ariakit.ComboboxPopover>
       )}
     </Ariakit.ComboboxProvider>

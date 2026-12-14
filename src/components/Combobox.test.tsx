@@ -4,9 +4,10 @@ import { Combobox, type ComboboxOption } from './Combobox';
 import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 
 // #313: the type-to-filter brick, on Ariakit. Tested through roles and keys only.
-function Harness({ options, onPick = () => {}, onSubmit, onPageEscape = () => {}, openOnFocus }: {
+function Harness({ options, onPick = () => {}, onSubmit, onPageEscape = () => {}, openOnFocus, emptyMessage }: {
   options: ComboboxOption[];
   openOnFocus?: boolean;
+  emptyMessage?: string;
   onPick?: (option: ComboboxOption) => void;
   onSubmit?: (e: React.FormEvent) => void;
   onPageEscape?: () => void;
@@ -23,6 +24,7 @@ function Harness({ options, onPick = () => {}, onSubmit, onPageEscape = () => {}
         options={options.filter(o => o.label.toLowerCase().includes(text.toLowerCase()))}
         onPick={option => { setText(option.label); onPick(option); }}
         openOnFocus={openOnFocus}
+        emptyMessage={emptyMessage}
       />
     </form>
   );
@@ -134,4 +136,24 @@ test('Escape with an option highlighted closes the list and stops there', async 
   expect(await key(input, 'Escape')).toBe(false);
   await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
   expect(onPageEscape).not.toHaveBeenCalled();
+});
+
+test('with an empty message, a search that matches nothing says so, and Escape closes that list', async () => {
+  const onPageEscape = jest.fn();
+  render(<Harness options={bands} emptyMessage="No genres found" onPageEscape={onPageEscape} />);
+  const input = screen.getByRole('combobox', { name: 'Artist' });
+  await type(input, 'zzz');
+  expect(screen.getByRole('listbox')).toHaveTextContent('No genres found');
+  expect(screen.queryByRole('option')).toBeNull();
+  expect(await key(input, 'Escape')).toBe(false);
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  expect(onPageEscape).not.toHaveBeenCalled();
+});
+
+// Drawn above the page (#313): never clipped by a card with overflow hidden around the field.
+test('the list is drawn outside the field\'s container, at the end of the page', async () => {
+  render(<div data-testid="card" style={{ overflow: 'hidden' }}><Harness options={bands} openOnFocus /></div>);
+  await act(async () => { screen.getByRole('combobox', { name: 'Artist' }).focus(); });
+  const list = screen.getByRole('listbox');
+  expect(screen.getByTestId('card')).not.toContainElement(list);
 });

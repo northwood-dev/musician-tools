@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { SongForm } from '../components/SongForm';
 import type { CreateSongDTO } from '../services/songService';
 import { chooseOption } from '../test/chooseOption';
@@ -221,81 +221,100 @@ function renderWithCallbacks() {
   return { onToggleGenre, onToggleLanguage, onSubmit };
 }
 
-test('genre combobox: ArrowDown highlights then Enter selects it, without submitting the form', () => {
+const openDetails = () => fireEvent.click(screen.getByText('Details'));
+const focusField = async (input: HTMLElement) => { await act(async () => { input.focus(); }); };
+const typeIn = async (input: HTMLElement, value: string) => { await act(async () => { fireEvent.change(input, { target: { value } }); }); };
+const pressIn = async (input: HTMLElement, key: string) => { await act(async () => { fireEvent.keyDown(input, { key }); }); };
+
+test('genre combobox: ArrowDown highlights then Enter selects it, without submitting the form', async () => {
   const { onToggleGenre, onSubmit } = renderWithCallbacks();
-  fireEvent.click(screen.getByText('Details'));
+  openDetails();
   const input = screen.getByPlaceholderText('Search or select a genre');
-  fireEvent.focus(input);
-  fireEvent.change(input, { target: { value: 'blues' } });
-  fireEvent.keyDown(input, { key: 'ArrowDown' });
-  fireEvent.keyDown(input, { key: 'Enter' });
+  await focusField(input);
+  await typeIn(input, 'blues');
+  await pressIn(input, 'ArrowDown');
+  await pressIn(input, 'Enter');
   expect(onToggleGenre).toHaveBeenCalledWith('Blues');
   expect(onSubmit).not.toHaveBeenCalled();
 });
 
-test('genre combobox: Enter with no highlight neither selects nor submits', () => {
+test('genre combobox: Enter with no highlight neither selects nor submits', async () => {
   const { onToggleGenre, onSubmit } = renderWithCallbacks();
-  fireEvent.click(screen.getByText('Details'));
+  openDetails();
   const input = screen.getByPlaceholderText('Search or select a genre');
-  fireEvent.focus(input);
-  fireEvent.change(input, { target: { value: 'blues' } });
-  fireEvent.keyDown(input, { key: 'Enter' });
+  await focusField(input);
+  await typeIn(input, 'blues');
+  await pressIn(input, 'Enter');
   expect(onToggleGenre).not.toHaveBeenCalled();
   expect(onSubmit).not.toHaveBeenCalled();
 });
 
-test('language combobox: ArrowDown + Enter selects the highlighted language (parity with genre)', () => {
+test('language combobox: ArrowDown + Enter selects the highlighted language (parity with genre)', async () => {
   const { onToggleLanguage, onSubmit } = renderWithCallbacks();
-  fireEvent.click(screen.getByText('Details'));
+  openDetails();
   const input = screen.getByPlaceholderText('Search or select a language');
-  fireEvent.focus(input);
-  fireEvent.change(input, { target: { value: 'french' } });
-  fireEvent.keyDown(input, { key: 'ArrowDown' });
-  fireEvent.keyDown(input, { key: 'Enter' });
+  await focusField(input);
+  await typeIn(input, 'french');
+  await pressIn(input, 'ArrowDown');
+  await pressIn(input, 'Enter');
   expect(onToggleLanguage).toHaveBeenCalledWith('French');
   expect(onSubmit).not.toHaveBeenCalled();
 });
 
-test('genre combobox: arrowing down scrolls the highlighted option into view', () => {
-  // jsdom doesn't implement scrollIntoView; install a spy to assert the wiring.
-  const scrollSpy = jest.fn();
-  (Element.prototype as unknown as { scrollIntoView: unknown }).scrollIntoView = scrollSpy;
-  try {
-    renderWithCallbacks();
-    fireEvent.click(screen.getByText('Details'));
-    const input = screen.getByPlaceholderText('Search or select a genre');
-    fireEvent.focus(input);
-    fireEvent.change(input, { target: { value: 'a' } }); // matches several genres
-    fireEvent.keyDown(input, { key: 'ArrowDown' });
-    expect(scrollSpy).toHaveBeenCalledWith({ block: 'nearest' });
-  } finally {
-    delete (Element.prototype as unknown as { scrollIntoView?: unknown }).scrollIntoView;
-  }
+// #313 (variant B): a pick empties the search and closes the list; the value shows as a chip.
+test('genre combobox: opens on focus; a click picks the genre, empties the search and closes the list', async () => {
+  const { onToggleGenre } = renderWithCallbacks();
+  openDetails();
+  const input = screen.getByPlaceholderText('Search or select a genre') as HTMLInputElement;
+  await focusField(input);
+  expect(screen.getAllByRole('option').length).toBeGreaterThan(1);
+  await typeIn(input, 'blu');
+  await act(async () => { fireEvent.click(screen.getByRole('option', { name: 'Blues' })); });
+  expect(onToggleGenre).toHaveBeenCalledWith('Blues');
+  expect(input.value).toBe('');
+  await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
 });
 
-test('genre combobox: ARIA wiring + hovering an option makes it the single active descendant', () => {
-  renderWithCallbacks();
-  fireEvent.click(screen.getByText('Details'));
+test('genre combobox: picked genres show as chips and leave the list; nothing matching says so', async () => {
+  render(
+    <SongForm
+      mode="add"
+      form={{ ...baseForm, genre: ['Blues'] } as CreateSongDTO}
+      loading={false}
+      onChange={jest.fn()}
+      onSetDurationSeconds={jest.fn()}
+      onToggleGenre={jest.fn()}
+      onToggleLanguage={jest.fn()}
+      onChangeInstruments={jest.fn()}
+      onSetTechniques={jest.fn()}
+      onSetMyInstrumentUid={jest.fn()}
+      onToggleTechnique={jest.fn()}
+      onSubmit={jest.fn()}
+    />,
+  );
+  openDetails();
+  expect(screen.getByRole('button', { name: /Remove Blues/i })).toBeInTheDocument();
   const input = screen.getByPlaceholderText('Search or select a genre');
-  // Editable-combobox ARIA: focus stays on the input, options are referenced.
+  await focusField(input);
+  await typeIn(input, 'blues');
+  expect(screen.queryByRole('option', { name: 'Blues' })).not.toBeInTheDocument();
+  expect(screen.getByRole('listbox')).toHaveTextContent('No genres found');
+});
+
+test('genre combobox: ARIA wiring; options are not tab stops', async () => {
+  renderWithCallbacks();
+  openDetails();
+  const input = screen.getByPlaceholderText('Search or select a genre');
   expect(input).toHaveAttribute('role', 'combobox');
-  expect(input).toHaveAttribute('aria-controls', 'song-genres-list');
-
-  fireEvent.focus(input);
-  fireEvent.change(input, { target: { value: 'a' } }); // several matches
-  const before = screen.getAllByRole('option');
-  expect(before.length).toBeGreaterThan(1);
-
-  // Mouse and keyboard share ONE active state: hovering sets the active descendant.
-  // Options are not tab stops — Tab leaves the combobox instead of entering the list.
-  expect(before[0]).toHaveAttribute('tabindex', '-1');
-
-  fireEvent.mouseEnter(before[1]);
+  await focusField(input);
+  await typeIn(input, 'a'); // several matches
+  expect(input).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
   const options = screen.getAllByRole('option');
-  expect(options[1]).toHaveAttribute('aria-selected', 'true');
-  expect(input).toHaveAttribute('aria-activedescendant', options[1].id);
-  // exactly one option is active at a time
-  expect(options.filter(o => o.getAttribute('aria-selected') === 'true')).toHaveLength(1);
+  expect(options.length).toBeGreaterThan(1);
+  // Options are not tab stops: Tab leaves the combobox instead of entering the list.
+  expect(options[0]).toHaveAttribute('tabindex', '-1');
+  await pressIn(input, 'ArrowDown');
+  expect(input).toHaveAttribute('aria-activedescendant', screen.getAllByRole('option')[0].id);
 });
 describe('streaming links of a Songlist song (#108)', () => {
   const addLink = (url: string, label = '') => {
