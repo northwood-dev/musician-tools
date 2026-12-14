@@ -1,4 +1,5 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import MySessionsPage from '../pages/MySessionsPage';
 import { chooseOption } from '../test/chooseOption';
@@ -67,7 +68,11 @@ function todayLocalDate() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+// The entry pickers are the <Combobox> brick (#313): driven like a user would (user-event).
+let user: UserEvent;
+
 beforeEach(() => {
+  user = userEvent.setup();
   jest.clearAllMocks();
   mockedSongService.getAllSongs.mockResolvedValue([
     { uid: SONG_UID, title: 'Sweet Child' } as never,
@@ -87,11 +92,17 @@ const REF_LABELS: Record<string, string> = {
   [`topic:${TOPIC_UID}`]: 'Pentatonic scale',
 };
 
+// Replace an entry picker's text, as typed.
+async function retype(input: HTMLElement, text: string) {
+  await user.clear(input);
+  if (text) await user.type(input, text);
+}
+
 async function pickEntry(index: number, label: string) {
   const input = await screen.findByLabelText(`Entry ${index}`);
-  fireEvent.focus(input);
+  await user.click(input);
   const listbox = await screen.findByRole('listbox', { name: `Entry ${index} suggestions` });
-  fireEvent.mouseDown(within(listbox).getByRole('option', { name: label }));
+  await user.click(within(listbox).getByRole('option', { name: label }));
 }
 
 async function addEntry(index: number, ref: string, minutes?: string) {
@@ -266,7 +277,7 @@ test('Add entry shows a combobox with grouped Songs and Topics suggestions', asy
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
 
   const input = await screen.findByLabelText('Entry 1');
-  fireEvent.focus(input);
+  await user.click(input);
   const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
   expect(within(listbox).getByRole('group', { name: 'Songs' })).toBeInTheDocument();
   expect(within(listbox).getByRole('group', { name: 'Topics' })).toBeInTheDocument();
@@ -376,7 +387,7 @@ test('8.2: the Free practice system topic is pinned to the top of the Topics gro
 
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  fireEvent.focus(await screen.findByLabelText('Entry 1'));
+  await user.click(await screen.findByLabelText('Entry 1'));
   const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
   const topicsGroup = within(listbox).getByRole('group', { name: 'Topics' });
   const options = within(topicsGroup).getAllByRole('option').map(o => o.textContent);
@@ -394,10 +405,10 @@ test('8.2: search still surfaces the Free practice topic (matches "free")', asyn
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   const input = await screen.findByLabelText('Entry 1');
-  fireEvent.focus(input);
+  await user.click(input);
   const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
 
-  fireEvent.change(input, { target: { value: 'free' } });
+  await retype(input, 'free');
   // AC4: the system topic stays searchable like any other (same filterOptions)
   expect(within(listbox).getByRole('option', { name: 'Free practice' })).toBeInTheDocument();
 });
@@ -408,12 +419,12 @@ test('8.2: typing an unknown name offers "Create topic", which creates and selec
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   const input = await screen.findByLabelText('Entry 1');
-  fireEvent.focus(input);
-  fireEvent.change(input, { target: { value: 'Sweep picking' } });
+  await user.click(input);
+  await retype(input, 'Sweep picking');
 
   const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
   const createGroup = within(listbox).getByRole('group', { name: 'Create' });
-  fireEvent.mouseDown(within(createGroup).getByRole('option', { name: 'Create topic "Sweep picking"' }));
+  await user.click(within(createGroup).getByRole('option', { name: 'Create topic "Sweep picking"' }));
 
   await waitFor(() => {
     expect(mockedTopicService.create).toHaveBeenCalledWith({ name: 'Sweep picking' });
@@ -426,11 +437,11 @@ test('8.2: no "Create topic" option for a name that already matches a topic exac
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>); // default fixture: "Pentatonic scale"
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   const input = await screen.findByLabelText('Entry 1');
-  fireEvent.focus(input);
+  await user.click(input);
   const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
 
   // Case/accent-insensitive exact match → no Create offered
-  fireEvent.change(input, { target: { value: 'pentatonic scale' } });
+  await retype(input, 'pentatonic scale');
   expect(within(listbox).queryByRole('group', { name: 'Create' })).not.toBeInTheDocument();
 });
 
@@ -445,12 +456,12 @@ test('8.2: a 409 on create selects the server-resolved existing topic (AC10)', a
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   const input = await screen.findByLabelText('Entry 1');
-  fireEvent.focus(input);
-  fireEvent.change(input, { target: { value: 'Sweep picking' } });
+  await user.click(input);
+  await retype(input, 'Sweep picking');
 
   const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
   const createGroup = within(listbox).getByRole('group', { name: 'Create' });
-  fireEvent.mouseDown(within(createGroup).getByRole('option', { name: 'Create topic "Sweep picking"' }));
+  await user.click(within(createGroup).getByRole('option', { name: 'Create topic "Sweep picking"' }));
 
   await waitFor(() => expect(mockedTopicService.create).toHaveBeenCalled());
   // Selected directly from the error payload — getAll fired only on initial load.
@@ -469,12 +480,12 @@ test('8.2: a 409 without a resolved topic falls back to reloading the topics (AC
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   const input = await screen.findByLabelText('Entry 1');
-  fireEvent.focus(input);
-  fireEvent.change(input, { target: { value: 'Sweep picking' } });
+  await user.click(input);
+  await retype(input, 'Sweep picking');
 
   const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
   const createGroup = within(listbox).getByRole('group', { name: 'Create' });
-  fireEvent.mouseDown(within(createGroup).getByRole('option', { name: 'Create topic "Sweep picking"' }));
+  await user.click(within(createGroup).getByRole('option', { name: 'Create topic "Sweep picking"' }));
 
   await waitFor(() => expect(mockedTopicService.create).toHaveBeenCalled());
   await waitFor(() => expect(screen.getByLabelText('Entry 1')).toHaveValue('Sweep picking'));
@@ -488,9 +499,9 @@ test('8.2: selecting the Free practice topic does not pre-fill minutes (8.1 pres
 
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  fireEvent.focus(await screen.findByLabelText('Entry 1'));
+  await user.click(await screen.findByLabelText('Entry 1'));
   const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
-  fireEvent.mouseDown(within(listbox).getByRole('option', { name: 'Free practice' }));
+  await user.click(within(listbox).getByRole('option', { name: 'Free practice' }));
 
   expect(screen.getByLabelText('Entry 1 minutes')).toHaveValue(null);
 });
@@ -610,7 +621,7 @@ test('the picker shows song options as "Artist — Title"', async () => {
 
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  fireEvent.focus(await screen.findByLabelText('Entry 1'));
+  await user.click(await screen.findByLabelText('Entry 1'));
   const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
   const songsGroup = within(listbox).getByRole('group', { name: 'Songs' });
   expect(within(songsGroup).getByRole('option', { name: "Guns N' Roses — Sweet Child" })).toBeInTheDocument();
@@ -624,9 +635,9 @@ test('the combobox input shows the SELECTED song as "Artist — Title" at rest (
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   const input = await screen.findByLabelText('Entry 1');
-  fireEvent.focus(input);
+  await user.click(input);
   const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
-  fireEvent.mouseDown(within(listbox).getByRole('option', { name: "Guns N' Roses — Sweet Child" }));
+  await user.click(within(listbox).getByRole('option', { name: "Guns N' Roses — Sweet Child" }));
 
   // At rest (not searching) the field reflects the selected ref via labelForRef
   // → formatSongLabel → "Artist — Title"
@@ -1089,8 +1100,8 @@ test('clearing a non-orphan entry and blurring reverts to its selected song', as
 
   // Typing then leaving without picking must not drop a real ref: the field
   // snaps back to the current selection
-  fireEvent.change(input, { target: { value: '' } });
-  fireEvent.blur(input);
+  await retype(input, '');
+  await user.tab();
   await waitFor(() => expect(input).toHaveValue('Sweet Child'));
 });
 
@@ -1182,7 +1193,7 @@ test('FR12: recently logged songs and topics appear first, deduplicated, current
   await screen.findAllByText(/Sweet Child/);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
 
-  fireEvent.focus(await screen.findByLabelText('Entry 1'));
+  await user.click(await screen.findByLabelText('Entry 1'));
   const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
   const recentGroup = within(listbox).getByRole('group', { name: 'Recent' });
   const recentOptions = within(recentGroup).getAllByRole('option');
@@ -1199,14 +1210,14 @@ test('FR12: instant search filters the picker suggestions and clearing restores 
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   const input = await screen.findByLabelText('Entry 1');
-  fireEvent.focus(input);
+  await user.click(input);
   const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
 
-  fireEvent.change(input, { target: { value: 'penta' } });
+  await retype(input, 'penta');
   expect(within(listbox).getByRole('option', { name: 'Pentatonic scale' })).toBeInTheDocument();
   expect(within(listbox).queryByRole('option', { name: 'Sweet Child' })).not.toBeInTheDocument();
 
-  fireEvent.change(input, { target: { value: '' } });
+  await retype(input, '');
   expect(within(listbox).getByRole('option', { name: 'Sweet Child' })).toBeInTheDocument();
 });
 
@@ -1219,7 +1230,7 @@ test('FR12: a mismatched search does not lose the selected ref', async () => {
 
   // The selection is held in state, not in the field text: a non-matching query
   // typed afterwards must not drop it
-  fireEvent.change(screen.getByLabelText('Entry 1'), { target: { value: 'penta' } });
+  await retype(screen.getByLabelText('Entry 1'), 'penta');
 
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
   await waitFor(() => {
@@ -1245,7 +1256,7 @@ test('FR12: Recent is ordered by creation time, capped at 5', async () => {
   await screen.findByText(todayLocalDate());
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
 
-  fireEvent.focus(await screen.findByLabelText('Entry 1'));
+  await user.click(await screen.findByLabelText('Entry 1'));
   const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
   const recentGroup = within(listbox).getByRole('group', { name: 'Recent' });
   const names = within(recentGroup).getAllByRole('option').map(o => o.textContent);
@@ -1262,10 +1273,10 @@ test('FR12: search is accent-insensitive (French songlist)', async () => {
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   const input = await screen.findByLabelText('Entry 1');
-  fireEvent.focus(input);
+  await user.click(input);
   const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
 
-  fireEvent.change(input, { target: { value: 'etude' } });
+  await retype(input, 'etude');
 
   expect(within(listbox).getByRole('option', { name: 'Étude en mi' })).toBeInTheDocument();
   expect(within(listbox).queryByRole('option', { name: 'Pentatonic scale' })).not.toBeInTheDocument();
@@ -1288,7 +1299,7 @@ test('FR12: Enter in the picker does not submit the session', async () => {
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   await addEntry(1, `song:${SONG_UID}`);
 
-  fireEvent.keyDown(screen.getByLabelText('Entry 1'), { key: 'Enter' });
+  await user.type(screen.getByLabelText('Entry 1'), '{Enter}');
 
   expect(mockedService.create).not.toHaveBeenCalled();
 });
@@ -1483,8 +1494,8 @@ describe('#84: the entry picker finds a song or topic as the Songlist does', () 
     render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
     const input = await screen.findByLabelText('Entry 1');
-    fireEvent.focus(input);
-    fireEvent.change(input, { target: { value: text } });
+    await user.click(input);
+    await retype(input, text);
     return screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
   }
 
@@ -1560,7 +1571,7 @@ describe('#84: the entry picker finds a song or topic as the Songlist does', () 
     const recentSongs = await within(songsListbox).findByRole('group', { name: 'Recent' });
     expect(within(recentSongs).getAllByRole('option').map(o => o.textContent)).toEqual(['AC/DC — Back in Black']);
 
-    fireEvent.change(screen.getByLabelText('Entry 1'), { target: { value: 'rock and roll' } });
+    await retype(screen.getByLabelText('Entry 1'), 'rock and roll');
     const recentTopics = within(screen.getByRole('listbox', { name: 'Entry 1 suggestions' })).getByRole('group', { name: 'Recent' });
     expect(within(recentTopics).getAllByRole('option').map(o => o.textContent)).toEqual(['Rock & Roll']);
   });

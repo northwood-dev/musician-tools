@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useArtistAliases } from '../hooks/useArtistAliases';
 import type { ArtistAlias } from '../services/artistAliasService';
 import { songSearchMatcher, textSearchMatcher } from '../utils/songSearch';
-import { useScrollAriaSelectedIntoView, comboboxInputAria, comboboxOptionAria } from '../utils/comboboxKeyboard';
+import { Combobox, type ComboboxOption } from '../components/Combobox';
 import { practiceSessionService, SessionMergeRequiredError, type SessionWriteResult, type CreatePracticeSessionDTO, type CreateSessionItemDTO, type UpdateSessionItemDTO, type UpdatePracticeSessionDTO, type PracticeSession } from '../services/practiceSessionService';
 import { SessionDayGroup } from '../components/SessionHistoryCard';
 import { toLiveNames } from '../utils/liveNames';
@@ -66,14 +66,8 @@ function EntryRefPicker({
   onPick: (ref: string) => void;
   onCreate: (rawText: string) => void; // story 8.2: create a topic on the fly
 }) {
-  const [open, setOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const [searchText, setSearchText] = useState('');
-  const [active, setActive] = useState(-1);
-  const listRef = useRef<HTMLDivElement>(null);
-  const listId = `entry-${index}-listbox`;
-  // Keep the keyboard-highlighted option visible (grouped listbox → aria-selected).
-  useScrollAriaSelectedIntoView(listRef, active, open);
 
   // The label of the current selection. A deleted ref (orphan) falls back to its
   // FR4 snapshot; an empty ref with no snapshot shows nothing (placeholder).
@@ -113,23 +107,16 @@ function EntryRefPicker({
   const hasExactTopic = topics.some(t => foldForSearch(t.name) === query);
   const showCreate = searching && rawCreateText !== '' && !hasExactTopic;
 
-  // Grouped, in display order (Recent first), empty groups dropped. A running
-  // counter gives each visible option a stable index for keyboard navigation,
-  // robust to the same ref appearing in both Recent and Songs. The Create
-  // option lives in its own group at the very bottom and gets an idx too, so it
-  // is keyboard-navigable like the rest.
-  let counter = 0;
-  const groups = [
-    { label: 'Recent', options: recentRefs.filter(matchesRecent).map(r => ({ value: r.ref, label: r.label })) },
-    { label: 'Songs', options: songs.filter(matchesSong).map(s => ({ value: `song:${s.uid}`, label: songLabel(s) })) },
-    { label: 'Topics', options: topics.filter(t => matchesTopicName(t.name)).map(t => ({ value: `topic:${t.uid}`, label: t.name })) },
-    { label: 'Create', options: showCreate ? [{ value: `create:${rawCreateText}`, label: `Create topic "${rawCreateText}"` }] : [] },
-  ]
-    .filter(group => group.options.length > 0)
-    .map(group => ({ label: group.label, options: group.options.map(o => ({ ...o, idx: counter++ })) }));
-  const flat = groups.flatMap(group => group.options);
+  // In display order (Recent first), each option under its group's title (#313). The same ref
+  // can show in both Recent and Songs. The Create option comes last, in its own group.
+  const options: ComboboxOption[] = [
+    ...recentRefs.filter(matchesRecent).map(r => ({ value: r.ref, label: r.label, group: 'Recent' })),
+    ...songs.filter(matchesSong).map(s => ({ value: `song:${s.uid}`, label: songLabel(s), group: 'Songs' })),
+    ...topics.filter(t => matchesTopicName(t.name)).map(t => ({ value: `topic:${t.uid}`, label: t.name, group: 'Topics' })),
+    ...(showCreate ? [{ value: `create:${rawCreateText}`, label: `Create topic "${rawCreateText}"`, group: 'Create', create: true }] : []),
+  ];
 
-  const pick = (option: { value: string }) => {
+  const pick = (option: ComboboxOption) => {
     // Story 8.2: the Create sentinel routes to the parent's create handler
     // instead of selecting an existing ref.
     if (option.value.startsWith('create:')) {
@@ -139,76 +126,26 @@ function EntryRefPicker({
     }
     setSearching(false);
     setSearchText('');
-    setActive(-1);
-    setOpen(false);
   };
 
   return (
-    <div className="relative w-full sm:flex-1 min-w-0">
-      <input
+    <div className="w-full sm:flex-1 min-w-0">
+      <Combobox
         aria-label={`Entry ${index + 1}`}
-        {...comboboxInputAria(listId, open, active)}
-        autoComplete="off"
+        listLabel={`Entry ${index + 1} suggestions`}
         placeholder="Search a song or topic…"
         value={display}
-        onFocus={e => { setSearching(false); setActive(-1); setOpen(true); e.target.select(); }}
-        onChange={e => { setSearchText(e.target.value); setSearching(true); setActive(-1); setOpen(true); }}
-        onBlur={() => window.setTimeout(() => { setOpen(false); setSearching(false); }, 150)}
-        onKeyDown={e => {
-          if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            setOpen(true);
-            setActive(a => Math.min(a + 1, flat.length - 1));
-          } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            setActive(a => Math.max(a - 1, 0));
-          } else if (e.key === 'Enter') {
-            // Never submit the session from the picker — pick the highlighted
-            // option, or just swallow the keystroke
-            e.preventDefault();
-            if (open && active >= 0 && flat[active]) pick(flat[active]);
-          } else if (e.key === 'Escape') {
-            setOpen(false);
-            setActive(-1);
-          } else if (e.key === 'Tab') {
-            setOpen(false); // close now so Tab moves on without the list lingering
-            setActive(-1);
-          }
-        }}
-        className="input-base text-sm"
+        onValueChange={text => { setSearchText(text); setSearching(true); }}
+        options={options}
+        onPick={pick}
+        openOnFocus
+        // Entering the field selects the picked label, so typing replaces it; leaving it shows
+        // the picked label again.
+        onFocus={e => { setSearching(false); e.target.select(); }}
+        onBlur={() => setSearching(false)}
+        className="text-sm"
         disabled={loading}
       />
-      {open && groups.length > 0 && (
-        <div
-          ref={listRef}
-          id={listId}
-          role="listbox"
-          aria-label={`Entry ${index + 1} suggestions`}
-          className="listbox-base z-20 max-h-64"
-        >
-          {groups.map(group => (
-            <div role="group" aria-label={group.label} key={group.label}>
-              <div aria-hidden="true" className="px-inside-md pt-inside-sm pb-inside-xs text-xs font-semibold uppercase tracking-wide text-text-subtle">
-                {group.label}
-              </div>
-              {group.options.map(option => (
-                <button
-                  key={option.value}
-                  type="button"
-                  {...comboboxOptionAria(listId, option.idx, active)}
-                  onMouseEnter={() => setActive(option.idx)}
-                  // onMouseDown (not onClick): fire before the input's blur so the
-                  // pick is not cancelled by the dropdown closing
-                  onMouseDown={e => { e.preventDefault(); pick(option); }}
-                  className={cn('block w-full text-left px-inside-md py-inside-sm text-sm text-text', option.idx === active && 'bg-accent-soft')}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

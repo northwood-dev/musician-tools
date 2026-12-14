@@ -1,5 +1,5 @@
 import * as Ariakit from '@ariakit/react';
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from '../utils/cn';
 
 // The type-to-filter brick (#313): a field you type in, with a list of options under it.
@@ -13,6 +13,20 @@ export interface ComboboxOption {
   label: string;
   // The row that creates what's typed ("Create playlist "Jazz""), set apart in the accent colour.
   create?: boolean;
+  // Options in a row with the same group are listed under its title (Sessions: Recent, Songs,
+  // Topics), which says why one value can show twice.
+  group?: string;
+}
+
+// Consecutive options with the same group, in order.
+function runsOf(options: readonly ComboboxOption[]) {
+  const runs: { group?: string; options: ComboboxOption[] }[] = [];
+  for (const option of options) {
+    const last = runs[runs.length - 1];
+    if (last && last.group === option.group) last.options.push(option);
+    else runs.push({ group: option.group, options: [option] });
+  }
+  return runs;
 }
 
 interface ComboboxProps {
@@ -31,9 +45,14 @@ interface ComboboxProps {
   'aria-label'?: string;
   placeholder?: string;
   disabled?: boolean;
+  className?: string;
+  // The list's accessible name ("Entry 1 suggestions"), when the field's own isn't enough.
+  listLabel?: string;
+  onFocus?: (event: FocusEvent<HTMLInputElement>) => void;
+  onBlur?: (event: FocusEvent<HTMLInputElement>) => void;
 }
 
-export function Combobox({ value, onValueChange, options, onPick, openOnFocus = false, emptyMessage, ...field }: ComboboxProps) {
+export function Combobox({ value, onValueChange, options, onPick, openOnFocus = false, emptyMessage, className, listLabel, onFocus, ...field }: ComboboxProps) {
   const [open, setOpen] = useState(false);
   // Open with nothing to show is closed: no empty list, aria-expanded false, Escape free.
   const hasContent = options.length > 0 || emptyMessage !== undefined;
@@ -52,9 +71,9 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
     <Ariakit.ComboboxProvider store={store}>
       <Ariakit.Combobox
         {...field}
-        className="input-base"
+        className={cn('input-base', className)}
         autoComplete="off"
-        onFocus={() => { if (openOnFocus) setOpen(true); }}
+        onFocus={(e: FocusEvent<HTMLInputElement>) => { onFocus?.(e); if (openOnFocus) setOpen(true); }}
         onKeyDownCapture={(e: KeyboardEvent<HTMLInputElement>) => {
           // One Escape closes one thing (#38): an Escape that closes the list is used up, so the
           // page's own Escape (#187: back to the Songlist) doesn't act on it too. In the capture
@@ -73,22 +92,33 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
       />
       {/* A list with nothing to show is never drawn. */}
       {hasContent && (
-      <Ariakit.ComboboxPopover gutter={4} sameWidth portal unmountOnHide className="z-50 max-h-96 overflow-y-auto p-inside-sm listbox-surface">
-        {options.map(option => (
-          <Ariakit.ComboboxItem
-            key={option.value}
-            value={option.label}
-            // The screen sets the text on a pick (the name, or empty for a multi-pick).
-            setValueOnClick={false}
-            className={cn(
-              'flex items-center min-h-tap-target px-inside-lg rounded-full text-sm cursor-pointer data-active-item:bg-surface-hover',
-              option.create ? 'text-accent-text' : 'text-text',
-            )}
-            onClick={() => onPick(option)}
-          >
-            {option.label}
-          </Ariakit.ComboboxItem>
-        ))}
+      <Ariakit.ComboboxPopover aria-label={listLabel} gutter={4} sameWidth portal unmountOnHide className="z-50 max-h-96 overflow-y-auto p-inside-sm listbox-surface">
+        {runsOf(options).map((run, r) => {
+          const items = run.options.map((option, i) => (
+            <Ariakit.ComboboxItem
+              key={`${option.value}-${i}`}
+              value={option.label}
+              // The screen sets the text on a pick (the name, or empty for a multi-pick).
+              setValueOnClick={false}
+              className={cn(
+                'flex items-center min-h-tap-target px-inside-lg rounded-full text-sm cursor-pointer data-active-item:bg-surface-hover',
+                option.create ? 'text-accent-text' : 'text-text',
+              )}
+              onClick={() => onPick(option)}
+            >
+              {option.label}
+            </Ariakit.ComboboxItem>
+          ));
+          if (run.group === undefined) return <Fragment key={`run-${r}`}>{items}</Fragment>;
+          return (
+            <Ariakit.ComboboxGroup key={`run-${r}`}>
+              <Ariakit.ComboboxGroupLabel className="px-inside-lg pt-inside-sm pb-inside-xs text-xs font-semibold uppercase tracking-wide text-text-subtle">
+                {run.group}
+              </Ariakit.ComboboxGroupLabel>
+              {items}
+            </Ariakit.ComboboxGroup>
+          );
+        })}
         {options.length === 0 && (
           <div className="px-inside-lg py-inside-sm text-sm text-text-subtle">{emptyMessage}</div>
         )}

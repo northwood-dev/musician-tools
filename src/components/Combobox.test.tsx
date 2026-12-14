@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 import { Combobox, type ComboboxOption } from './Combobox';
 import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 
 // #313: the type-to-filter brick, on Ariakit. Tested through roles and keys only.
-function Harness({ options, onPick = () => {}, onSubmit, onPageEscape = () => {}, openOnFocus, emptyMessage }: {
+function Harness({ options, onPick = () => {}, onSubmit, onPageEscape = () => {}, openOnFocus, emptyMessage, listLabel }: {
   options: ComboboxOption[];
+  listLabel?: string;
   openOnFocus?: boolean;
   emptyMessage?: string;
   onPick?: (option: ComboboxOption) => void;
@@ -25,6 +26,7 @@ function Harness({ options, onPick = () => {}, onSubmit, onPageEscape = () => {}
         onPick={option => { setText(option.label); onPick(option); }}
         openOnFocus={openOnFocus}
         emptyMessage={emptyMessage}
+        listLabel={listLabel}
       />
     </form>
   );
@@ -170,4 +172,23 @@ test('ArrowDown on a closed list opens it and highlights the first option', asyn
   expect(input).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { name: 'The Beatles' }).id);
   await key(input, 'Enter');
   expect(onPick).toHaveBeenCalledWith({ value: 'beatles', label: 'The Beatles' });
+});
+
+// Sessions (#336): options in titled groups; the same value can sit in two groups.
+test('options with a group are listed under that group\'s title, in order', async () => {
+  const grouped: ComboboxOption[] = [
+    { value: 'song:1', label: 'Pixies — Debaser', group: 'Recent' },
+    { value: 'song:1', label: 'Pixies — Debaser', group: 'Songs' },
+    { value: 'song:2', label: 'The Breeders — Cannonball', group: 'Songs' },
+    { value: 'topic:1', label: 'Scales', group: 'Topics' },
+  ];
+  render(<Harness options={grouped} openOnFocus listLabel="Entry 1 suggestions" />);
+  await act(async () => { screen.getByRole('combobox', { name: 'Artist' }).focus(); });
+  expect(screen.getByRole('listbox', { name: 'Entry 1 suggestions' })).toBeInTheDocument();
+  const groups = screen.getAllByRole('group');
+  expect(groups.map(g => g.getAttribute('aria-labelledby') && document.getElementById(g.getAttribute('aria-labelledby')!)?.textContent))
+    .toEqual(['Recent', 'Songs', 'Topics']);
+  expect(within(screen.getByRole('group', { name: 'Songs' })).getAllByRole('option').map(o => o.textContent))
+    .toEqual(['Pixies — Debaser', 'The Breeders — Cannonball']);
+  expect(within(screen.getByRole('group', { name: 'Recent' })).getAllByRole('option')).toHaveLength(1);
 });
