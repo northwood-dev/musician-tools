@@ -18,7 +18,8 @@ import { sectionOfFilter, type FilterSectionId } from '../utils/filterSections';
 import { useFilterSectionsLayout } from '../hooks/useFilterSectionsLayout';
 import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 import { applySongFilters, describeActiveFilters, isRealInstrument, tuningFilterOptionsFor, type ActiveFilterChip } from '../utils/songFilters';
-import { handleComboKeyDown, useScrollHighlightIntoView, comboboxInputAria, comboboxOptionAria } from '../utils/comboboxKeyboard';
+import { Combobox, type ComboboxOption } from '../components/Combobox';
+import { matchesTyped } from '../utils/comboboxOptions';
 import { useAutosave } from '../hooks/useAutosave';
 import { useRowSelection } from '../hooks/useRowSelection';
 import { Toast } from '../components/Toast';
@@ -41,6 +42,8 @@ import { songLabel } from '../utils/songLabel';
 import { SongInline } from '../components/SongName';
 import { Chevron } from '../components/Chevron';
 import { lastPlayedFor } from '../utils/lastPlayed';
+
+// The value of the playlist picker's Create row (never a playlist uid).
 
 const initialSong: CreateSongDTO = {
   title: '',
@@ -361,19 +364,15 @@ function Songs() {
   // States for editing song plays and playlists
   const [editingSongPlays, setEditingSongPlays] = useState<SongPlay[]>([]);
   const [selectedPlaylistUids, setSelectedPlaylistUids] = useState<Set<string>>(new Set());
-  const [playlistSearchOpen, setPlaylistSearchOpen] = useState(false);
   const [playlistSearchQuery, setPlaylistSearchQuery] = useState('');
-  const [selectedPlaylistIndex, setSelectedPlaylistIndex] = useState(-1);
-  const playlistListRef = useRef<HTMLDivElement>(null);
   // Tracks which editingUid we've already seeded the playlist selection for, so a
   // later `playlists` change (e.g. creating a playlist on the fly) does NOT reset
   // the user's unsaved toggles. See the editing-data effect.
   const seededPlaylistsForEditRef = useRef<string | null>(null);
   const clearedPlaylistsForEditRef = useRef<string | null>(null);
-  // Same filtered list the dropdown renders, so the keyboard highlight matches.
   // Trim the query so a trailing space can't desync this from the create-detection.
   const filteredPlaylists = playlists.filter(
-    p => !selectedPlaylistUids.has(p.uid) && p.name.toLowerCase().includes(playlistSearchQuery.trim().toLowerCase()),
+    p => !selectedPlaylistUids.has(p.uid) && matchesTyped(p.name, playlistSearchQuery.trim()),
   );
   // Story 10.2: offer "Create playlist" when the typed name matches NO existing
   // playlist (case-insensitive, same folding as the server's lower(name) index).
@@ -382,15 +381,12 @@ function Songs() {
   const hasExactPlaylist = playlists.some(
     p => p.name.trim().toLowerCase() === rawCreatePlaylistText.toLowerCase(),
   );
-  const showCreatePlaylist = playlistSearchOpen && rawCreatePlaylistText !== '' && !hasExactPlaylist;
-  // The keyboard list MUST equal the rendered list (index alignment): existing
-  // options first, then the Create option last when shown.
-  const CREATE_PLAYLIST_OPTION = { __createPlaylist: true } as const;
-  type PlaylistPickerOption = Playlist | typeof CREATE_PLAYLIST_OPTION;
-  const playlistPickerOptions: PlaylistPickerOption[] = showCreatePlaylist
-    ? [...filteredPlaylists, CREATE_PLAYLIST_OPTION]
-    : filteredPlaylists;
-  useScrollHighlightIntoView(playlistListRef, selectedPlaylistIndex, playlistSearchOpen);
+  const showCreatePlaylist = rawCreatePlaylistText !== '' && !hasExactPlaylist;
+  // The picker's rows (#313): the matching playlists, then the Create row last when shown.
+  const playlistPickerOptions: ComboboxOption[] = [
+    ...filteredPlaylists.map(p => ({ value: p.uid, label: p.name })),
+    ...(showCreatePlaylist ? [{ value: rawCreatePlaylistText, label: `Create playlist "${rawCreatePlaylistText}"`, create: true }] : []),
+  ];
   const [suggestedAlbums, setSuggestedAlbums] = useState<string[]>([]);
   const [suggestedArtists, setSuggestedArtists] = useState<string[]>([]);
   const [languageFilterOptions, setLanguageFilterOptions] = useState<string[]>([]);
@@ -1122,8 +1118,6 @@ function Songs() {
     if (editingUidRef.current !== songUid) return; // the answer is about a song no longer open
     setSelectedPlaylistUids(prev => withMember(prev, playlist.uid, true));
     setPlaylistSearchQuery('');
-    setPlaylistSearchOpen(false);
-    setSelectedPlaylistIndex(-1);
   };
 
   // Story 10.2: create a new playlist on the fly (with the edited song already in
@@ -2388,72 +2382,28 @@ function Songs() {
                 {/* Story 10.2: the combobox always renders (even with no playlists yet)
                     so a new playlist can be created on the fly by typing a name. */}
                 <div>
-                    <div className="relative z-30">
-                      <input
-                        type="text"
-                        placeholder="Search, select or create a playlist"
-                        value={playlistSearchQuery}
-                        onChange={(e) => { setPlaylistSearchQuery(e.target.value); setSelectedPlaylistIndex(-1); }}
-                        onFocus={() => setPlaylistSearchOpen(true)}
-                        onBlur={() => setTimeout(() => setPlaylistSearchOpen(false), 200)}
-                        onKeyDown={(e) => handleComboKeyDown(
-                          e, playlistPickerOptions, selectedPlaylistIndex, setSelectedPlaylistIndex, setPlaylistSearchOpen,
-                          (option) => {
-                            if ('__createPlaylist' in option) {
-                              handleCreatePlaylist(rawCreatePlaylistText);
-                            } else {
-                              handleTogglePlaylist(option.uid);
-                              setPlaylistSearchQuery('');
-                              setPlaylistSearchOpen(false);
-                              setSelectedPlaylistIndex(-1);
-                            }
-                          },
-                        )}
-                        className="input-base"
-                        {...comboboxInputAria('song-playlists-list', playlistSearchOpen, selectedPlaylistIndex)}
-                      />
-                      {playlistSearchOpen && (
-                          <div ref={playlistListRef} id="song-playlists-list" role="listbox" className="listbox-base max-h-32">
-                            {filteredPlaylists.map((playlist, index) => (
-                                <button
-                                  key={playlist.uid}
-                                  type="button"
-                                  {...comboboxOptionAria('song-playlists-list', index, selectedPlaylistIndex)}
-                                  onMouseEnter={() => setSelectedPlaylistIndex(index)}
-                                  onClick={() => {
-                                    handleTogglePlaylist(playlist.uid);
-                                    setPlaylistSearchQuery('');
-                                    setPlaylistSearchOpen(false);
-                                    setSelectedPlaylistIndex(-1);
-                                  }}
-                                  className={cn('w-full text-left px-inside-md py-inside-sm text-text', index === selectedPlaylistIndex && 'bg-accent-soft')}
-                                >
-                                  {playlist.name}
-                                </button>
-                              ))}
-                            {showCreatePlaylist && (
-                              <button
-                                key="__create-playlist"
-                                type="button"
-                                {...comboboxOptionAria('song-playlists-list', filteredPlaylists.length, selectedPlaylistIndex)}
-                                onMouseEnter={() => setSelectedPlaylistIndex(filteredPlaylists.length)}
-                                onClick={() => handleCreatePlaylist(rawCreatePlaylistText)}
-                                className={cn('w-full text-left px-inside-md py-inside-sm text-accent-text', filteredPlaylists.length === selectedPlaylistIndex && 'bg-accent-soft')}
-                              >
-                                Create playlist "{rawCreatePlaylistText}"
-                              </button>
-                            )}
-                            {filteredPlaylists.length === 0 && !showCreatePlaylist && (
-                              <div className="px-inside-md py-inside-sm text-sm text-text-subtle">
-                                {/* Reached only when what matches is already selected (those are hidden
-                                    from the list): a name matching nothing offers Create instead. */}
-                                <PlaylistsLoadMessage status={playlistsLoadStatus} onRetry={() => { void loadPlaylists(); }} />
-                                {playlistsLoadStatus === 'loaded' && (playlists.length === 0 ? 'Type a name to create your first playlist' : 'Already selected')}
-                              </div>
-                            )}
-                          </div>
-                      )}
-                    </div>
+                    <Combobox
+                      aria-label="Add to playlists"
+                      placeholder="Search, select or create a playlist"
+                      value={playlistSearchQuery}
+                      onValueChange={setPlaylistSearchQuery}
+                      options={playlistPickerOptions}
+                      onPick={option => {
+                        if (option.create) {
+                          void handleCreatePlaylist(rawCreatePlaylistText);
+                        } else {
+                          handleTogglePlaylist(option.value);
+                          setPlaylistSearchQuery('');
+                        }
+                      }}
+                      openOnFocus
+                      // Reached only when what matches is already selected (those are hidden from
+                      // the list): a name matching nothing offers Create instead.
+                      emptyMessage={<>
+                        <PlaylistsLoadMessage status={playlistsLoadStatus} onRetry={() => { void loadPlaylists(); }} />
+                        {playlistsLoadStatus === 'loaded' && (playlists.length === 0 ? 'Type a name to create your first playlist' : 'Already selected')}
+                      </>}
+                    />
                     {(selectedPlaylistUids.size > 0 || savingPlaylistUids.size > 0) && (
                       <div className="mt-between-sm flex flex-wrap gap-between-sm">
                         {playlists.filter(p => selectedPlaylistUids.has(p.uid) || savingPlaylistUids.has(p.uid)).map(playlist => {

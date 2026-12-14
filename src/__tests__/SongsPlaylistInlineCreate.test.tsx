@@ -1,4 +1,5 @@
 import { screen, fireEvent, waitFor, act } from '@testing-library/react';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { renderSongs } from '../test/renderSongs';
 
 // Let pending promises + effects settle (the editing-data effect re-seeds the
@@ -64,17 +65,27 @@ const mockedPlaylistService = playlistService as jest.Mocked<typeof playlistServ
 const PLACEHOLDER = 'Search, select or create a playlist';
 
 
-// Open the edit form for the only song and focus the playlist picker input.
+// The picker is the <Combobox> brick (#313): driven like a user would (user-event).
+let user: UserEvent;
+
+// Open the edit form for the only song and click into the playlist picker.
 async function openPickerAndType(text: string) {
   renderSongs();
-  fireEvent.click(await screen.findByText('Alpha')); // row click → edit mode
+  await user.click(await screen.findByText('Alpha')); // row click → edit mode
   const input = await screen.findByPlaceholderText(PLACEHOLDER);
-  fireEvent.focus(input);
-  if (text) fireEvent.change(input, { target: { value: text } });
+  await user.click(input);
+  if (text) await user.type(input, text);
   return input as HTMLInputElement;
 }
 
+// Replace the picker's text.
+const retype = async (input: HTMLElement, text: string) => {
+  await user.clear(input);
+  await user.type(input, text);
+};
+
 beforeEach(() => {
+  user = userEvent.setup();
   localStorage.clear();
   jest.clearAllMocks();
   mockedPlaylistService.getAllPlaylists.mockResolvedValue([]);
@@ -94,11 +105,11 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
     expect(await screen.findByText('Create playlist "Jazz"')).toBeInTheDocument();
 
     // AC2: an existing name (different case) → no Create option
-    fireEvent.change(input, { target: { value: 'rock' } });
+    await retype(input, 'rock');
     await waitFor(() => expect(screen.queryByText(/^Create playlist/)).not.toBeInTheDocument());
 
     // AC3: whitespace-only → no Create option
-    fireEvent.change(input, { target: { value: '   ' } });
+    await retype(input, '   ');
     expect(screen.queryByText(/^Create playlist/)).not.toBeInTheDocument();
   });
 
@@ -106,7 +117,7 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
     mockedPlaylistService.createPlaylist.mockResolvedValue({ uid: 'pl-new', name: 'Jazz', songUids: ['song-a'] });
     await openPickerAndType('Jazz');
 
-    fireEvent.click(await screen.findByText('Create playlist "Jazz"'));
+    await user.click(await screen.findByText('Create playlist "Jazz"'));
 
     await waitFor(() =>
       expect(mockedPlaylistService.createPlaylist).toHaveBeenCalledWith({ name: 'Jazz', songUids: ['song-a'] }),
@@ -122,7 +133,7 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
     mockedPlaylistService.createPlaylist.mockResolvedValue({ uid: 'pl-1', name: 'Favourites', songUids: ['song-a'] });
 
     await openPickerAndType('Favourites');
-    fireEvent.click(await screen.findByText('Create playlist "Favourites"'));
+    await user.click(await screen.findByText('Create playlist "Favourites"'));
 
     await waitFor(() =>
       expect(mockedPlaylistService.createPlaylist).toHaveBeenCalledWith({ name: 'Favourites', songUids: ['song-a'] }),
@@ -139,7 +150,7 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
     mockedPlaylistService.addSongToPlaylist.mockResolvedValue({ uid: 'pl-existing', name: 'Jazz', songUids: ['song-a'] });
     await openPickerAndType('Jazz');
 
-    fireEvent.click(await screen.findByText('Create playlist "Jazz"'));
+    await user.click(await screen.findByText('Create playlist "Jazz"'));
 
     // The song really joins the playlist, then it becomes a selected chip and survives
     // the seed effect that re-fires when `playlists` is updated.
@@ -158,10 +169,12 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
     mockedPlaylistService.addSongToPlaylist.mockRejectedValue(new Error('offline'));
     await openPickerAndType('Jazz');
 
-    fireEvent.click(await screen.findByText('Create playlist "Jazz"'));
+    await user.click(await screen.findByText('Create playlist "Jazz"'));
 
     expect(await screen.findByText('Could not update playlist')).toBeInTheDocument();
     expect(screen.queryByTitle('Jazz')).not.toBeInTheDocument();
+    // The list closed on the pick (#313); reopened, it offers the playlist for a retry.
+    await user.clear(screen.getByPlaceholderText(PLACEHOLDER));
     expect(await screen.findByRole('option', { name: 'Jazz' })).toBeInTheDocument();
   });
 
@@ -170,7 +183,7 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
     mockedPlaylistService.createPlaylist.mockRejectedValue(new PlaylistConflictError(undefined));
     await openPickerAndType('Jazz');
 
-    fireEvent.click(await screen.findByText('Create playlist "Jazz"'));
+    await user.click(await screen.findByText('Create playlist "Jazz"'));
 
     expect(await screen.findByText('Could not create playlist')).toBeInTheDocument();
     expect(mockedPlaylistService.addSongToPlaylist).not.toHaveBeenCalled();
@@ -185,12 +198,12 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
     mockedPlaylistService.addSongToPlaylist.mockResolvedValue({ uid: 'pl-keep', name: 'Keep', songUids: ['song-a'] });
 
     const input = await openPickerAndType('');
-    fireEvent.click(await screen.findByRole('option', { name: 'Keep' })); // toggle it ON
+    await user.click(await screen.findByRole('option', { name: 'Keep' })); // toggle it ON
     await waitFor(() => expect(screen.getByTitle('Keep')).toBeInTheDocument());
 
-    fireEvent.focus(input);
-    fireEvent.change(input, { target: { value: 'New set' } });
-    fireEvent.click(await screen.findByText('Create playlist "New set"'));
+    await user.click(input);
+    await user.type(input, 'New set');
+    await user.click(await screen.findByText('Create playlist "New set"'));
 
     // Both survive the seed effect that re-fires on the new `playlists` value.
     expect(await screen.findByTitle('New set')).toBeInTheDocument();
@@ -203,7 +216,7 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
     mockedPlaylistService.createPlaylist.mockRejectedValue(new Error('network down'));
     await openPickerAndType('Jazz');
 
-    fireEvent.click(await screen.findByText('Create playlist "Jazz"'));
+    await user.click(await screen.findByText('Create playlist "Jazz"'));
 
     expect(await screen.findByText('Could not create playlist')).toBeInTheDocument();
     expect(screen.queryByTitle('Jazz')).not.toBeInTheDocument(); // no playlist chip added
@@ -218,8 +231,11 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
     await openPickerAndType('Jazz');
 
     const createOption = await screen.findByText('Create playlist "Jazz"');
-    fireEvent.click(createOption);
-    fireEvent.click(createOption); // 2nd trigger before the 1st resolves → must be a no-op
+    // Two clicks in the same tick: the 2nd lands before the 1st resolves → must be a no-op.
+    await act(async () => {
+      fireEvent.click(createOption);
+      fireEvent.click(createOption);
+    });
 
     expect(mockedPlaylistService.createPlaylist).toHaveBeenCalledTimes(1);
 
@@ -231,8 +247,9 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
     mockedPlaylistService.createPlaylist.mockResolvedValue({ uid: 'pl-kbd', name: 'Blues', songUids: ['song-a'] });
     const input = await openPickerAndType('Blues');
 
-    fireEvent.keyDown(input, { key: 'ArrowDown' }); // highlight the Create option (index 0)
-    fireEvent.keyDown(input, { key: 'Enter' });     // select without submitting
+    expect(input).toHaveFocus();
+    await user.keyboard('{ArrowDown}'); // highlight the Create option (the only row)
+    await user.keyboard('{Enter}');     // select without submitting
 
     await waitFor(() =>
       expect(mockedPlaylistService.createPlaylist).toHaveBeenCalledWith({ name: 'Blues', songUids: ['song-a'] }),
@@ -245,8 +262,8 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
     // only come from what the page kept of the server's answer.
     const reopenAlphaBeforeTheListReloads = async () => {
       mockedPlaylistService.getAllPlaylists.mockReturnValue(new Promise(() => {}));
-      fireEvent.click(screen.getByRole('button', { name: 'Back to Songlist' }));
-      fireEvent.click(await screen.findByText('Alpha'));
+      await user.click(screen.getByRole('button', { name: 'Back to Songlist' }));
+      await user.click(await screen.findByText('Alpha'));
       await screen.findByPlaceholderText(PLACEHOLDER);
       await settle();
     };
@@ -255,7 +272,7 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
       mockedPlaylistService.getAllPlaylists.mockResolvedValue([{ uid: 'pl-keep', name: 'Keep', songUids: [] }]);
       mockedPlaylistService.addSongToPlaylist.mockResolvedValue({ uid: 'pl-keep', name: 'Keep', songUids: ['song-a'] });
       await openPickerAndType('');
-      fireEvent.click(await screen.findByRole('option', { name: 'Keep' }));
+      await user.click(await screen.findByRole('option', { name: 'Keep' }));
       await screen.findByTitle('Keep');
       await settle();
 
@@ -268,7 +285,7 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
       mockedPlaylistService.getAllPlaylists.mockResolvedValue([{ uid: 'pl-keep', name: 'Keep', songUids: ['song-a'] }]);
       mockedPlaylistService.removeSongFromPlaylist.mockResolvedValue({ uid: 'pl-keep', name: 'Keep', songUids: [] });
       await openPickerAndType('');
-      fireEvent.click(await screen.findByTitle('Keep'));
+      await user.click(await screen.findByTitle('Keep'));
       await waitFor(() => expect(screen.queryByTitle('Keep')).not.toBeInTheDocument());
       await settle();
 
@@ -282,7 +299,7 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
       mockedPlaylistService.addSongToPlaylist.mockRejectedValue(new Error('offline'));
       await openPickerAndType('');
 
-      fireEvent.click(await screen.findByRole('option', { name: 'Keep' }));
+      await user.click(await screen.findByRole('option', { name: 'Keep' }));
 
       expect(await screen.findByText('Could not update playlist')).toBeInTheDocument();
       expect(screen.queryByTitle('Keep')).not.toBeInTheDocument();
@@ -290,10 +307,10 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
   });
 
   describe('#55: an answer landing while another song is open, or the same one reopened', () => {
-    const backToSonglist = () => fireEvent.click(screen.getByRole('button', { name: 'Back to Songlist' }));
+    const backToSonglist = () => user.click(screen.getByRole('button', { name: 'Back to Songlist' }));
     const openBeta = async () => {
-      backToSonglist();
-      fireEvent.click(await screen.findByText('Beta'));
+      await backToSonglist();
+      await user.click(await screen.findByText('Beta'));
       await screen.findByDisplayValue('Beta');
       await settle();
     };
@@ -319,7 +336,7 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
       let finishAdd: (value: Playlist) => void = () => {};
       mockedPlaylistService.addSongToPlaylist.mockReturnValue(new Promise(resolve => { finishAdd = resolve; }));
       await openPickerAndType('Jazz');
-      fireEvent.click(await screen.findByText('Create playlist "Jazz"'));
+      await user.click(await screen.findByText('Create playlist "Jazz"'));
       await waitFor(() => expect(mockedPlaylistService.addSongToPlaylist).toHaveBeenCalled());
 
       await openBeta();
@@ -332,7 +349,7 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
       let finishCreate: (value: Playlist) => void = () => {};
       mockedPlaylistService.createPlaylist.mockReturnValue(new Promise(resolve => { finishCreate = resolve; }));
       await openPickerAndType('Jazz');
-      fireEvent.click(await screen.findByText('Create playlist "Jazz"'));
+      await user.click(await screen.findByText('Create playlist "Jazz"'));
       await waitFor(() => expect(mockedPlaylistService.createPlaylist).toHaveBeenCalled());
 
       await openBeta();
@@ -345,12 +362,12 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
       let finishAdd: (value: Playlist) => void = () => {};
       mockedPlaylistService.addSongToPlaylist.mockReturnValue(new Promise(resolve => { finishAdd = resolve; }));
       await openPickerAndType('');
-      fireEvent.click(await screen.findByRole('option', { name: 'Side set' }));
+      await user.click(await screen.findByRole('option', { name: 'Side set' }));
       await screen.findByTitle('Side set');
 
       mockedPlaylistService.getAllPlaylists.mockReturnValue(new Promise(() => {}));
-      backToSonglist();
-      fireEvent.click(await screen.findByText('Alpha'));
+      await backToSonglist();
+      await user.click(await screen.findByText('Alpha'));
       await screen.findByPlaceholderText(PLACEHOLDER);
       await settle();
       await act(async () => { finishAdd({ uid: 'pl-other', name: 'Side set', songUids: ['song-a'] }); });
@@ -364,7 +381,7 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
       await settle();
       const callsBefore = (songPlayService.getPlays as jest.Mock).mock.calls.length;
 
-      fireEvent.click(await screen.findByRole('option', { name: 'Side set' }));
+      await user.click(await screen.findByRole('option', { name: 'Side set' }));
       await screen.findByTitle('Side set');
       await settle();
 

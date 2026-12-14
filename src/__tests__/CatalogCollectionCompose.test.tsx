@@ -1,5 +1,6 @@
 import { StrictMode, useState } from 'react';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import CatalogCollectionCompose from '../pages/CatalogCollectionCompose';
 import { GlobalToastProvider } from '../contexts/GlobalToastProvider';
@@ -87,10 +88,12 @@ test('searching then clicking a result adds it to the collection', async () => {
   });
   renderCompose();
   await screen.findByText('Rock 90s');
-  fireEvent.change(screen.getByLabelText('Add an entry'), { target: { value: 'creep' } });
+  // The typeahead is the <Combobox> brick (#313): driven like a user would (user-event).
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText('Add an entry'), 'creep');
   // debounced search → result option appears
   const option = await screen.findByText('Radiohead — Creep');
-  fireEvent.click(option);
+  await user.click(option);
   await waitFor(() => expect(cat.addSongToCollection).toHaveBeenCalledWith('col1', 's2'));
   expect(await screen.findByText('Added "Radiohead — Creep"')).toBeInTheDocument(); // #232
   // Adding a member must NOT refetch the search nor reopen the dropdown (patch 20.2).
@@ -221,17 +224,18 @@ test('a removed member becomes searchable again in the typeahead', async () => {
   await screen.findByText('Rock 90s');
 
   // While it is a member, the typeahead filters it out at render time.
-  fireEvent.change(screen.getByLabelText('Add an entry'), { target: { value: 'zombie' } });
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText('Add an entry'), 'zombie');
   expect(await screen.findByRole('option', { name: /Zombie Nation/ })).toBeInTheDocument();
   expect(screen.queryByRole('option', { name: /^The Cranberries — Zombie$/ })).toBeNull();
 
-  fireEvent.click(screen.getByLabelText('Select The Cranberries — Zombie'));
-  fireEvent.click(screen.getByRole('button', { name: 'Remove selected' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
+  await user.click(screen.getByLabelText('Select The Cranberries — Zombie'));
+  await user.click(screen.getByRole('button', { name: 'Remove selected' }));
+  await user.click(await screen.findByRole('button', { name: 'Remove' }));
   await waitFor(() => expect(cat.removeSongFromCollection).toHaveBeenCalledWith('col1', 's1'));
 
   // No refetch needed: the exclusion is computed at render from memberIds.
-  fireEvent.focus(screen.getByLabelText('Add an entry'));
+  await user.click(screen.getByLabelText('Add an entry'));
   // Exact name: "Zombie Nation" is also in the result set.
   expect(await screen.findByRole('option', { name: /^The Cranberries — Zombie$/ })).toBeInTheDocument();
 });

@@ -92,14 +92,6 @@
     overflow-y: auto;
   }
 
-  /* The list that drops under a field (an autocomplete, a picker; #285 review): one recipe,
-     on the field's surface, rounded like it, above everything. The height stays per list.
-     Its surface is listbox-surface, shared with the <Select> brick's list (#293), which Radix
-     places itself. */
-  .listbox-base {
-    @apply absolute top-full left-0 right-0 z-50 mt-between-xs overflow-y-auto listbox-surface;
-  }
-
   .label-base {
     @apply block text-sm font-medium text-text-muted mb-between-sm;
   }
@@ -116,7 +108,8 @@
 /* The chosen option of a drop-down menu (#293): Radix marks it data-state="checked". */
 @custom-variant chosen (&[data-state="checked"]);
 
-/* The surface of a list that drops under a field: .listbox-base and the <Select> brick (#293). */
+/* The surface of a list that drops under a field: the <Select> brick (#293) and the <Combobox>
+   brick (#313), which their libraries place themselves. */
 @utility listbox-surface {
   @apply rounded-lg border border-border-strong bg-surface-field shadow-overlay;
 }

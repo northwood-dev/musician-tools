@@ -31,6 +31,7 @@
    - Variants use `cva` and `cn()` (clsx + tailwind-merge).
    - A brick moves to Radix only for a real gain: focus, Escape and outside press, positioning, screen readers, a known bug. Each migration costs tests, so a simple brick without trouble stays as it is.
    - **On Radix:** `<Select>` (Radix Select, #293) and `<Panel>` (Radix Popover, #308: the bulk-action panels, "+ Add filter", "Add to collection", the header's account menu), with its sheet form `<PanelSheet>` for a panel hanging from a whole bar (the header's mobile menu ☰).
+   - **On Ariakit, not Radix:** `<Combobox>`, the type-to-filter lists. Radix has no combobox (ADR 0002, #313).
    - **Native or hand-written, on purpose:**
      - `<Dialog>`: the native `<dialog>`, whose top layer and focus trap are the browser's (#203, #205);
      - `<Tabs>`: hand-written keyboard, tested;
@@ -78,7 +79,7 @@
     - **Superposition:** what rests on a surface is above it, in both themes: lighter in dark, lifted by an edge and a shadow in light. Fields are raised too (`surface-field`, `border-field`), not wells; `surface-sunken` is gone. Coloured fills (buttons, chips) are exempt. Flat frames (an edge with no surface) are refused by a guard.
     - **Shadows** widen the closed scale with named steps: `rest` (anything resting flat: a nested card, a field, an off chip, a header icon button), `control` (a secondary button), `action` / `action-danger` (a full button, tinted by its colour). Buttons rise 1 px on hover.
     - **Radii by role:** surfaces and fields `lg`, everything clicked like a button (buttons, icon buttons, chips, tags) `full`, small inner items `sm`; a heatmap day has its own `cell` step (3 px) so it stays a square. Rounded things pad their sides with `inside-lg`; a field has its own block padding (`field-block`).
-    - **Drawn controls:** drop-down menus are the `<Select>` brick (#293, below), the checkbox and the radio are drawn on the tokens (the tick is a mask painted in `text-on-accent-control`, one rule for both themes). The list under a field is one recipe, `.listbox-base`.
+    - **Drawn controls:** drop-down menus are the `<Select>` brick (#293, below), the checkbox and the radio are drawn on the tokens (the tick is a mask painted in `text-on-accent-control`, one rule for both themes). The list under a field is one surface, `listbox-surface`, shared by the `<Select>` and `<Combobox>` bricks (#313).
     - **The way back** is a small link above the page title (`<Page back>`: "← Songlist"), not a sticky bar; the save status and Publish sit on the title's right. Losing the sticky bar was accepted.
     - **Readable text:** text, muted and subtle text read at AA (4.5:1) on cards and nested cards in both themes (a test computes it); subtle text in dark is its own shade for that.
   - The brand mark is a **circle** (#292), from one `<BrandMark>` brick (four sizes), to match the rounder look; the tab icon (`favicon.svg`) is round too. The iPhone home-screen icon alone stays a full square, because iOS rounds it itself (`npm run icons` generates both from the SVG).

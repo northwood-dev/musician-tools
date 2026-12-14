@@ -1,4 +1,4 @@
-import { screen, fireEvent, waitFor } from '@testing-library/react';
+import { screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { renderSongs } from '../test/renderSongs';
 
 // #187 / #201: / focuses the search, n opens Add a song, Esc goes back from a song.
@@ -104,8 +104,9 @@ test('Esc works with the cursor in a field, and saves the last edit first, like 
   const { router } = renderSongs();
   fireEvent.click(await screen.findByText('Alpha'));
   const artist = await screen.findByLabelText('Artist');
-  artist.focus();
-  fireEvent.change(artist, { target: { value: 'Just typed' } });
+  // Artist is the <Combobox> brick (#313): focus and typing update its list, hence act.
+  await act(async () => { artist.focus(); });
+  await act(async () => { fireEvent.change(artist, { target: { value: 'Just typed' } }); });
   press('Escape', artist);
   await waitFor(() => expect(router.state.location.pathname).toBe('/songs'));
   expect(songService.updateSong).toHaveBeenCalledWith('song-a', expect.objectContaining({ artist: 'Just typed' }));

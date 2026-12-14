@@ -71,10 +71,10 @@ test('no flat frame: a frame rests above its card (a nested or a raised Card)', 
   expect(linesWith(flatFrame, CARD_OWNERS)).toEqual([]);
 });
 
-// #285 review — the list that drops under a field (an autocomplete, a picker) is one recipe,
-// `.listbox-base` in the stylesheet: its radius and surface had to be changed in five files. Its
-// surface is `listbox-surface`, also the <Select> brick's list (#293 review: the brick had copied
-// it, placed by Radix, without top-full).
+// #285 review — the list that drops under a field is one surface, `listbox-surface`: its radius
+// and surface had to be changed in five files. It is the <Select> brick's list (#293, placed by
+// Radix) and the <Combobox> brick's (#313, placed by Ariakit); the old `.listbox-base` went with
+// the hand-written comboboxes (#338).
 const word = (w: string) => new RegExp(`(^|[\\s'"\`])${w}(?=[\\s'"\`]|$)`);
 export const handRolledListbox = (line: string) =>
   (word('top-full').test(line) || word('bg-surface-field').test(line)) && word('shadow-overlay').test(line);
@@ -87,6 +87,6 @@ test('the listbox guard catches what it should (probe)', () => {
   expect(handRolledListbox('className="z-50 w-select-trigger max-h-96 p-inside-sm listbox-surface"')).toBe(false);
 });
 
-test('no hand-rolled listbox: a list under a field is .listbox-base', () => {
+test('no hand-rolled listbox: a list under a field takes listbox-surface', () => {
   expect(linesWith(handRolledListbox, [])).toEqual([]);
 });

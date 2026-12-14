@@ -9,7 +9,8 @@ import { DuplicateBanner } from './DuplicateBanner';
 // Shared option lists (story 19.5) — single source used by the Catalog curator form too.
 import { Select } from './Select';
 import { keyOptions, timeSignatureOptions, modeOptions, genreOptions, languageOptions } from '../utils/songFieldOptions';
-import { handleComboKeyDown, useScrollHighlightIntoView, comboboxInputAria, comboboxOptionAria } from '../utils/comboboxKeyboard';
+import { Combobox } from './Combobox';
+import { matchesTyped, nameOptions } from '../utils/comboboxOptions';
 import { AutocompleteInput } from './AutocompleteInput';
 import { StreamingLinksEditor } from './StreamingLinksEditor';
 import type { StreamingLink } from '../utils/streamingLinks';
@@ -18,16 +19,11 @@ import { listOf } from '../utils/listOf';
 import { RemovableChip } from './Chip';
 import { Disclosure } from './Disclosure';
 import { songLabel } from '../utils/songLabel';
-import { Field } from './Field';
-import { cn } from '../utils/cn';
+import { Field, type FieldControlProps } from './Field';
 import { Card } from './Card';
 
 // The caption over a group of controls (links, instruments): not a field's own label.
 const GROUP_CAPTION = 'block text-sm font-medium text-text-muted mb-between-sm';
-// A combobox's dropdown and its options (genres, languages), as in <AutocompleteInput>.
-const LISTBOX = 'listbox-base max-h-32';
-const option = (active: boolean) => cn('w-full text-left px-inside-md py-inside-sm text-text', active && 'bg-accent-soft');
-const NO_OPTION = 'px-inside-md py-inside-sm text-sm text-text-subtle';
 
 type Mode = 'add' | 'edit';
 
@@ -119,17 +115,6 @@ export function SongForm(props: SongFormProps) {
       setDurationError(null);
     }
   }, [form.durationSeconds]);
-  const [genreSearchOpen, setGenreSearchOpen] = useState(false);
-  const [genreSearchQuery, setGenreSearchQuery] = useState('');
-  const [selectedGenreIndex, setSelectedGenreIndex] = useState(-1);
-  const [languageSearchOpen, setLanguageSearchOpen] = useState(false);
-  const [languageSearchQuery, setLanguageSearchQuery] = useState('');
-  const [selectedLanguageIndex, setSelectedLanguageIndex] = useState(-1);
-  // Keep the keyboard-highlighted option scrolled into view in the dropdowns.
-  const genreListRef = useRef<HTMLDivElement>(null);
-  const languageListRef = useRef<HTMLDivElement>(null);
-  // artist/album comboboxes are now the shared <AutocompleteInput> (story 19.11) —
-  // their open/highlight state + scroll-into-view live inside that component.
   // removed unused availableTechniques and filteredMyInstruments
   // Only http(s) links reach the bar (#114): React blocks javascript: in an href but not data:, and
   // links stored before #113 were never checked.
@@ -155,17 +140,6 @@ export function SongForm(props: SongFormProps) {
       onSetTechniques(nextTechniques);
     }
   }, [currentInstruments, currentTechniques, onSetTechniques]);
-
-  useScrollHighlightIntoView(genreListRef, selectedGenreIndex, genreSearchOpen);
-  useScrollHighlightIntoView(languageListRef, selectedLanguageIndex, languageSearchOpen);
-
-  // Lifted so the keyboard handler and the rendered dropdown index the SAME list.
-  const filteredGenreOptions = genreOptions.filter(
-    g => !currentGenres.includes(g) && g.toLowerCase().includes(genreSearchQuery.toLowerCase()),
-  );
-  const filteredLanguageOptions = languageOptions.filter(
-    language => !currentLanguages.includes(language) && language.toLowerCase().includes(languageSearchQuery.toLowerCase()),
-  );
 
   return (
     <form onSubmit={onSubmit} className="space-y-between-lg">
@@ -199,9 +173,7 @@ export function SongForm(props: SongFormProps) {
             value={form.artist}
             onValueChange={setField('artist')}
             suggestions={suggestedArtists}
-            inputClassName="input-base"
             disabled={loading}
-            autoComplete="off"
           />
         )}
       </Field>
@@ -269,9 +241,7 @@ export function SongForm(props: SongFormProps) {
           {metadataSource ? `Metadata found: ${metadataSource}` : 'Artist + title required'}
         </p>
       </div>
-      {/* A card inside the form's card (#285), like the Songlist sidebar's filter modules. No
-          overflow-hidden here: the Genres and Languages lists drop below their field and must
-          not be clipped at the card's edge. */}
+      {/* A card inside the form's card (#285), like the Songlist sidebar's filter modules. */}
       <Card tone="nested" padding="none">
       <Disclosure
         className="divide-y divide-border-rest"
@@ -281,58 +251,17 @@ export function SongForm(props: SongFormProps) {
         bodyClassName="space-y-between-lg p-inside-lg"
       >
         <Field label="Genres">
-          {control => (<>
-          <div className="relative z-30">
-            <input
-              {...control}
-              type="text"
+          {control => (
+            <MultiPick
+              control={control}
               placeholder="Search or select a genre"
-              value={genreSearchQuery}
-              onChange={(e) => { setGenreSearchQuery(e.target.value); setSelectedGenreIndex(-1); }}
-              onFocus={() => setGenreSearchOpen(true)}
-              onBlur={() => setTimeout(() => setGenreSearchOpen(false), 200)}
-              onKeyDown={(e) => handleComboKeyDown(
-                e, filteredGenreOptions, selectedGenreIndex, setSelectedGenreIndex, setGenreSearchOpen,
-                (genre) => { onToggleGenre(genre); setGenreSearchQuery(''); setGenreSearchOpen(false); setSelectedGenreIndex(-1); },
-              )}
-              className="input-base"
+              choices={genreOptions}
+              picked={currentGenres}
+              onToggle={onToggleGenre}
+              emptyMessage="No genres found"
               disabled={loading}
-              {...comboboxInputAria('song-genres-list', genreSearchOpen, selectedGenreIndex)}
             />
-            {genreSearchOpen && (
-                <div ref={genreListRef} id="song-genres-list" role="listbox" className={LISTBOX}>
-                  {filteredGenreOptions.map((genre, index) => (
-                      <button
-                        key={genre}
-                        type="button"
-                        {...comboboxOptionAria('song-genres-list', index, selectedGenreIndex)}
-                        onMouseEnter={() => setSelectedGenreIndex(index)}
-                        onClick={() => {
-                          onToggleGenre(genre);
-                          setGenreSearchQuery('');
-                          setGenreSearchOpen(false);
-                          setSelectedGenreIndex(-1);
-                        }}
-                        className={option(index === selectedGenreIndex)}
-                        disabled={loading}
-                      >
-                        {genre}
-                      </button>
-                    ))}
-                  {filteredGenreOptions.length === 0 && (
-                    <div className={NO_OPTION}>No genres found</div>
-                  )}
-                </div>
-            )}
-          </div>
-          {currentGenres.length > 0 && (
-            <div className="mt-between-sm flex flex-wrap gap-between-sm">
-              {currentGenres.map(genre => (
-                <RemovableChip key={genre} label={genre} onRemove={() => onToggleGenre(genre)} disabled={loading} />
-              ))}
-            </div>
           )}
-          </>)}
         </Field>
         <Field label="Album">
           {control => (
@@ -342,66 +271,22 @@ export function SongForm(props: SongFormProps) {
               value={typeof form.album === 'string' ? form.album : ''}
               onValueChange={setField('album')}
               suggestions={suggestedAlbums}
-              inputClassName="input-base"
-              wrapperClassName="relative z-25"
               disabled={loading}
-              autoComplete="off"
             />
           )}
         </Field>
         <Field label="Languages">
-          {control => (<>
-          <div className="relative z-20">
-            <input
-              {...control}
-              type="text"
+          {control => (
+            <MultiPick
+              control={control}
               placeholder="Search or select a language"
-              value={languageSearchQuery}
-              onChange={(e) => { setLanguageSearchQuery(e.target.value); setSelectedLanguageIndex(-1); }}
-              onFocus={() => setLanguageSearchOpen(true)}
-              onBlur={() => setTimeout(() => setLanguageSearchOpen(false), 200)}
-              onKeyDown={(e) => handleComboKeyDown(
-                e, filteredLanguageOptions, selectedLanguageIndex, setSelectedLanguageIndex, setLanguageSearchOpen,
-                (language) => { onToggleLanguage(language); setLanguageSearchQuery(''); setLanguageSearchOpen(false); setSelectedLanguageIndex(-1); },
-              )}
-              className="input-base"
+              choices={languageOptions}
+              picked={currentLanguages}
+              onToggle={onToggleLanguage}
+              emptyMessage="No languages found"
               disabled={loading}
-              {...comboboxInputAria('song-languages-list', languageSearchOpen, selectedLanguageIndex)}
             />
-            {languageSearchOpen && (
-                <div ref={languageListRef} id="song-languages-list" role="listbox" className={LISTBOX}>
-                  {filteredLanguageOptions.map((language, index) => (
-                      <button
-                        key={language}
-                        type="button"
-                        {...comboboxOptionAria('song-languages-list', index, selectedLanguageIndex)}
-                        onMouseEnter={() => setSelectedLanguageIndex(index)}
-                        onClick={() => {
-                          onToggleLanguage(language);
-                          setLanguageSearchQuery('');
-                          setLanguageSearchOpen(false);
-                          setSelectedLanguageIndex(-1);
-                        }}
-                        className={option(index === selectedLanguageIndex)}
-                        disabled={loading}
-                      >
-                        {language}
-                      </button>
-                    ))}
-                  {filteredLanguageOptions.length === 0 && (
-                    <div className={NO_OPTION}>No languages found</div>
-                  )}
-                </div>
-            )}
-          </div>
-          {currentLanguages.length > 0 && (
-            <div className="mt-between-sm flex flex-wrap gap-between-sm">
-              {currentLanguages.map(language => (
-                <RemovableChip key={language} label={language} onRemove={() => onToggleLanguage(language)} disabled={loading} />
-              ))}
-            </div>
           )}
-          </>)}
         </Field>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-between-lg">
           {/* An invalid duration is painted by input-base from aria-invalid, which <Field> sets with its error. */}
@@ -603,5 +488,43 @@ export function SongForm(props: SongFormProps) {
             to edit mode invisibly. */}
       </div>
     </form>
+  );
+}
+
+// Genres and Languages (#313, variant B): several values from a fixed list. The search field
+// is the <Combobox> brick; picked values show as chips under it (✕ removes one) and leave the
+// list; a pick empties the search and closes the list.
+function MultiPick({ control, placeholder, choices, picked, onToggle, emptyMessage, disabled }: {
+  control: FieldControlProps;
+  placeholder: string;
+  choices: readonly string[];
+  picked: string[];
+  onToggle: (value: string) => void;
+  emptyMessage: string;
+  disabled: boolean;
+}) {
+  const [search, setSearch] = useState('');
+  const matches = choices.filter(c => !picked.includes(c) && matchesTyped(c, search));
+  return (
+    <>
+      <Combobox
+        {...control}
+        placeholder={placeholder}
+        value={search}
+        onValueChange={setSearch}
+        options={nameOptions(matches)}
+        onPick={option => { onToggle(option.value); setSearch(''); }}
+        openOnFocus
+        emptyMessage={emptyMessage}
+        disabled={disabled}
+      />
+      {picked.length > 0 && (
+        <div className="mt-between-sm flex flex-wrap gap-between-sm">
+          {picked.map(value => (
+            <RemovableChip key={value} label={value} onRemove={() => onToggle(value)} disabled={disabled} />
+          ))}
+        </div>
+      )}
+    </>
   );
 }
