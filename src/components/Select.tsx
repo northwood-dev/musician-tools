@@ -14,7 +14,7 @@ export interface SelectOption {
 }
 
 // An empty value shows either a grey prompt ("Select a key") or a real, always-listed empty
-// choice ("All keys", "Standard tuning", "—"): never both, since the prompt would never show.
+// choice ("All keys", "Standard (EADGBE)", "—"): never both, since the prompt would never show.
 type EmptyValue =
   | { placeholder: string; emptyLabel?: never }
   | { emptyLabel: string; placeholder?: never };

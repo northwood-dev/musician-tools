@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { SongPlay } from '../services/songPlayService';
-import { instrumentTechniquesMap, instrumentTuningsMap } from '../constants/instrumentTypes';
+import { instrumentTechniquesMap, instrumentTuningsMap, standardTuningLabel } from '../constants/instrumentTypes';
 import { instrumentLinkError } from '../utils/streamingLinks';
 import { CloseButton } from './CloseButton';
 import { Chip, ToggleChip } from './Chip';
@@ -184,7 +184,7 @@ export default function SongFormInstruments(props: SongFormInstrumentsProps) {
                       }
                     }}
                     options={getAvailableTunings(instrumentType)}
-                    emptyLabel="Standard tuning"
+                    emptyLabel={standardTuningLabel(instrumentType)}
                     disabled={loading}
                   />
                 )}

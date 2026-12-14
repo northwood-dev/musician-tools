@@ -1,6 +1,5 @@
-import { applySongFilters, describeActiveFilters, NO_INSTRUMENT, type ActiveFilterState } from '../utils/songFilters';
+import { applySongFilters, describeActiveFilters, NO_INSTRUMENT, STANDARD_TUNING, tuningFilterOptionsFor, type ActiveFilterState } from '../utils/songFilters';
 import type { Song } from '../services/songService';
-import { instrumentTuningsMap } from '../constants/instrumentTypes';
 
 const noFilters: ActiveFilterState = {
   instrumentFilter: '',
@@ -307,6 +306,34 @@ test('NO_INSTRUMENT ignores per-instrument sub-filters (stale difficulty/tuning 
   expect(result.map(s => s.uid)).toEqual(['1']);
 });
 
+// #306 — "no tuning set" IS standard tuning: the Standard filter finds the songs with no
+// tuning stored for the filtered instrument.
+test('the Standard tuning filter finds the songs with no tuning set for the filtered instrument', () => {
+  const songs: Song[] = [
+    { ...baseSong, uid: 'absent', instrument: ['Guitar'] },
+    { ...baseSong, uid: 'null', instrument: ['Guitar'], instrumentTuning: { Guitar: null } },
+    { ...baseSong, uid: 'other-instrument-tuned', instrument: ['Guitar', 'Bass'], instrumentTuning: { Bass: 'DADG' } },
+    { ...baseSong, uid: 'drop-d', instrument: ['Guitar'], instrumentTuning: { Guitar: 'DADGBE' } },
+    { ...baseSong, uid: 'no-guitar', instrument: ['Bass'] },
+  ];
+  const result = applySongFilters(songs, makeOpts({ instrumentFilter: 'Guitar', tuningFilter: STANDARD_TUNING }));
+  expect(result.map(s => s.uid)).toEqual(['absent', 'null', 'other-instrument-tuned']);
+});
+
+test.each([
+  ['Guitar', ['Standard (EADGBE)', 'DADGBE (Drop D)', 'EbAbDbGbBbEb (Half-step down)', 'DADGAD', 'DGDGBD (Open G)', 'Other']],
+  ['Bass', ['Standard (EADG)', 'BEADG (5-string)', 'BEADGC (6-string)', 'DADG (Drop D 4-string)', 'EbAbDbGb (Half-step down 4-string)', 'BbEbAbDbGb (Half-step down 5-string)', 'Other']],
+  ['Ukulele', ['Standard (GCEA)', 'DGBE (Low G)', 'Other']],
+  ['Violin', ['Standard (GDAE)', 'Other']],
+])('the %s tuning filter starts with its standard, named as in the song form', (instrument, expected) => {
+  expect(tuningFilterOptionsFor(instrument).map(o => o.label)).toEqual(expected);
+  expect(tuningFilterOptionsFor(instrument)[0].value).toBe(STANDARD_TUNING);
+});
+
+test.each(['Piano', 'Drums', 'Other', '', NO_INSTRUMENT])('no tuning filter options for "%s"', instrument => {
+  expect(tuningFilterOptionsFor(instrument)).toEqual([]);
+});
+
 test('filters by language', () => {
   const songs: Song[] = [
     { ...baseSong, uid: '1', language: 'French' },
@@ -342,7 +369,7 @@ describe('describeActiveFilters', () => {
   const names = {
     playlists: [{ uid: 'p1', name: 'Gig set' }],
     myInstruments: [{ uid: 'mi1', type: 'Guitar', name: 'Strat' }, { uid: 'mi2', type: null, name: 'Uke' }],
-    tunings: instrumentTuningsMap.Guitar, // the real sidebar labels
+    tunings: tuningFilterOptionsFor('Guitar'), // the real sidebar labels
   };
   const labels = (f: Partial<ActiveFilterState>) => describeActiveFilters({ ...noFilters, ...f }, names).map(c => c.label);
 
@@ -362,6 +389,7 @@ describe('describeActiveFilters', () => {
     [{ capoFilter: 0 }, ['Capo 0']],
     [{ tuningFilter: 'DADGBE' }, ['DADGBE (Drop D)']],
     [{ tuningFilter: 'Other' }, ['Tuning: Other']],
+    [{ tuningFilter: STANDARD_TUNING }, ['Standard (EADGBE)']],
     [{ techniqueFilters: new Set(['Palm Mute', 'Pick']) }, ['Palm Mute', 'Pick']],
     [{ techniqueFilters: new Set(['Other']) }, ['Technique: Other']],
     [{ genreFilters: new Set(['Rock', 'Pop', 'Jazz']) }, ['Rock', 'Pop', 'Jazz']],

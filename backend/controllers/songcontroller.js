@@ -14,7 +14,7 @@ const { COMPARED_FIELDS } = require('../utils/catalogDifferences');
 const { findOrCreateDaySession } = require('../services/daySession');
 // Story 19.8 — shared normalizers (reject-to-null; INTEGER columns can't 500 on a
 // decimal / non-numeric / out-of-INT4 input). normalizeLanguage moved here too.
-const { normalizeInt, normalizeDurationSeconds, normalizeLanguage, normalizeMode, normalizeText } = require('../utils/normalize');
+const { normalizeInt, normalizeDurationSeconds, normalizeLanguage, normalizeMode, normalizeText, normalizeInstrumentTuning } = require('../utils/normalize');
 
 const normalizeCapo = (value) => {
   if (value === undefined) return undefined;
@@ -220,7 +220,7 @@ const createSong = async (req, res, next) => {
       instrument,
       instrumentLinks,
       instrumentDifficulty,
-      instrumentTuning,
+      instrumentTuning: normalizeInstrumentTuning(instrumentTuning),
       artist: normalizedArtist !== undefined ? normalizedArtist : null,
       album: normalizedAlbum !== undefined ? normalizedAlbum : null,
       language: normalizedLanguage !== undefined ? normalizedLanguage : null,
@@ -319,7 +319,7 @@ const updateSong = async (req, res, next) => {
       language: normalizedLanguage !== undefined ? normalizedLanguage : song.language,
       genre: genre !== undefined ? genre : song.genre,
       pitchStandard: normalizedPitch !== undefined ? normalizedPitch : song.pitchStandard,
-      instrumentTuning: instrumentTuning !== undefined ? instrumentTuning : song.instrumentTuning,
+      instrumentTuning: instrumentTuning !== undefined ? normalizeInstrumentTuning(instrumentTuning) : song.instrumentTuning,
       technique: technique !== undefined ? technique : song.technique,
       instrumentLinks: instrumentLinks !== undefined ? instrumentLinks : song.instrumentLinks,
       instrumentDifficulty: instrumentDifficulty !== undefined ? instrumentDifficulty : song.instrumentDifficulty,

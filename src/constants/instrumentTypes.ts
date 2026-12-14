@@ -33,9 +33,24 @@ export interface TuningOption {
   label: string;
 }
 
+// #306 — "no tuning set" IS standard tuning: an instrument's standard is never stored, it is
+// the empty choice, named with its notes. The back end folds an explicit standard to empty, so
+// it keeps the same list (backend/constants/standardTunings.js, guarded by a drift test).
+export const instrumentStandardTunings: Partial<Record<string, string>> = {
+  Guitar: 'EADGBE',
+  Bass: 'EADG',
+  Ukulele: 'GCEA',
+  Violin: 'GDAE',
+};
+
+// An instrument given tunings but no standard yet still gets a readable empty choice.
+export const standardTuningLabel = (instrument: string) => {
+  const notes = instrumentStandardTunings[instrument];
+  return notes ? `Standard (${notes})` : 'Standard tuning';
+};
+
 export const instrumentTuningsMap: Record<string, TuningOption[]> = {
   'Guitar': [
-    { value: 'EADGBE', label: 'EADGBE (Standard)' },
     { value: 'DADGBE', label: 'DADGBE (Drop D)' },
     { value: 'EbAbDbGbBbEb', label: 'EbAbDbGbBbEb (Half-step down)' },
     { value: 'DADGAD', label: 'DADGAD' },
@@ -43,24 +58,18 @@ export const instrumentTuningsMap: Record<string, TuningOption[]> = {
     { value: 'Other', label: 'Other' },
   ],
   'Bass': [
-    { value: 'EADG', label: 'EADG (Standard 4-string)' },
-    { value: 'BEADG', label: 'BEADG (Standard 5-string)' },
-    { value: 'BEADGC', label: 'BEADGC (Standard 6-string)' },
+    { value: 'BEADG', label: 'BEADG (5-string)' },
+    { value: 'BEADGC', label: 'BEADGC (6-string)' },
     { value: 'DADG', label: 'DADG (Drop D 4-string)' },
     { value: 'EbAbDbGb', label: 'EbAbDbGb (Half-step down 4-string)' },
     { value: 'BbEbAbDbGb', label: 'BbEbAbDbGb (Half-step down 5-string)' },
     { value: 'Other', label: 'Other' },
   ],
   'Ukulele': [
-    { value: 'GCEA', label: 'GCEA (Standard)' },
     { value: 'DGBE', label: 'DGBE (Low G)' },
     { value: 'Other', label: 'Other' },
   ],
   'Violin': [
-    { value: 'GDAE', label: 'GDAE (Standard)' },
-    { value: 'Other', label: 'Other' },
-  ],
-  'Other': [
     { value: 'Other', label: 'Other' },
   ],
 };

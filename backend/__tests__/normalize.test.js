@@ -1,4 +1,4 @@
-const { normalizeInt, normalizeDurationSeconds, normalizeLanguage, normalizeMode } = require('../utils/normalize');
+const { normalizeInt, normalizeDurationSeconds, normalizeLanguage, normalizeMode, normalizeInstrumentTuning } = require('../utils/normalize');
 
 describe('normalizeInt', () => {
   const bounds = { min: 1, max: 1000 };
@@ -96,5 +96,23 @@ describe('normalizeMode', () => {
     expect(normalizeMode('   ')).toBeNull();
     expect(normalizeMode(5)).toBeNull();
     expect(normalizeMode(['Major'])).toBeNull();
+  });
+});
+
+// #306 — "no tuning set" IS standard tuning: an explicit standard is stored as no tuning.
+describe('normalizeInstrumentTuning', () => {
+  test('an explicit standard is folded to no tuning, for each instrument', () => {
+    expect(normalizeInstrumentTuning({ Guitar: 'EADGBE', Bass: 'EADG', Ukulele: 'GCEA', Violin: 'GDAE' })).toEqual({});
+  });
+  test('the Other instrument has no tuning: its key is dropped', () => {
+    expect(normalizeInstrumentTuning({ Other: 'Other', Guitar: 'DADGBE' })).toEqual({ Guitar: 'DADGBE' });
+  });
+  test('every other tuning is kept as sent, including an instrument\'s "Other"', () => {
+    const tuning = { Guitar: 'Other', Bass: 'BEADG', Ukulele: 'DGBE', Violin: null };
+    expect(normalizeInstrumentTuning(tuning)).toEqual({ Guitar: 'Other', Bass: 'BEADG', Ukulele: 'DGBE', Violin: null });
+  });
+  test('undefined (absent on a partial update) and null pass through', () => {
+    expect(normalizeInstrumentTuning(undefined)).toBeUndefined();
+    expect(normalizeInstrumentTuning(null)).toBeNull();
   });
 });
