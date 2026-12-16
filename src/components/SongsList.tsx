@@ -107,8 +107,10 @@ export interface SongsListProps {
   setCapoFilter: (f: number | '') => void;
   setTuningFilter: (f: string) => void;
   toggleTechniqueFilter: (t: string) => void;
+  clearTechniqueFilters: () => void;
   setTechniqueMatchMode: (m: 'all' | 'any') => void;
   toggleGenreFilter: (g: string) => void;
+  clearGenreFilters: () => void;
   setGenreMatchMode: (m: 'all' | 'any') => void;
   setKeyFilter: (f: string) => void;
   setBpmMinFilter: (v: string) => void;
@@ -119,6 +121,7 @@ export interface SongsListProps {
   setTimeSignatureFilter: (f: string) => void;
   setModeFilter: (f: string) => void;
   toggleLanguageFilter: (l: string) => void;
+  clearLanguageFilters: () => void;
   setLanguageMatchMode: (m: 'all' | 'any') => void;
   setLanguageAccordionOpen: (o: boolean) => void;
   setSidebarExpanded: (e: boolean) => void;
@@ -246,8 +249,10 @@ export default function SongsList(props: SongsListProps) {
           setCapoFilter={props.setCapoFilter}
           setTuningFilter={props.setTuningFilter}
           toggleTechniqueFilter={props.toggleTechniqueFilter}
+          clearTechniqueFilters={props.clearTechniqueFilters}
           setTechniqueMatchMode={props.setTechniqueMatchMode}
           toggleGenreFilter={props.toggleGenreFilter}
+          clearGenreFilters={props.clearGenreFilters}
           setGenreMatchMode={props.setGenreMatchMode}
           setKeyFilter={props.setKeyFilter}
           setBpmMinFilter={props.setBpmMinFilter}
@@ -258,6 +263,7 @@ export default function SongsList(props: SongsListProps) {
           setTimeSignatureFilter={props.setTimeSignatureFilter}
           setModeFilter={props.setModeFilter}
           toggleLanguageFilter={props.toggleLanguageFilter}
+          clearLanguageFilters={props.clearLanguageFilters}
           setLanguageMatchMode={props.setLanguageMatchMode}
           setLanguageAccordionOpen={props.setLanguageAccordionOpen}
           playlists={props.playlists}

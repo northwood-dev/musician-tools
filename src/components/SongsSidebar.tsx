@@ -21,6 +21,16 @@ import {
 import { cn } from '../utils/cn';
 import { keyOptions, modeOptions, timeSignatureOptions } from '../utils/songFieldOptions';
 
+// A section's own "Clear" (#290), shown only while the section filters: the section's title
+// already says what it clears; a screen reader hears "Clear Genre".
+function ClearSection({ id, onClear }: { id: FilterSectionId; onClear: () => void }) {
+  return (
+    <button type="button" className="btn-secondary btn-sm" aria-label={`Clear ${FILTER_SECTION_TITLES[id]}`} onClick={onClear}>
+      Clear
+    </button>
+  );
+}
+
 // The small caption above a filter's control.
 const FILTER_LABEL = 'mb-between-sm text-xs font-semibold text-text-muted';
 
@@ -122,8 +132,10 @@ export interface SongsSidebarProps {
   setCapoFilter: (f: number | '') => void;
   setTuningFilter: (f: string) => void;
   toggleTechniqueFilter: (t: string) => void;
+  clearTechniqueFilters: () => void;
   setTechniqueMatchMode: (m: 'all' | 'any') => void;
   toggleGenreFilter: (g: string) => void;
+  clearGenreFilters: () => void;
   setGenreMatchMode: (m: 'all' | 'any') => void;
   setKeyFilter: (f: string) => void;
   setBpmMinFilter: (v: string) => void;
@@ -134,6 +146,7 @@ export interface SongsSidebarProps {
   setTimeSignatureFilter: (f: string) => void;
   setModeFilter: (f: string) => void;
   toggleLanguageFilter: (l: string) => void;
+  clearLanguageFilters: () => void;
   setLanguageMatchMode: (m: 'all' | 'any') => void;
 
   // Data
@@ -233,19 +246,18 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               />
             </div>
 
-            <div className="pt-inside-sm">
-              <button
-                type="button"
-                className="btn-secondary btn-sm"
-                onClick={() => {
-                  props.setInstrumentFilter('');
-                  props.setMyInstrumentFilter('');
-                  props.setInstrumentDifficultyFilter('');
-                }}
-              >
-                Clear filters
-              </button>
-            </div>
+            {(props.instrumentFilter || props.myInstrumentFilter || props.instrumentDifficultyFilter !== '') && (
+              <div className="pt-inside-sm">
+                <ClearSection
+                  id="instrument"
+                  onClear={() => {
+                    props.setInstrumentFilter('');
+                    props.setMyInstrumentFilter('');
+                    props.setInstrumentDifficultyFilter('');
+                  }}
+                />
+              </div>
+            )}
           </FilterSection>
           ),
     playlist:
@@ -267,13 +279,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
             />
             {props.playlistFilter && (
               <div className="pt-inside-xs">
-                <button
-                  type="button"
-                  className="btn-secondary btn-sm"
-                  onClick={() => props.setPlaylistFilter('')}
-                >
-                  Clear filter
-                </button>
+                <ClearSection id="playlist" onClear={() => props.setPlaylistFilter('')} />
               </div>
             )}
           </FilterSection>
@@ -396,15 +402,11 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                       </label>
                     </div>
                   </div>
-                  <div className="mt-between-md">
-                    <button
-                      type="button"
-                      className="btn-secondary btn-sm"
-                      onClick={() => props.toggleTechniqueFilter('')}
-                    >
-                      Clear filters
-                    </button>
-                  </div>
+                  {props.technicianFilters.size > 0 && (
+                    <div className="mt-between-md">
+                      <ClearSection id="technique" onClear={props.clearTechniqueFilters} />
+                    </div>
+                  )}
                 </>
               )}
             </FilterSection>
@@ -465,15 +467,11 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                     </label>
                   </div>
                 </div>
-                <div className="mt-between-md">
-                  <button
-                    type="button"
-                    className="btn-secondary btn-sm"
-                    onClick={() => props.toggleGenreFilter('')}
-                  >
-                    Clear filters
-                  </button>
-                </div>
+                {props.genreFilters.size > 0 && (
+                  <div className="mt-between-md">
+                    <ClearSection id="genre" onClear={props.clearGenreFilters} />
+                  </div>
+                )}
               </>
             )}
           </FilterSection>
@@ -541,15 +539,11 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                 )}
               </>
             )}
-            <div className="mt-between-md">
-              <button
-                type="button"
-                className="btn-secondary btn-sm"
-                onClick={() => props.toggleLanguageFilter('')}
-              >
-                Clear filters
-              </button>
-            </div>
+            {props.languageFilters.size > 0 && (
+              <div className="mt-between-md">
+                <ClearSection id="language" onClear={props.clearLanguageFilters} />
+              </div>
+            )}
           </FilterSection>
           ),
     key:

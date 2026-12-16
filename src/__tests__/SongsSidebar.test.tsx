@@ -64,8 +64,10 @@ function makeProps(overrides: Partial<SongsSidebarProps> = {}): SongsSidebarProp
     setCapoFilter: jest.fn(),
     setTuningFilter: jest.fn(),
     toggleTechniqueFilter: jest.fn(),
+    clearTechniqueFilters: jest.fn(),
     setTechniqueMatchMode: jest.fn(),
     toggleGenreFilter: jest.fn(),
+    clearGenreFilters: jest.fn(),
     setGenreMatchMode: jest.fn(),
     setKeyFilter: jest.fn(),
     setBpmMinFilter: jest.fn(),
@@ -76,6 +78,7 @@ function makeProps(overrides: Partial<SongsSidebarProps> = {}): SongsSidebarProp
     setTimeSignatureFilter: jest.fn(),
     setModeFilter: jest.fn(),
     toggleLanguageFilter: jest.fn(),
+    clearLanguageFilters: jest.fn(),
     setLanguageMatchMode: jest.fn(),
 
     // Data
@@ -121,4 +124,38 @@ test('mobileFiltersOpen gates the filters below lg (hidden class), always shown 
 
   rerender(<SongsSidebar {...makeProps({ mobileFiltersOpen: true })} />);
   expect(body().className.split(/\s+/)).not.toContain('hidden');
+});
+// #290: each module's own "Clear" (named "Clear <module>"), only while the module filters.
+const OPEN = {
+  filtersAccordionOpen: true, playlistAccordionOpen: true, techniqueAccordionOpen: true,
+  genreAccordionOpen: true, languageAccordionOpen: true,
+};
+test('no module shows a "Clear" while it filters nothing', () => {
+  render(<SongsSidebar {...makeProps({
+    ...OPEN, genreOptions: ['Rock'], languageFilterOptions: [], // no languages at all: no Clear either
+    playlists: [{ uid: 'p1', name: 'Gig' }],
+  })} />);
+  expect(screen.queryByRole('button', { name: /^Clear/ })).not.toBeInTheDocument();
+});
+
+test('a module that filters shows "Clear", named after it, which clears that module', () => {
+  const props = makeProps({
+    ...OPEN, instrumentFilter: 'Guitar', genreOptions: ['Rock'], genreFilters: new Set(['Rock']),
+    languageFilterOptions: ['French'], languageFilters: new Set(['French']),
+    availableTechniqueFilters: ['Tapping'], technicianFilters: new Set(['Tapping']),
+    playlists: [{ uid: 'p1', name: 'Gig' }], playlistFilter: 'p1',
+  });
+  render(<SongsSidebar {...props} />);
+  for (const name of ['Instrument', 'Playlist', 'Technique', 'Genre', 'Language']) {
+    expect(screen.getByRole('button', { name: `Clear ${name}` })).toHaveTextContent(/^Clear$/);
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Clear Genre' }));
+  expect(props.clearGenreFilters).toHaveBeenCalled();
+  expect(props.toggleGenreFilter).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Clear Language' }));
+  expect(props.clearLanguageFilters).toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Clear Technique' }));
+  expect(props.clearTechniqueFilters).toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Clear Playlist' }));
+  expect(props.setPlaylistFilter).toHaveBeenCalledWith('');
 });

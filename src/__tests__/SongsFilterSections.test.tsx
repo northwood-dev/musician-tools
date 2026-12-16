@@ -585,3 +585,33 @@ test('never customised, with Guitar chosen: still the four defaults (Capo and th
   customize();
   expect(within(hiddenFilters()).getByRole('button', { name: 'Add Capo' })).toBeInTheDocument();
 });
+
+// #290: a module's "Clear" empties that module (it used to toggle an empty value in).
+test('"Clear" under Genre removes every genre filter, and the songs come back', async () => {
+  accountLayout(['genre']);
+  localStorage.setItem('songsGenreAccordionOpen', 'true');
+  localStorage.setItem('songsGenreFilters', JSON.stringify(['Rock']));
+  renderSongs();
+  await screen.findByRole('button', { name: 'Remove Rock' });
+  await settle();
+  fireEvent.click(screen.getByRole('button', { name: 'Clear Genre' }));
+  await settle();
+  expect(screen.queryByRole('button', { name: /^Remove / })).not.toBeInTheDocument();
+  expect(screen.getByText('Beta')).toBeInTheDocument();
+  expect(JSON.parse(localStorage.getItem('songsGenreFilters')!)).toEqual([]);
+  expect(screen.queryByRole('button', { name: 'Clear Genre' })).not.toBeInTheDocument();
+});
+
+// The old "Clear filters" left an empty value in the browser copy: it must not come back as a
+// blank chip.
+test('an empty genre, technique or language saved by the old "Clear filters" is ignored', async () => {
+  localStorage.setItem('songsGenreFilters', JSON.stringify(['Rock', '']));
+  localStorage.setItem('songsLanguageFilters', JSON.stringify(['']));
+  localStorage.setItem('songsTechniqueFilters', JSON.stringify(['']));
+  renderSongs();
+  await screen.findByRole('button', { name: 'Remove Rock' });
+  await settle();
+  const row = screen.getByRole('group', { name: 'Active filters' });
+  const chips = within(row).getAllByRole('button').filter(b => b.getAttribute('aria-label')?.startsWith('Remove'));
+  expect(chips.map(b => b.getAttribute('aria-label'))).toEqual(['Remove Rock']);
+});
