@@ -7,7 +7,7 @@ const { listenOnLoopback, close } = require('./support/listenOnLoopback');
 // handler mirroring utils/mountSite.js ({ status, message }). Each test builds its own app;
 // loginLimiter and emailSendLimiter are distinct instances with distinct stores,
 // so they don't contaminate each other. It listens on 127.0.0.1 (#21: never through
-// supertest's request(server)); every server opened is closed after its test.
+// supertest's request(app)); every server opened is closed after its test.
 const servers = [];
 afterEach(async () => { await Promise.all(servers.splice(0).map(close)); });
 

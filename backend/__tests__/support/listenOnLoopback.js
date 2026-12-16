@@ -5,15 +5,21 @@ const http = require('http');
 // local agent, a device helper…), the system can still give that port to the test's server on
 // ::, and the request lands in the other program: a 404, 401, 501 or a hung-up socket, at
 // random. Listening on 127.0.0.1 itself, the system only hands out a port that is free there.
-// Use: const server = await listenOnLoopback(app); request(server)…; then server.close().
+// Use: const server = await listenOnLoopback(app); request(server)…; then await close(server).
+// loopbackGuard.test.js refuses a test that goes around it.
 function listenOnLoopback(app) {
   const server = http.createServer(app);
   return new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(0, '127.0.0.1', () => resolve(server));
+    server.listen(0, '127.0.0.1', () => {
+      server.off('error', reject);
+      resolve(server);
+    });
   });
 }
 
-const close = (server) => new Promise((resolve) => server.close(() => resolve()));
+const close = (server) => new Promise((resolve, reject) => {
+  server.close((error) => (error ? reject(error) : resolve()));
+});
 
 module.exports = { listenOnLoopback, close };

@@ -9,7 +9,7 @@ const { listenOnLoopback, close } = require('./support/listenOnLoopback');
 // #104: the end of the server wiring (static files, API, page fallback, error handler), mounted
 // here on a minimal app because the server itself connects to the database when imported.
 let publicDir;
-// The app listens on 127.0.0.1 (#21: never through supertest's request(server)).
+// The app listens on 127.0.0.1 (#21: never through supertest's request(app)).
 let server;
 
 beforeAll(async () => {

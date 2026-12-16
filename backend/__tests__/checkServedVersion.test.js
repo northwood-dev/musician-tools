@@ -21,21 +21,22 @@ function scriptedFetch(answers) {
 const json = (version) => ({ status: 200, body: JSON.stringify({ version }) });
 // For a test that ends on a match: a wide deadline, never reached (it resolves as soon as the
 // expected version is served), so a loaded machine can't make it fail (#21: 200 ms was missed
-// under load). The tests that end at the deadline give their own short one.
-const fast = { timeoutMs: 10_000, intervalMs: 1 };
+// under load). Under Jest's own 5 s, so a match that never comes still fails with the
+// function's message. The tests that end at the deadline give their own short one.
+const untilMatch = { timeoutMs: 2_000, intervalMs: 1 };
 
 describe('checkServedVersion (does production serve the deployed version?)', () => {
   test('resolves when the right version is served first time', async () => {
     const fetch = scriptedFetch([json('2.11.0')]);
     await expect(
-      checkServedVersion({ url: VERSION_URL, expected: '2.11.0', fetch, ...fast }),
+      checkServedVersion({ url: VERSION_URL, expected: '2.11.0', fetch, ...untilMatch }),
     ).resolves.toBeUndefined();
   });
 
   test('waits while the old version is still served, then resolves on the new one', async () => {
     const fetch = scriptedFetch([json('2.10.1'), json('2.10.1'), json('2.11.0')]);
     await expect(
-      checkServedVersion({ url: VERSION_URL, expected: '2.11.0', fetch, ...fast }),
+      checkServedVersion({ url: VERSION_URL, expected: '2.11.0', fetch, ...untilMatch }),
     ).resolves.toBeUndefined();
   });
 
@@ -43,14 +44,14 @@ describe('checkServedVersion (does production serve the deployed version?)', () 
     const html = { status: 200, body: '<!doctype html><html></html>' };
     const fetch = scriptedFetch([html, json('2.11.0')]);
     await expect(
-      checkServedVersion({ url: VERSION_URL, expected: '2.11.0', fetch, ...fast }),
+      checkServedVersion({ url: VERSION_URL, expected: '2.11.0', fetch, ...untilMatch }),
     ).resolves.toBeUndefined();
   });
 
   test('retries on a non-2xx status, then resolves', async () => {
     const fetch = scriptedFetch([{ status: 404, body: 'Not Found' }, json('2.11.0')]);
     await expect(
-      checkServedVersion({ url: VERSION_URL, expected: '2.11.0', fetch, ...fast }),
+      checkServedVersion({ url: VERSION_URL, expected: '2.11.0', fetch, ...untilMatch }),
     ).resolves.toBeUndefined();
   });
 
@@ -64,7 +65,7 @@ describe('checkServedVersion (does production serve the deployed version?)', () 
   test('retries on a network error (machine still waking up), then resolves', async () => {
     const fetch = scriptedFetch([new Error('ECONNRESET'), json('2.11.0')]);
     await expect(
-      checkServedVersion({ url: VERSION_URL, expected: '2.11.0', fetch, ...fast }),
+      checkServedVersion({ url: VERSION_URL, expected: '2.11.0', fetch, ...untilMatch }),
     ).resolves.toBeUndefined();
   });
 
@@ -81,7 +82,7 @@ describe('checkServedVersion (does production serve the deployed version?)', () 
       return { ok: true, status: 200, text: async () => JSON.stringify({ version: '2.11.0' }) };
     };
     await expect(
-      checkServedVersion({ url: VERSION_URL, expected: '2.11.0', fetch, ...fast }),
+      checkServedVersion({ url: VERSION_URL, expected: '2.11.0', fetch, ...untilMatch }),
     ).resolves.toBeUndefined();
   });
 
