@@ -94,11 +94,11 @@ function makeProps(overrides: Partial<SongsSidebarProps> = {}): SongsSidebarProp
 test('renders time signature and BPM accordions and toggles open state', () => {
   const props = makeProps();
   render(<SongsSidebar {...props} />);
-  const tsButton = screen.getByText('Time signature filters');
+  const tsButton = screen.getByText('Time signature');
   fireEvent.click(tsButton);
   expect(props.setTimeSignatureAccordionOpen).toHaveBeenCalledWith(true);
 
-  const bpmButton = screen.getByText('BPM filters');
+  const bpmButton = screen.getByText('BPM');
   fireEvent.click(bpmButton);
   expect(props.setBpmAccordionOpen).toHaveBeenCalledWith(true);
 });

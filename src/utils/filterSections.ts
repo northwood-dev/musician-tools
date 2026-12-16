@@ -29,21 +29,21 @@ export const DEFAULT_FILTER_SECTIONS: readonly FilterSectionId[] = [
   'instrument', 'playlist', 'difficulty', 'capo', 'tuning', 'technique', 'genre', 'language',
 ];
 
-/** The sidebar title of each section, also listed in the "+ Add filter" menu. */
+/** The short sidebar title of each section (#340), also listed in the "+ Add filter" menu. */
 export const FILTER_SECTION_TITLES: Record<FilterSectionId, string> = {
-  instrument: 'Instrument filters',
-  playlist: 'Playlist filters',
-  difficulty: 'Difficulty filter',
-  capo: 'Capo filter',
-  tuning: 'Tuning filters',
-  technique: 'Technique filters',
-  genre: 'Genre filters',
-  language: 'Filter by language',
-  key: 'Key filters',
-  mode: 'Mode filters',
-  timeSignature: 'Time signature filters',
-  bpm: 'BPM filters',
-  pitch: 'Pitch standard filters',
+  instrument: 'Instrument',
+  playlist: 'Playlist',
+  difficulty: 'Difficulty',
+  capo: 'Capo',
+  tuning: 'Tuning',
+  technique: 'Technique',
+  genre: 'Genre',
+  language: 'Language',
+  key: 'Key',
+  mode: 'Mode',
+  timeSignature: 'Time signature',
+  bpm: 'BPM',
+  pitch: 'Pitch standard',
 };
 
 /** Why an instrument-dependent section doesn't show right now, for the "+ Add filter"

@@ -5,7 +5,7 @@ import { Disclosure } from './Disclosure';
 function Demo({ initial = false, aside, lead }: { initial?: boolean; aside?: React.ReactNode; lead?: React.ReactNode }) {
   const [open, setOpen] = useState(initial);
   return (
-    <Disclosure title="Genre filters" open={open} onToggle={() => setOpen(o => !o)} aside={aside} lead={lead}>
+    <Disclosure title="Genre" open={open} onToggle={() => setOpen(o => !o)} aside={aside} lead={lead}>
       <p>Body content</p>
     </Disclosure>
   );
@@ -13,14 +13,14 @@ function Demo({ initial = false, aside, lead }: { initial?: boolean; aside?: Rea
 
 test('the header is a button named by its title, collapsed by default here', () => {
   render(<Demo />);
-  const header = screen.getByRole('button', { name: 'Genre filters' });
+  const header = screen.getByRole('button', { name: 'Genre' });
   expect(header).toHaveAttribute('aria-expanded', 'false');
   expect(screen.queryByText('Body content')).not.toBeInTheDocument();
 });
 
 test('toggling the header shows the body, linked by aria-controls, and hides it again', () => {
   render(<Demo />);
-  const header = screen.getByRole('button', { name: 'Genre filters' });
+  const header = screen.getByRole('button', { name: 'Genre' });
   fireEvent.click(header);
   expect(header).toHaveAttribute('aria-expanded', 'true');
   const body = screen.getByText('Body content').parentElement!;
@@ -38,21 +38,21 @@ test('the arrow toggles too, is drawn (not a glyph), and is hidden from assistiv
   expect(arrow.tagName.toLowerCase()).toBe('svg');
   expect(arrow).toHaveTextContent('');
   fireEvent.click(arrow);
-  expect(screen.getByRole('button', { name: 'Genre filters' })).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByRole('button', { name: 'Genre' })).toHaveAttribute('aria-expanded', 'true');
 });
 
 test('content on the right is rendered and stays outside the header button', () => {
   render(<Demo initial aside={<button type="button">Mark as played</button>} />);
   expect(screen.getByRole('button', { name: 'Mark as played' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Genre filters' })).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByRole('button', { name: 'Genre' })).toHaveAttribute('aria-expanded', 'true');
   expect(screen.getByText('Body content')).toBeInTheDocument();
 });
 
 // #185: a drag handle sits on the LEFT of the title (northwood's request), outside the header button.
 test('content on the left comes before the title and stays outside the header button', () => {
-  render(<Demo lead={<button type="button">Move Genre filters</button>} />);
-  const handle = screen.getByRole('button', { name: 'Move Genre filters' });
-  const header = screen.getByRole('button', { name: 'Genre filters' });
+  render(<Demo lead={<button type="button">Move Genre</button>} />);
+  const handle = screen.getByRole('button', { name: 'Move Genre' });
+  const header = screen.getByRole('button', { name: 'Genre' });
   expect(header).not.toContainElement(handle);
   expect(handle.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
@@ -61,7 +61,7 @@ test('content on the left comes before the title and stays outside the header bu
 // handle, stays first); the row's own controls (aside) stay on the right.
 test('the arrow comes before the title, the aside controls after it', () => {
   const { container } = render(<Demo lead={<span>handle</span>} aside={<button type="button">Remove</button>} />);
-  const header = screen.getByRole('button', { name: 'Genre filters' });
+  const header = screen.getByRole('button', { name: 'Genre' });
   const arrow = container.querySelector('svg[aria-hidden="true"]')!;
   const handle = screen.getByText('handle');
   const remove = screen.getByRole('button', { name: 'Remove' });

@@ -22,8 +22,8 @@ const meta = { title: 'Layout/Disclosure' } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const SidebarClosed: Story = { render: () => <Demo initial={false} title="Genre filters" {...SIDEBAR}>Rock · Jazz · Metal</Demo> };
-export const SidebarOpen: Story = { render: () => <Demo initial title="Genre filters" {...SIDEBAR}>Rock · Jazz · Metal</Demo> };
+export const SidebarClosed: Story = { render: () => <Demo initial={false} title="Genre" {...SIDEBAR}>Rock · Jazz · Metal</Demo> };
+export const SidebarOpen: Story = { render: () => <Demo initial title="Genre" {...SIDEBAR}>Rock · Jazz · Metal</Demo> };
 export const FormDetails: Story = { render: () => <Demo initial title="Details" {...FORM}>Genres, key, BPM…</Demo> };
 export const WithContentOnTheRight: Story = {
   render: () => (

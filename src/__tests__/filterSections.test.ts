@@ -27,7 +27,7 @@ describe('resolveFilterSections', () => {
   });
 });
 
-test('each chip filter belongs to a section (My instrument lives in Instrument filters)', () => {
+test('each chip filter belongs to a section (My instrument lives in Instrument)', () => {
   expect(sectionOfFilter('myInstrument')).toBe('instrument');
   expect(sectionOfFilter('instrument')).toBe('instrument');
   expect(sectionOfFilter('timeSignature')).toBe('timeSignature');

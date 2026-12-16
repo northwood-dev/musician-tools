@@ -69,9 +69,9 @@ test('each section has its ⋮⋮ handle on the left of its name, its ✕ on the
   renderSongs();
   await screen.findByText('Alpha');
   await settle();
-  const handle = screen.getByRole('button', { name: 'Move Genre filters' });
-  const name = screen.getByRole('button', { name: 'Genre filters' });
-  const remove = screen.getByRole('button', { name: 'Remove Genre filters' });
+  const handle = screen.getByRole('button', { name: 'Move Genre' });
+  const name = screen.getByRole('button', { name: 'Genre' });
+  const remove = screen.getByRole('button', { name: 'Remove Genre' });
   expect(handle.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(name.compareDocumentPosition(remove) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
@@ -99,7 +99,7 @@ test('✕ removes a section, clears its active filter, and saves the layout', as
   await screen.findByRole('button', { name: 'Remove Rock' });
   await settle();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Remove Genre filters' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Genre' }));
   await settle();
   expect(shownSections()).toEqual(['instrument', 'playlist', 'language']);
   expect(screen.queryByRole('button', { name: 'Remove Rock' })).not.toBeInTheDocument();
@@ -117,10 +117,10 @@ test('"+ Add filter" lists the hidden sections; picking one adds it at the end, 
 
   openAddMenu();
   const menu = screen.getByRole('group', { name: 'Add a filter' });
-  expect(within(menu).getByRole('button', { name: /Difficulty filter/ })).toHaveTextContent('needs a song instrument');
-  expect(within(menu).queryByRole('button', { name: /Genre filters/ })).not.toBeInTheDocument();
+  expect(within(menu).getByRole('button', { name: /Difficulty/ })).toHaveTextContent('needs a song instrument');
+  expect(within(menu).queryByRole('button', { name: /Genre/ })).not.toBeInTheDocument();
 
-  fireEvent.click(within(menu).getByRole('button', { name: 'Key filters' }));
+  fireEvent.click(within(menu).getByRole('button', { name: 'Key' }));
   await settle();
   expect(shownSections()).toEqual(['genre', 'key']);
   expect(screen.getByRole('combobox', { name: 'Filter by key' })).toHaveTextContent('All keys'); // opened
@@ -163,7 +163,7 @@ test('removing every section leaves only "+ Add filter"', async () => {
   await screen.findByText('Alpha');
   await settle();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Remove Genre filters' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Genre' }));
   await settle();
   expect(shownSections()).toEqual([]);
   expect(screen.getByRole('button', { name: '+ Add filter' })).toBeInTheDocument();
@@ -176,7 +176,7 @@ test('a failed save says so and Retry sends the layout again', async () => {
   await screen.findByText('Alpha');
   await settle();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Remove Key filters' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Key' }));
   expect(await screen.findByText("Couldn't save your filter layout")).toBeInTheDocument();
   expect(shownSections()).toEqual(['genre']); // the screen keeps what the user did
 
@@ -218,7 +218,7 @@ test('a section moves down from the keyboard with its handle, and the order is s
   await settle();
 
   const rect = stackSectionBoxes();
-  const handle = screen.getByRole('button', { name: 'Move Genre filters' });
+  const handle = screen.getByRole('button', { name: 'Move Genre' });
   handle.focus();
   fireEvent.keyDown(handle, { key: ' ', code: 'Space' });
   await settle();
@@ -239,7 +239,7 @@ test('Escape cancels a keyboard move: nothing changes, nothing is saved', async 
   await settle();
   const rect = stackSectionBoxes();
   try {
-    const handle = screen.getByRole('button', { name: 'Move Genre filters' });
+    const handle = screen.getByRole('button', { name: 'Move Genre' });
     handle.focus();
     await press(handle, ' ', 'Space');
     await press(handle, 'ArrowDown');
@@ -258,12 +258,12 @@ test('keyboard moves are announced by section title', async () => {
   await settle();
   const rect = stackSectionBoxes();
   try {
-    const handle = screen.getByRole('button', { name: 'Move Genre filters' });
+    const handle = screen.getByRole('button', { name: 'Move Genre' });
     handle.focus();
     await press(handle, ' ', 'Space');
-    expect(await screen.findByText('Picked up Genre filters, position 1 of 3.')).toBeInTheDocument();
+    expect(await screen.findByText('Picked up Genre, position 1 of 3.')).toBeInTheDocument();
     await press(handle, 'ArrowDown');
-    expect(await screen.findByText('Genre filters moved to position 2 of 3.')).toBeInTheDocument();
+    expect(await screen.findByText('Genre moved to position 2 of 3.')).toBeInTheDocument();
     await press(handle, ' ', 'Space');
   } finally {
     rect.mockRestore();
@@ -281,8 +281,8 @@ test('quick changes are saved one after the other, the last layout last (never o
   await screen.findByText('Alpha');
   await settle();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Remove Key filters' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Remove Mode filters' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Key' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Mode' }));
   await settle();
   expect(profile.saveSonglistFilterSections).toHaveBeenCalledTimes(1); // the second waits
 
@@ -300,7 +300,7 @@ test('a section shown only because its filter is active is not saved into the la
   await settle();
   expect(shownSections()).toEqual(['genre', 'mode', 'key']);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Remove Mode filters' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Mode' }));
   await settle();
   expect(profile.saveSonglistFilterSections).toHaveBeenLastCalledWith(['genre']);
 });
@@ -315,19 +315,19 @@ test('the layout from the account wins over the browser copy', async () => {
   expect(localStorage.getItem('songsFilterSections')).toBe(JSON.stringify(['key']));
 });
 
-test('Instrument filters can move too, and the drop is announced', async () => {
+test('Instrument can move too, and the drop is announced', async () => {
   accountLayout(['instrument', 'genre']);
   renderSongs();
   await screen.findByText('Alpha');
   await settle();
   const rect = stackSectionBoxes();
   try {
-    const handle = screen.getByRole('button', { name: 'Move Instrument filters' });
+    const handle = screen.getByRole('button', { name: 'Move Instrument' });
     handle.focus();
     await press(handle, ' ', 'Space');
     await press(handle, 'ArrowDown');
     await press(handle, ' ', 'Space');
-    expect(await screen.findByText('Instrument filters dropped at position 2 of 2.')).toBeInTheDocument();
+    expect(await screen.findByText('Instrument dropped at position 2 of 2.')).toBeInTheDocument();
     expect(shownSections()).toEqual(['genre', 'instrument']);
     expect(profile.saveSonglistFilterSections).toHaveBeenLastCalledWith(['genre', 'instrument']);
   } finally {
@@ -341,10 +341,10 @@ test('announced positions count only the sections on screen', async () => {
   await settle();
   const rect = stackSectionBoxes();
   try {
-    const handle = screen.getByRole('button', { name: 'Move Genre filters' });
+    const handle = screen.getByRole('button', { name: 'Move Genre' });
     handle.focus();
     await press(handle, ' ', 'Space');
-    expect(await screen.findByText('Picked up Genre filters, position 3 of 4.')).toBeInTheDocument();
+    expect(await screen.findByText('Picked up Genre, position 3 of 4.')).toBeInTheDocument();
     await press(handle, 'Escape');
   } finally {
     rect.mockRestore();
@@ -361,13 +361,13 @@ test('with Piano chosen, the menu says Capo needs Guitar; with Drums, Tuning nee
 
   openAddMenu();
   let menu = screen.getByRole('group', { name: 'Add a filter' });
-  expect(within(menu).getByRole('button', { name: /Capo filter/ })).toHaveTextContent('needs Guitar as the song instrument');
-  expect(within(menu).getByRole('button', { name: /Difficulty filter/ })).not.toHaveTextContent('needs');
+  expect(within(menu).getByRole('button', { name: /Capo/ })).toHaveTextContent('needs Guitar as the song instrument');
+  expect(within(menu).getByRole('button', { name: /Difficulty/ })).not.toHaveTextContent('needs');
   fireEvent.keyDown(document, { key: 'Escape' });
 
   await chooseOption(screen.getByRole('combobox', { name: "Song's instrument" }), 'Drums');
   await settle();
   openAddMenu();
   menu = screen.getByRole('group', { name: 'Add a filter' });
-  expect(within(menu).getByRole('button', { name: /Tuning filters/ })).toHaveTextContent('needs an instrument with tunings');
+  expect(within(menu).getByRole('button', { name: /Tuning/ })).toHaveTextContent('needs an instrument with tunings');
 });

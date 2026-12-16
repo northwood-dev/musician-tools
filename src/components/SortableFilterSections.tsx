@@ -98,7 +98,7 @@ export function SortableSection({ id, children }: { id: FilterSectionId; childre
   );
 }
 
-/** The ⋮⋮ grip in a section header ("Move Genre filters"). */
+/** The ⋮⋮ grip in a section header ("Move Genre"). */
 export function SectionDragHandle({ id }: { id: FilterSectionId }) {
   const handle = useContext(HandleContext);
   if (!handle) return null;

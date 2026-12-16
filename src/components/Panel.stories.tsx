@@ -58,8 +58,8 @@ export const WhileSaving: Story = {
 export const TriggerWidth: Story = {
   render: () => (
     <Demo label="+ Add filter" size="sm" width="trigger">
-      <button type="button" className="block w-full px-inside-lg py-inside-sm text-left text-sm text-text-muted hover:bg-surface-hover">Key filters</button>
-      <button type="button" className="block w-full px-inside-lg py-inside-sm text-left text-sm text-text-muted hover:bg-surface-hover">Time signature filters</button>
+      <button type="button" className="block w-full px-inside-lg py-inside-sm text-left text-sm text-text-muted hover:bg-surface-hover">Key</button>
+      <button type="button" className="block w-full px-inside-lg py-inside-sm text-left text-sm text-text-muted hover:bg-surface-hover">Time signature</button>
     </Demo>
   ),
 };
