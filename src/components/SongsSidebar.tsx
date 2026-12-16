@@ -1,5 +1,5 @@
 import { NO_INSTRUMENT } from '../utils/songFilters';
-import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Card } from './Card';
 import { Disclosure } from './Disclosure';
 import { Field } from './Field';
@@ -8,17 +8,19 @@ import { SectionTitle } from './Section';
 import { CloseButton } from './CloseButton';
 import { ICON_BUTTON_RAISED_ROUND } from './iconButton';
 import { Notice } from './Notice';
-import { Panel, PANEL_ITEM } from './Panel';
 import { SidebarIcon } from './SidebarIcon';
 import { SectionDragHandle, SortableFilterSections, SortableSection } from './SortableFilterSections';
 import {
   FILTER_SECTION_IDS,
   FILTER_SECTION_TITLES,
-  sectionWaitingReason,
   type FilterSectionId,
 } from '../utils/filterSections';
 import { cn } from '../utils/cn';
 import { keyOptions, modeOptions, timeSignatureOptions } from '../utils/songFieldOptions';
+
+// #342: a hidden filter's "+ Name" chip in the "Customize filters" mode: the dashed accent
+// recipe of Sessions' "+ Add entry", with the fields' radius.
+const ADD_CHIP = 'inline-flex items-center gap-between-xs px-inside-md py-inside-xs rounded-lg border-2 border-dashed border-accent-border text-sm font-semibold text-accent-text hover:bg-accent-soft motion-safe:transition-colors';
 
 // The small caption above a filter's control.
 const FILTER_LABEL = 'mb-between-sm text-xs font-semibold text-text-muted';
@@ -159,12 +161,10 @@ export interface SongsSidebarProps {
 
 export default function SongsSidebar(props: SongsSidebarProps) {
   const { layout } = props;
-  const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const hiddenTitleId = useId();
   // #341: at rest the sidebar only filters; "Customize filters" shows the layout controls.
   const [customizing, setCustomizing] = useState(false);
   const dragging = useRef(false);
-  const addMenuOpenRef = useRef(false);
-  addMenuOpenRef.current = addMenuOpen;
   const customizeButton = useRef<HTMLButtonElement>(null);
   const doneButton = useRef<HTMLButtonElement>(null);
   const modeChanged = useRef(false);
@@ -175,17 +175,17 @@ export default function SongsSidebar(props: SongsSidebarProps) {
     (customizing ? doneButton : customizeButton).current?.focus();
   }, [customizing]);
   const setMode = (on: boolean) => { modeChanged.current = true; setCustomizing(on); };
-  // Escape leaves the mode, unless it is cancelling a keyboard move or closing the menu.
+  // Escape leaves the mode, unless it is cancelling a keyboard move.
   useEffect(() => {
     if (!customizing) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || dragging.current || addMenuOpenRef.current) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || dragging.current) return;
       setMode(false);
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [customizing]);
-  // #198: a section added from "+ Add filter" opens, ready to use.
+  // #198: a section added (its chip, #342) opens, ready to use once the edit mode is left.
   const openSection: Record<FilterSectionId, (open: boolean) => void> = {
     instrument: props.setFiltersAccordionOpen,
     playlist: props.setPlaylistAccordionOpen,
@@ -701,7 +701,6 @@ export default function SongsSidebar(props: SongsSidebarProps) {
   };
   const order = props.sections ?? FILTER_SECTION_IDS;
   const hidden = FILTER_SECTION_IDS.filter(id => !order.includes(id));
-  const waitingReason = (id: FilterSectionId) => sectionWaitingReason(id, props);
   return (
     <Card
       as="aside"
@@ -789,41 +788,29 @@ export default function SongsSidebar(props: SongsSidebarProps) {
             </button>
           )}
           {editing && layout && (
-            // #315: the floating panel again, portalled above the page, so the sidebar's
-            // overflow-hidden (its collapse animation) no longer clips it: the inline variant
-            // (#198) is no longer needed here.
-            <Panel
-              open={addMenuOpen}
-              onOpenChange={setAddMenuOpen}
-              size="sm"
-              // As wide as its full-width button, so no filter name wraps (#315).
-              width="trigger"
-              trigger={<button type="button" className="btn-secondary w-full">+ Add filter</button>}
-            >
-              <div role="group" aria-label="Add a filter">
-                {hidden.length === 0 && (
-                  <p className="px-inside-lg py-inside-sm text-sm text-text-subtle">Every filter is already shown.</p>
-                )}
-                {hidden.map(id => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => { layout.onAdd(id); openSection[id](true); setAddMenuOpen(false); }}
-                    className={PANEL_ITEM}
-                  >
-                    {FILTER_SECTION_TITLES[id]}
-                    {waitingReason(id) && (
-                      <span className="block text-xs text-text-subtle">{waitingReason(id)}</span>
-                    )}
-                  </button>
-                ))}
-              </div>
-              <div className="border-t border-border-subtle px-inside-lg pt-inside-sm pb-inside-xs">
-                <button type="button" className="btn-link" onClick={() => { layout.onReset(); setAddMenuOpen(false); }}>
-                  Reset to default
-                </button>
-              </div>
-            </Panel>
+            // #342: the hidden filters, one chip each, then "Reset to default".
+            <div className="space-y-between-sm">
+              {hidden.length > 0 && (
+                <div role="group" aria-labelledby={hiddenTitleId} className="space-y-between-sm">
+                  <SectionTitle id={hiddenTitleId} level={3} size="caps">Hidden filters</SectionTitle>
+                  <div className="flex flex-wrap gap-between-sm">
+                    {hidden.map(id => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => { layout.onAdd(id); openSection[id](true); }}
+                        className={ADD_CHIP}
+                      >
+                        <span aria-hidden="true">+</span><span className="sr-only">Add </span>{FILTER_SECTION_TITLES[id]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <button type="button" className="btn-link" onClick={layout.onReset}>
+                Reset to default
+              </button>
+            </div>
           )}
         </div>
     </Card>

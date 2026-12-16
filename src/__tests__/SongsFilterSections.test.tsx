@@ -1,7 +1,5 @@
-import { screen, fireEvent, within, act, waitFor } from '@testing-library/react';
+import { screen, fireEvent, within, act } from '@testing-library/react';
 import { renderSongs } from '../test/renderSongs';
-import { pressOutside } from '../test/pressOutside';
-import { chooseOption } from '../test/chooseOption';
 
 // #185 / #198: the user adds and removes Songlist sidebar sections; the layout is saved on the account.
 jest.mock('../services/songService', () => ({
@@ -47,7 +45,8 @@ const sidebar = () => document.getElementById('songs-sidebar')!;
 const shownSections = () =>
   Array.from(sidebar().querySelectorAll<HTMLElement>('[data-filter-section]')).map(el => el.dataset.filterSection);
 const settle = () => act(() => new Promise(r => setTimeout(r, 0)));
-const openAddMenu = () => fireEvent.click(screen.getByRole('button', { name: '+ Add filter' }));
+// #342: the hidden filters, as chips under "Hidden filters" in the edit mode.
+const hiddenFilters = () => screen.getByRole('group', { name: 'Hidden filters' });
 // #341: the layout controls only show in the "Customize filters" edit mode.
 const customize = () => fireEvent.click(screen.getByRole('button', { name: 'Customize filters' }));
 const done = () => fireEvent.click(screen.getByRole('button', { name: 'Done' }));
@@ -172,44 +171,34 @@ test('✕ removes a section, clears its active filter, and saves the layout', as
   ]);
 });
 
-test('"+ Add filter" lists the hidden sections; picking one adds it at the end, open, and saves', async () => {
+test('edit mode lists every hidden filter as a chip; a chip adds its section at the end, open, and saves', async () => {
   accountLayout(['genre']);
   renderSongs();
   await screen.findByText('Alpha');
   await settle();
+  expect(screen.queryByRole('group', { name: 'Hidden filters' })).not.toBeInTheDocument(); // at rest
   customize();
 
-  openAddMenu();
-  const menu = screen.getByRole('group', { name: 'Add a filter' });
-  expect(within(menu).getByRole('button', { name: /Difficulty/ })).toHaveTextContent('needs a song instrument');
-  expect(within(menu).queryByRole('button', { name: /Genre/ })).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Hidden filters' })).toBeInTheDocument();
+  // Each chip reads "+ Name" on screen and "Add Name" to a screen reader.
+  const chips = within(hiddenFilters()).getAllByRole('button');
+  expect(chips.map(b => b.textContent)).toEqual([
+    'Instrument', 'Playlist', 'Difficulty', 'Capo', 'Tuning', 'Technique',
+    'Language', 'Key', 'Mode', 'Time signature', 'BPM', 'Pitch standard',
+  ].map(name => `+Add ${name}`));
+  expect(within(hiddenFilters()).getByRole('button', { name: 'Add Key' })).toHaveTextContent(/^\+/);
+  expect(screen.queryByRole('button', { name: '+ Add filter' })).not.toBeInTheDocument();
 
-  fireEvent.click(within(menu).getByRole('button', { name: 'Key' }));
+  fireEvent.click(within(hiddenFilters()).getByRole('button', { name: 'Add Key' }));
   await settle();
   expect(shownSections()).toEqual(['genre', 'key']);
-  expect(screen.queryByRole('group', { name: 'Add a filter' })).not.toBeInTheDocument();
+  expect(within(hiddenFilters()).queryByRole('button', { name: 'Add Key' })).not.toBeInTheDocument();
+  expect(profile.saveSonglistFilterSections).toHaveBeenLastCalledWith(['genre', 'key']);
   done();
   expect(screen.getByRole('combobox', { name: 'Filter by key' })).toHaveTextContent('All keys'); // opened
-  expect(profile.saveSonglistFilterSections).toHaveBeenLastCalledWith(['genre', 'key']);
 });
 
-test('the "+ Add filter" menu closes on Escape and on an outside click', async () => {
-  renderSongs();
-  await screen.findByText('Alpha');
-  await settle();
-  customize();
-
-  openAddMenu();
-  fireEvent.keyDown(document, { key: 'Escape' });
-  expect(screen.queryByRole('group', { name: 'Add a filter' })).not.toBeInTheDocument();
-  await waitFor(() => expect(screen.getByRole('button', { name: '+ Add filter' })).toHaveFocus());
-
-  openAddMenu();
-  await pressOutside(document.body);
-  expect(screen.queryByRole('group', { name: 'Add a filter' })).not.toBeInTheDocument();
-});
-
-test('"Reset to default" brings the default back, keeping a section whose filter is active', async () => {
+test('"Reset to default", under the chips, brings the default back, keeping a section whose filter is active', async () => {
   accountLayout(['mode']);
   localStorage.setItem('songsKeyFilter', 'C');
   renderSongs();
@@ -217,14 +206,28 @@ test('"Reset to default" brings the default back, keeping a section whose filter
   await settle();
   customize();
 
-  openAddMenu();
-  fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }));
+  const reset = screen.getByRole('button', { name: 'Reset to default' });
+  expect(hiddenFilters().compareDocumentPosition(reset) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  fireEvent.click(reset);
   await settle();
   expect(shownSections()).toEqual(['instrument', 'playlist', 'genre', 'language', 'key']);
   expect(profile.saveSonglistFilterSections).toHaveBeenLastCalledWith(null);
 });
 
-test('removing every section leaves only "+ Add filter" in the edit mode', async () => {
+test('with every filter shown, no "Hidden filters" block', async () => {
+  accountLayout([
+    'instrument', 'playlist', 'difficulty', 'capo', 'tuning', 'technique', 'genre',
+    'language', 'key', 'mode', 'timeSignature', 'bpm', 'pitch',
+  ]);
+  renderSongs();
+  await screen.findByText('Alpha');
+  await settle();
+  customize();
+  expect(screen.queryByRole('heading', { name: 'Hidden filters' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Reset to default' })).toBeInTheDocument();
+});
+
+test('removing every section leaves every filter as a chip', async () => {
   accountLayout(['genre']);
   renderSongs();
   await screen.findByText('Alpha');
@@ -234,7 +237,7 @@ test('removing every section leaves only "+ Add filter" in the edit mode', async
   fireEvent.click(screen.getByRole('button', { name: 'Remove Genre' }));
   await settle();
   expect(shownSections()).toEqual([]);
-  expect(screen.getByRole('button', { name: '+ Add filter' })).toBeInTheDocument();
+  expect(within(hiddenFilters()).getAllByRole('button')).toHaveLength(13);
 });
 
 test('a failed save says so and Retry sends the layout again', async () => {
@@ -428,28 +431,4 @@ test('announced positions count only the sections on screen', async () => {
   } finally {
     rect.mockRestore();
   }
-});
-
-// #185 follow-up: the "+ Add filter" menu says why an instrument-dependent section won't show yet.
-test('with Piano chosen, the menu says Capo needs Guitar; with Drums, Tuning needs an instrument with tunings', async () => {
-  accountLayout(['instrument']);
-  localStorage.setItem('songsInstrumentFilter', 'Piano');
-  renderSongs();
-  await screen.findByRole('button', { name: 'Remove Piano' });
-  await settle();
-  customize();
-
-  openAddMenu();
-  let menu = screen.getByRole('group', { name: 'Add a filter' });
-  expect(within(menu).getByRole('button', { name: /Capo/ })).toHaveTextContent('needs Guitar as the song instrument');
-  expect(within(menu).getByRole('button', { name: /Difficulty/ })).not.toHaveTextContent('needs');
-  fireEvent.keyDown(document, { key: 'Escape' });
-  done();
-
-  await chooseOption(screen.getByRole('combobox', { name: "Song's instrument" }), 'Drums');
-  await settle();
-  customize();
-  openAddMenu();
-  menu = screen.getByRole('group', { name: 'Add a filter' });
-  expect(within(menu).getByRole('button', { name: /Tuning/ })).toHaveTextContent('needs an instrument with tunings');
 });
