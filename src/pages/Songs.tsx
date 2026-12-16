@@ -42,6 +42,7 @@ import { songLabel } from '../utils/songLabel';
 import { SongInline } from '../components/SongName';
 import { Chevron } from '../components/Chevron';
 import { lastPlayedFor } from '../utils/lastPlayed';
+import { plural } from '../utils/plural';
 
 // The value of the playlist picker's Create row (never a playlist uid).
 
@@ -1571,7 +1572,7 @@ function Songs() {
       // #350: the songs stay selected (unlike Delete and Set instrument, a mark moves no song out
       // of a filter), so the bar stays: its button celebrates, and another bulk action can follow.
       // With the bar staying, the toast is what says it worked.
-      showToast(`${marked} song${marked === 1 ? '' : 's'} marked as played on ${instrumentFilter}.`);
+      showToast(`${marked} ${plural(marked, 'song')} marked as played on ${instrumentFilter}.`);
       return true;
     } finally {
       setLoading(false);
@@ -1597,7 +1598,7 @@ function Songs() {
       showToast(`Every selected song already had ${instrument}.`);
       return;
     }
-    const message = `${instrument} added to ${added} song${added === 1 ? '' : 's'}.`;
+    const message = `${instrument} added to ${added} ${plural(added, 'song')}.`;
     showToast(alreadyHad > 0 ? `${message} ${alreadyHad} already had it.` : message);
   };
 
@@ -2120,12 +2121,15 @@ function Songs() {
     </Notice>
   );
 
+  // The selection, counted for the delete dialog: "3 songs", "1 song" (#353).
+  const selectedCount = `${selectedSongs.size} ${plural(selectedSongs.size, 'song')}`;
+
   return (
     <div className="min-h-screen text-text">
       <ConfirmDialog
         isOpen={deleteDialogOpen}
-        title="Delete song(s)"
-        message={deleteMode === 'single' ? 'Are you sure you want to delete this song?' : `Are you sure you want to delete ${selectedSongs.size} song(s)?`}
+        title={deleteMode === 'single' ? 'Delete song' : `Delete ${selectedCount}`}
+        message={deleteMode === 'single' ? 'Are you sure you want to delete this song?' : `Are you sure you want to delete ${selectedCount}?`}
         confirmText="Delete"
         cancelText="Cancel"
         isDangerous

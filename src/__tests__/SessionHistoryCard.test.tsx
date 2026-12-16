@@ -106,3 +106,12 @@ test('a session card is a nested Card with the default padding and none of its o
   expect(card).toHaveClass('bg-surface-nested', 'p-inside-lg');
   expect(card).not.toHaveClass('p-inside-md');
 });
+
+// #353: an entry's minutes are counted in proper English.
+test.each([
+  [1, 'played during 1 minute'],
+  [2, 'played during 2 minutes'],
+])('%i of play reads "%s"', (minutes, text) => {
+  renderCard(makeSession([{ uid: 'i1', sessionUid: 's1', songUid: 'song-1', label: 'Sweet Child', minutes }]));
+  expect(screen.getByText(new RegExp(text))).toBeInTheDocument();
+});

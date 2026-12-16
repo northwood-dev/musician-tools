@@ -53,9 +53,9 @@ test('clicking overlay or Escape triggers cancel', () => {
 test('the confirmation is named by its title, starts on Cancel, and has a ✕ that cancels', () => {
   const onCancel = jest.fn();
   render(
-    <ConfirmDialog isOpen title="Delete song(s)" message="Sure?" confirmText="Delete" onConfirm={() => {}} onCancel={onCancel} isDangerous />
+    <ConfirmDialog isOpen title="Delete 2 songs" message="Sure?" confirmText="Delete" onConfirm={() => {}} onCancel={onCancel} isDangerous />
   );
-  const dialog = screen.getByRole('dialog', { name: 'Delete song(s)' });
+  const dialog = screen.getByRole('dialog', { name: 'Delete 2 songs' });
   expect(dialog).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));

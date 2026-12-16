@@ -196,7 +196,7 @@ describe('#350: the selection bar', () => {
 
     await waitFor(() => expect(markPlayed).toHaveBeenCalledTimes(3));
     await waitFor(() => expect(button).toBeEnabled());
-    expect(screen.getByText(/3 song\(s\) selected/)).toBeInTheDocument();
+    expect(screen.getByText(/3 songs selected/)).toBeInTheDocument();
     for (const song of GUITAR_SONGS) expect(screen.getByRole('checkbox', { name: new RegExp(song.title) })).toBeChecked();
   });
 

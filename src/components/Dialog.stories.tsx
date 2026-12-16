@@ -33,7 +33,7 @@ export const Dangerous: Story = {
   render: () => (
     <Opener label="Delete">
       {close => (
-        <ConfirmDialog isOpen isDangerous title="Delete song(s)" message="Are you sure you want to delete 2 songs? This cannot be undone." confirmText="Delete" onConfirm={close} onCancel={close} />
+        <ConfirmDialog isOpen isDangerous title="Delete 2 songs" message="Are you sure you want to delete 2 songs? This cannot be undone." confirmText="Delete" onConfirm={close} onCancel={close} />
       )}
     </Opener>
   ),

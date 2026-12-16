@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
 import { Card } from './Card';
 import { cn } from '../utils/cn';
+import { plural } from '../utils/plural';
 
 // The shared bulk-action bar shown above a list once rows are selected (story 22.1).
 // The Songlist bar is the visual reference (epic 22, decision D); the Catalog manage
 // bar adopted it — its former grey bordered variant is gone.
 //
 // The component owns:
-//   • the shell + the "N {noun} selected" label (the object name is a prop, so the
-//     Songlist can keep its verbatim "song(s)" while the Catalog says entry/entries),
+//   • the shell + the "N {noun} selected" label (the object name is a prop: the Songlist
+//     says song/songs, the Catalog manage page entry/entries; its form comes from plural()),
 //   • the `count === 0` guard — it returns null, so no page repeats `{n > 0 && ...}`,
 //   • the `flex flex-wrap gap-between-sm` group the actions are dropped into.
 // The actions themselves are 100% domain and stay in the pages, as `children`.
@@ -30,8 +31,8 @@ const SHELL = 'relative z-30';
 
 export interface BulkActionBarProps {
   count: number;
-  // Object name for the label. `noun` is used verbatim when no `nounPlural` is given
-  // (the Songlist passes "song(s)"); pass both for real pluralisation ("entry"/"entries").
+  // Object name for the label, singular; `nounPlural` when it isn't `noun` plus "s"
+  // ("entry"/"entries"). The form for the count comes from plural() (#353).
   noun: string;
   nounPlural?: string;
   children: ReactNode;
@@ -43,7 +44,7 @@ export function BulkActionBar({ count, noun, nounPlural, children, className }: 
   // the exact spacing it had when each page guarded the bar itself.
   if (count === 0) return null;
 
-  const label = `${count} ${count === 1 ? noun : (nounPlural ?? noun)} selected`;
+  const label = `${count} ${plural(count, noun, nounPlural)} selected`;
 
   return (
     <Card className={cn(SHELL, className)}>

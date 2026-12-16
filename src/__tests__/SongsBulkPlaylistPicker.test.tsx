@@ -196,7 +196,7 @@ describe('#33: a selection restored by the browser', () => {
     restoreSelection(['song-a']);
     renderSongs();
 
-    expect(await screen.findByText('1 song(s) selected')).toBeInTheDocument();
+    expect(await screen.findByText('1 song selected')).toBeInTheDocument();
     await expectPickerClosedAndBlank();
   });
 
@@ -204,7 +204,7 @@ describe('#33: a selection restored by the browser', () => {
     restoreSelection(['song-a', 'ghost']);
     renderSongs();
 
-    expect(await screen.findByText('1 song(s) selected')).toBeInTheDocument();
+    expect(await screen.findByText('1 song selected')).toBeInTheDocument();
     await openPicker();
     fireEvent.click(playlistBox('Warmups'));
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));

@@ -304,7 +304,7 @@ export default function SongsList(props: SongsListProps) {
           {props.partialLoadNotice}
           {/* Bulk actions: the shared bar (22.1) hides itself when nothing is selected. */}
           {/* #224: no bulk action on songs that didn't load (a selection kept from a visit). */}
-          <BulkActionBar count={props.loadFailed ? 0 : props.selectedSongs.size} noun="song(s)">
+          <BulkActionBar count={props.loadFailed ? 0 : props.selectedSongs.size} noun="song">
             {props.bulkSetInstrument}
             {/* The bulk Add to playlist menu closes like its ✕ on an outside press or Escape, and
                 like its ✕ not while the page is loading (#38): the Panel brick (Radix Popover,

@@ -298,6 +298,8 @@ describe('Songs — empty-title Seuil 1 on leave (story 17.2)', () => {
     // The form's own Delete button (no dialog open yet) → delete-confirm dialog.
     fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
     await screen.findByText(/are you sure you want to delete this song/i);
+    // #353: one song from its page: "Delete song", no count.
+    expect(screen.getByRole('dialog', { name: 'Delete song' })).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^delete$/i }));
     await waitFor(() => expect(deleteSong).toHaveBeenCalledWith('song-a'));
     // After a deliberate delete we must LAND ON THE LIST — the navigate must not be
@@ -403,7 +405,7 @@ describe('Songs — a failed load (#224)', () => {
     renderSongs();
     await screen.findByText("Couldn't load your songlist.");
     expect(screen.queryByRole('button', { name: 'Delete selected' })).toBeNull();
-    expect(screen.queryByText(/song\(s\) selected/)).toBeNull();
+    expect(screen.queryByText(/songs? selected/)).toBeNull();
   });
 
   test('Retry loads the songs and their plays', async () => {

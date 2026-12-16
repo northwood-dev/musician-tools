@@ -80,7 +80,7 @@ describe('#71: Set instrument adds an instrument to the selected songs', () => {
     expect(await screen.findByText('Bass added to 2 songs.')).toBeInTheDocument();
     expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
     expect(screen.queryByText('Beta')).not.toBeInTheDocument();
-    expect(screen.queryByText(/song\(s\) selected/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/songs? selected/)).not.toBeInTheDocument();
   });
 
   test('the message counts the songs that already had it', async () => {
@@ -107,7 +107,7 @@ describe('#71: Set instrument adds an instrument to the selected songs', () => {
 
     expect(screen.queryByRole('combobox', { name: 'Instrument to add' })).not.toBeInTheDocument();
     expect(mockedSongs.addInstrumentToSongs).not.toHaveBeenCalled();
-    expect(screen.getByText(/1 song\(s\) selected/)).toBeInTheDocument();
+    expect(screen.getByText(/1 song selected/)).toBeInTheDocument();
   });
 });
 
@@ -133,7 +133,7 @@ describe('#96: Set instrument refuses empty input and fails cleanly', () => {
 
     expect(await screen.findByText('Could not set the instrument')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Instrument to add' })).toHaveTextContent('Bass');
-    expect(screen.getByText(/1 song\(s\) selected/)).toBeInTheDocument();
+    expect(screen.getByText(/1 song selected/)).toBeInTheDocument();
     expect(screen.getByText('Alpha')).toBeInTheDocument(); // still without an instrument
   });
 
@@ -412,7 +412,30 @@ describe('#350: Delete selected still clears the selection', () => {
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => expect(mockedSongs.deleteSong).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(screen.queryByText(/song\(s\) selected/)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(/songs? selected/)).not.toBeInTheDocument());
     expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
+  });
+});
+
+// #353: the delete dialog says how many songs will go, in proper English.
+describe('#353: the selection\'s delete dialog counts the songs', () => {
+  test('two songs: "Delete 2 songs"', async () => {
+    renderSongs();
+    await selectSong('Alpha');
+    await selectSong('Beta');
+    expect(screen.getByText('2 songs selected')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete 2 songs' });
+    expect(within(dialog).getByText('Are you sure you want to delete 2 songs?')).toBeInTheDocument();
+  });
+
+  test('one song: "Delete 1 song"', async () => {
+    renderSongs();
+    await selectSong('Alpha');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete 1 song' });
+    expect(within(dialog).getByText('Are you sure you want to delete 1 song?')).toBeInTheDocument();
   });
 });

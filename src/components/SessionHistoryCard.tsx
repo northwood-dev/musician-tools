@@ -5,6 +5,7 @@ import type { SessionDay } from '../utils/sessionDays';
 import { resolveEntry, type LiveNames } from '../utils/liveNames';
 import { SongInline } from './SongName';
 import { cn } from '../utils/cn';
+import { plural } from '../utils/plural';
 import { Card } from './Card';
 
 // One entry line of a session ("Artist — Title · played during N minutes · note").
@@ -47,7 +48,7 @@ export function SessionEntryLine({ item, liveNames }: { item: SessionItem; liveN
         </span>
       ) : null}
       {item.minutes ? (
-        <span className="text-text-subtle"> · played during {item.minutes} {item.minutes > 1 ? 'minutes' : 'minute'}</span>
+        <span className="text-text-subtle"> · played during {item.minutes} {plural(item.minutes, 'minute')}</span>
       ) : null}
       {item.note ? <span className="text-text-subtle italic"> · {item.note}</span> : null}
     </li>
