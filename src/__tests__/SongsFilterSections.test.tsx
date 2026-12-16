@@ -1,5 +1,6 @@
 import { screen, fireEvent, within, act } from '@testing-library/react';
 import { renderSongs } from '../test/renderSongs';
+import { chooseOption } from '../test/chooseOption';
 
 // #185 / #198: the user adds and removes Songlist sidebar sections; the layout is saved on the account.
 jest.mock('../services/songService', () => ({
@@ -163,7 +164,8 @@ test('✕ removes a section, clears its active filter, and saves the layout', as
 
   fireEvent.click(screen.getByRole('button', { name: 'Remove Genre' }));
   await settle();
-  expect(shownSections()).toEqual(['instrument', 'playlist', 'language']);
+  // The waiting sections stay listed in the edit mode (#343).
+  expect(shownSections()).toEqual(['instrument', 'playlist', 'difficulty', 'capo', 'tuning', 'technique', 'language']);
   expect(screen.queryByRole('button', { name: 'Remove Rock' })).not.toBeInTheDocument();
   expect(screen.getByText('Beta')).toBeInTheDocument();
   expect(profile.saveSonglistFilterSections).toHaveBeenLastCalledWith([
@@ -210,7 +212,9 @@ test('"Reset to default", under the chips, brings the default back, keeping a se
   expect(hiddenFilters().compareDocumentPosition(reset) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   fireEvent.click(reset);
   await settle();
-  expect(shownSections()).toEqual(['instrument', 'playlist', 'genre', 'language', 'key']);
+  expect(shownSections()).toEqual([
+    'instrument', 'playlist', 'difficulty', 'capo', 'tuning', 'technique', 'genre', 'language', 'key',
+  ]); // the waiting ones listed in the edit mode (#343)
   expect(profile.saveSonglistFilterSections).toHaveBeenLastCalledWith(null);
 });
 
@@ -416,7 +420,7 @@ test('Instrument can move too, and the drop is announced', async () => {
   }
 });
 
-test('announced positions count only the sections on screen', async () => {
+test('announced positions count the sections on screen, waiting ones included', async () => {
   renderSongs(); // default layout, no instrument: Difficulty, Capo, Tuning and Technique wait
   await screen.findByText('Alpha');
   await settle();
@@ -426,9 +430,63 @@ test('announced positions count only the sections on screen', async () => {
     const handle = screen.getByRole('button', { name: 'Move Genre' });
     handle.focus();
     await press(handle, ' ', 'Space');
-    expect(await screen.findByText('Picked up Genre, position 3 of 4.')).toBeInTheDocument();
+    // In the edit mode the four waiting sections are on screen too (#343).
+    expect(await screen.findByText('Picked up Genre, position 7 of 8.')).toBeInTheDocument();
     await press(handle, 'Escape');
   } finally {
     rect.mockRestore();
   }
+});
+
+// #343: the sections waiting for an instrument are listed in the edit mode, with their reason.
+const section = (id: string) => sidebar().querySelector<HTMLElement>(`[data-filter-section="${id}"]`)!;
+
+test('with no instrument, the edit mode lists the waiting sections with their reason', async () => {
+  renderSongs(); // default layout
+  await screen.findByText('Alpha');
+  await settle();
+  expect(shownSections()).toEqual(['instrument', 'playlist', 'genre', 'language']); // at rest, as today
+
+  customize();
+  expect(shownSections()).toEqual(['instrument', 'playlist', 'difficulty', 'capo', 'tuning', 'technique', 'genre', 'language']);
+  expect(section('difficulty')).toHaveTextContent('needs a song instrument');
+  expect(section('capo')).toHaveTextContent('needs Guitar as the song instrument');
+  expect(section('tuning')).toHaveTextContent('needs a song instrument');
+  expect(section('technique')).toHaveTextContent('needs a song instrument');
+  expect(section('genre')).not.toHaveTextContent('needs');
+  expect(screen.getByRole('button', { name: 'Move Capo' })).toBeInTheDocument();
+
+  done();
+  expect(shownSections()).toEqual(['instrument', 'playlist', 'genre', 'language']);
+});
+
+test('a waiting section can be removed like any other; the saved layout keeps the others in place', async () => {
+  renderSongs();
+  await screen.findByText('Alpha');
+  await settle();
+  customize();
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Capo' }));
+  await settle();
+  expect(profile.saveSonglistFilterSections).toHaveBeenLastCalledWith([
+    'instrument', 'playlist', 'difficulty', 'tuning', 'technique', 'genre', 'language',
+  ]);
+  expect(within(hiddenFilters()).getByRole('button', { name: 'Add Capo' })).toBeInTheDocument();
+});
+
+test('the reason follows the instrument: Piano, Capo needs Guitar; Drums, Tuning needs an instrument with tunings', async () => {
+  accountLayout(['instrument', 'difficulty', 'capo', 'tuning']);
+  localStorage.setItem('songsInstrumentFilter', 'Piano');
+  renderSongs();
+  await screen.findByRole('button', { name: 'Remove Piano' });
+  await settle();
+
+  customize();
+  expect(section('capo')).toHaveTextContent('needs Guitar as the song instrument');
+  expect(section('difficulty')).not.toHaveTextContent('needs');
+  done();
+
+  await chooseOption(screen.getByRole('combobox', { name: "Song's instrument" }), 'Drums');
+  await settle();
+  customize();
+  expect(section('tuning')).toHaveTextContent('needs an instrument with tunings');
 });

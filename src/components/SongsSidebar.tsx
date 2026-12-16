@@ -13,6 +13,7 @@ import { SectionDragHandle, SortableFilterSections, SortableSection } from './So
 import {
   FILTER_SECTION_IDS,
   FILTER_SECTION_TITLES,
+  sectionWaitingReason,
   type FilterSectionId,
 } from '../utils/filterSections';
 import { cn } from '../utils/cn';
@@ -701,6 +702,28 @@ export default function SongsSidebar(props: SongsSidebarProps) {
   };
   const order = props.sections ?? FILTER_SECTION_IDS;
   const hidden = FILTER_SECTION_IDS.filter(id => !order.includes(id));
+  // #343: in the edit mode a section waiting for an instrument is listed too, folded like the
+  // others, its reason in grey under its title, so it can be moved or removed. At rest it only
+  // shows once it applies.
+  const waitingSection = (id: FilterSectionId) => {
+    const reason = sectionWaitingReason(id, props);
+    return reason && (
+      <FilterSection
+        lead={sectionHandle(id)}
+        aside={sectionRemove(id)}
+        title={<>
+          {FILTER_SECTION_TITLES[id]}
+          <span className="block text-xs font-normal text-text-subtle">{reason}</span>
+        </>}
+        open={false}
+        onToggle={() => {}}
+      >
+        {null}
+      </FilterSection>
+    );
+  };
+  const element = (id: FilterSectionId) => sectionElements[id] || (editing && waitingSection(id)) || null;
+  const onScreen = order.filter(id => element(id));
   return (
     <Card
       as="aside"
@@ -772,11 +795,11 @@ export default function SongsSidebar(props: SongsSidebarProps) {
           <CustomizingContext.Provider value={editing}>
           {layout ? (
             <SortableFilterSections
-              order={order.filter(id => sectionElements[id])}
+              order={onScreen}
               onMove={layout.onMove}
               onDraggingChange={d => { dragging.current = d; }}
             >
-              {order.map(id => sectionElements[id] ? <SortableSection key={id} id={id}>{sectionElements[id]}</SortableSection> : null)}
+              {onScreen.map(id => <SortableSection key={id} id={id}>{element(id)}</SortableSection>)}
             </SortableFilterSections>
           ) : (
             order.map(id => sectionElements[id] ? <div key={id} data-filter-section={id}>{sectionElements[id]}</div> : null)

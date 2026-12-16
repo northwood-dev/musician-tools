@@ -12,7 +12,7 @@ import { Chevron } from './Chevron';
 // (`bodyClassName`), and is only rendered while open. Controlled by the caller (open + onToggle).
 // `folded` shows the header alone, its title as plain text: no arrow, no toggle, no body, whatever
 // `open` says (the Songlist sidebar's "Customize filters" mode, #341), so leaving it finds every
-// section as it was.
+// section as it was; its header grows with a title on two lines (a waiting reason, #343).
 export function Disclosure({
   title,
   open,
@@ -39,7 +39,7 @@ export function Disclosure({
   return (
     <div className={className}>
       {/* The row lights up when its title or arrow is hovered, not its `aside` controls. */}
-      <div className={cn('flex items-center h-11 text-sm font-semibold text-text has-[>[data-toggle]:hover]:bg-surface-hover motion-safe:transition-colors', shown ? 'rounded-t-lg' : 'rounded-lg')}>
+      <div className={cn('flex items-center text-sm font-semibold text-text has-[>[data-toggle]:hover]:bg-surface-hover motion-safe:transition-colors', shown ? 'rounded-t-lg' : 'rounded-lg', folded ? 'min-h-11 py-inside-xs' : 'h-11')}>
         {lead && <div className="flex items-center pl-inside-lg font-normal">{lead}</div>}
         {folded ? (
           <span className={cn('flex-1 pr-inside-lg', lead ? 'pl-inside-xs' : 'pl-inside-lg')}>{title}</span>
