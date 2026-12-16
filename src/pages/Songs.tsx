@@ -2121,12 +2121,15 @@ function Songs() {
     </Notice>
   );
 
+  // The selection, counted for the delete dialog: "3 songs", "1 song" (#353).
+  const selectedCount = `${selectedSongs.size} ${plural(selectedSongs.size, 'song')}`;
+
   return (
     <div className="min-h-screen text-text">
       <ConfirmDialog
         isOpen={deleteDialogOpen}
-        title={deleteMode === 'single' ? 'Delete song' : `Delete ${selectedSongs.size} ${plural(selectedSongs.size, 'song')}`}
-        message={deleteMode === 'single' ? 'Are you sure you want to delete this song?' : `Are you sure you want to delete ${selectedSongs.size} ${plural(selectedSongs.size, 'song')}?`}
+        title={deleteMode === 'single' ? 'Delete song' : `Delete ${selectedCount}`}
+        message={deleteMode === 'single' ? 'Are you sure you want to delete this song?' : `Are you sure you want to delete ${selectedCount}?`}
         confirmText="Delete"
         cancelText="Cancel"
         isDangerous
