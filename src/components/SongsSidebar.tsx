@@ -1,7 +1,8 @@
 import { NO_INSTRUMENT } from '../utils/songFilters';
-import { createContext, useContext, useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react';
 import { Card } from './Card';
-import { Disclosure } from './Disclosure';
+import { Disclosure, DisclosureHeader } from './Disclosure';
+import { ADD_CONTROL, ADD_GLYPH } from './addControl';
 import { Field } from './Field';
 import { Select, type SelectOption } from './Select';
 import { SectionTitle } from './Section';
@@ -18,10 +19,6 @@ import {
 } from '../utils/filterSections';
 import { cn } from '../utils/cn';
 import { keyOptions, modeOptions, timeSignatureOptions } from '../utils/songFieldOptions';
-
-// #342: a hidden filter's "+ Name" chip in the "Customize filters" mode: the dashed accent
-// recipe of Sessions' "+ Add entry", with the fields' radius.
-const ADD_CHIP = 'inline-flex items-center gap-between-xs px-inside-md py-inside-xs rounded-lg border-2 border-dashed border-accent-border text-sm font-semibold text-accent-text hover:bg-accent-soft motion-safe:transition-colors';
 
 // The small caption above a filter's control.
 const FILTER_LABEL = 'mb-between-sm text-xs font-semibold text-text-muted';
@@ -148,7 +145,7 @@ export interface SongsSidebarProps {
   clearAllFilters: () => void;
   /** #185: which filter sections to show, in order (default: all, historical order). */
   sections?: readonly FilterSectionId[];
-  /** #198: the layout controls. Without them the sidebar shows no ✕ / + Add filter. */
+  /** #198: the layout controls. Without them the sidebar has no "Customize filters" mode. */
   layout?: {
     onRemove: (id: FilterSectionId) => void;
     onAdd: (id: FilterSectionId) => void;
@@ -166,47 +163,42 @@ export default function SongsSidebar(props: SongsSidebarProps) {
   // #341: at rest the sidebar only filters; "Customize filters" shows the layout controls.
   const [customizing, setCustomizing] = useState(false);
   const dragging = useRef(false);
-  const customizeButton = useRef<HTMLButtonElement>(null);
-  const doneButton = useRef<HTMLButtonElement>(null);
-  const modeChanged = useRef(false);
-  // Focus follows the mode: "Done" on entering, "Customize filters" on leaving (the button
-  // pressed is gone).
+  const content = useRef<HTMLDivElement>(null);
+  // Where the focus goes after the next render (#290 review): the button pressed (the mode's
+  // button, a chip, a ✕) is gone, so the focus moves on instead of falling to the page.
+  const focusNext = useRef<string | null>(null); // a selector inside the sidebar
   useEffect(() => {
-    if (!modeChanged.current) return;
-    (customizing ? doneButton : customizeButton).current?.focus();
-  }, [customizing]);
-  const setMode = (on: boolean) => { modeChanged.current = true; setCustomizing(on); };
-  // Escape leaves the mode, unless it is cancelling a keyboard move.
-  useEffect(() => {
-    if (!customizing) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || dragging.current) return;
-      setMode(false);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [customizing]);
-  // #198: a section added (its chip, #342) opens, ready to use once the edit mode is left.
-  const openSection: Record<FilterSectionId, (open: boolean) => void> = {
-    instrument: props.setFiltersAccordionOpen,
-    playlist: props.setPlaylistAccordionOpen,
-    difficulty: props.setDifficultyAccordionOpen,
-    capo: props.setCapoAccordionOpen,
-    tuning: props.setTuningAccordionOpen,
-    technique: props.setTechniqueAccordionOpen,
-    genre: props.setGenreAccordionOpen,
-    language: props.setLanguageAccordionOpen,
-    key: props.setKeyAccordionOpen,
-    mode: props.setModeAccordionOpen,
-    timeSignature: props.setTimeSignatureAccordionOpen,
-    bpm: props.setBpmAccordionOpen,
-    pitch: props.setPitchAccordionOpen,
+    if (!focusNext.current) return;
+    content.current?.querySelector<HTMLElement>(focusNext.current)?.focus();
+    focusNext.current = null;
+  });
+  // "Done" on entering, "Customize filters" on leaving.
+  const DONE = '[data-focus-key="done"]';
+  const setMode = (on: boolean) => { focusNext.current = on ? DONE : '[data-focus-key="customize"]'; setCustomizing(on); };
+  // Escape in the sidebar leaves the mode, unless it is cancelling a keyboard move (dnd-kit
+  // listens on the window, after this).
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (customizing && e.key === 'Escape' && !e.defaultPrevented && !dragging.current) setMode(false);
   };
-  // #185: the ⋮⋮ handle on the left of the section name, its ✕ on the right.
+  // #185: the ⋮⋮ handle on the left of the section name, its ✕ on the right. Removing or adding
+  // moves the focus to the next control of the same kind, else the previous one, else "Done".
   const editing = Boolean(layout) && customizing;
+  const focusAfter = (ids: readonly FilterSectionId[], id: FilterSectionId, selector: (next: FilterSectionId) => string) => {
+    const i = ids.indexOf(id);
+    const neighbour = ids[i + 1] ?? ids[i - 1];
+    focusNext.current = neighbour ? selector(neighbour) : DONE;
+  };
+  const removeSection = (id: FilterSectionId) => {
+    focusAfter(onScreen, id, next => `[aria-label="Remove ${FILTER_SECTION_TITLES[next]}"]`);
+    layout?.onRemove(id);
+  };
+  const addSection = (id: FilterSectionId) => {
+    focusAfter(hidden, id, next => `[data-focus-key="add-${next}"]`);
+    layout?.onAdd(id);
+  };
   const sectionHandle = (id: FilterSectionId) => editing && <SectionDragHandle id={id} />;
   const sectionRemove = (id: FilterSectionId) =>
-    editing && layout && <CloseButton label={`Remove ${FILTER_SECTION_TITLES[id]}`} onClick={() => layout.onRemove(id)} />;
+    editing && <CloseButton label={`Remove ${FILTER_SECTION_TITLES[id]}`} onClick={() => removeSection(id)} />;
   // #197: each filter section once, by id; the sidebar shows them in `order`.
   const sectionElements: Record<FilterSectionId, ReactNode> = {
     instrument:
@@ -708,22 +700,22 @@ export default function SongsSidebar(props: SongsSidebarProps) {
   const waitingSection = (id: FilterSectionId) => {
     const reason = sectionWaitingReason(id, props);
     return reason && (
-      <FilterSection
-        lead={sectionHandle(id)}
-        aside={sectionRemove(id)}
-        title={<>
-          {FILTER_SECTION_TITLES[id]}
-          <span className="block text-xs font-normal text-text-subtle">{reason}</span>
-        </>}
-        open={false}
-        onToggle={() => {}}
-      >
-        {null}
-      </FilterSection>
+      <Card tone="nested" padding="none">
+        <DisclosureHeader
+          lead={sectionHandle(id)}
+          aside={sectionRemove(id)}
+          title={<>
+            {FILTER_SECTION_TITLES[id]}
+            <span className="block text-xs font-normal text-text-subtle">{reason}</span>
+          </>}
+        />
+      </Card>
     );
   };
-  const element = (id: FilterSectionId) => sectionElements[id] || (editing && waitingSection(id)) || null;
-  const onScreen = order.filter(id => element(id));
+  const shown = order
+    .map(id => [id, sectionElements[id] || (editing && waitingSection(id))] as const)
+    .filter(([, el]) => el);
+  const onScreen = shown.map(([id]) => id);
   return (
     <Card
       as="aside"
@@ -752,7 +744,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
           </button>
         </div>
       )}
-      <div className={cn('p-inside-lg space-y-between-md', !props.sidebarExpanded && 'lg:hidden')}>
+      <div ref={content} onKeyDown={onKeyDown} className={cn('p-inside-lg space-y-between-md', !props.sidebarExpanded && 'lg:hidden')}>
           {/* On mobile this row only ever holds "Clear all" (the title and the collapse button are
               desktop-only), so hide it entirely when there's nothing to show — no ghost gap. */}
           <div className={cn(props.hasActiveFilters || editing ? 'flex' : 'hidden', 'lg:flex items-center justify-between mb-between-sm')}>
@@ -763,7 +755,8 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                 type="button"
                 className={cn(ICON_BUTTON_RAISED_ROUND, 'hidden lg:inline-flex')}
                 aria-label="Collapse sidebar"
-                onClick={() => props.setSidebarExpanded(false)}
+                // Collapsing leaves the edit mode (#290 review): nothing stays half-edited, hidden.
+                onClick={() => { setCustomizing(false); props.setSidebarExpanded(false); }}
               >
                 <SidebarIcon />
               </button>
@@ -782,7 +775,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
             </div>
             {/* #341: at the end of the row, in place of "Clear all". */}
             {editing && (
-              <button ref={doneButton} type="button" className="btn-secondary" onClick={() => setMode(false)}>
+              <button data-focus-key="done" type="button" className="btn-secondary" onClick={() => setMode(false)}>
                 Done
               </button>
             )}
@@ -799,18 +792,18 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               onMove={layout.onMove}
               onDraggingChange={d => { dragging.current = d; }}
             >
-              {onScreen.map(id => <SortableSection key={id} id={id}>{element(id)}</SortableSection>)}
+              {shown.map(([id, el]) => <SortableSection key={id} id={id}>{el}</SortableSection>)}
             </SortableFilterSections>
           ) : (
             order.map(id => sectionElements[id] ? <div key={id} data-filter-section={id}>{sectionElements[id]}</div> : null)
           )}
           </CustomizingContext.Provider>
           {layout && !editing && (
-            <button ref={customizeButton} type="button" className="btn-secondary w-full" onClick={() => setMode(true)}>
+            <button data-focus-key="customize" type="button" className="btn-secondary w-full" onClick={() => setMode(true)}>
               Customize filters
             </button>
           )}
-          {editing && layout && (
+          {editing && (
             // #342: the hidden filters, one chip each, then "Reset to default".
             <div className="space-y-between-sm">
               {hidden.length > 0 && (
@@ -821,16 +814,17 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                       <button
                         key={id}
                         type="button"
-                        onClick={() => { layout.onAdd(id); openSection[id](true); }}
-                        className={ADD_CHIP}
+                        data-focus-key={`add-${id}`}
+                        onClick={() => addSection(id)}
+                        className={cn(ADD_CONTROL, 'px-inside-md py-inside-xs rounded-lg text-sm')}
                       >
-                        <span aria-hidden="true">+</span><span className="sr-only">Add </span>{FILTER_SECTION_TITLES[id]}
+                        <span aria-hidden="true">{ADD_GLYPH}</span><span className="sr-only">Add </span>{FILTER_SECTION_TITLES[id]}
                       </button>
                     ))}
                   </div>
                 </div>
               )}
-              <button type="button" className="btn-link" onClick={layout.onReset}>
+              <button type="button" className="btn-link" onClick={() => layout?.onReset()}>
                 Reset to default
               </button>
             </div>

@@ -48,8 +48,8 @@ const screenReaderInstructions = {
 };
 
 export function SortableFilterSections({ order, onMove, onDraggingChange, children }: {
-  /** The sections on screen, in order (those waiting for an instrument are left out, so
-   *  announced positions match what the user sees). */
+  /** The sections on screen, in order (at rest, those waiting for an instrument are left out;
+   *  in the edit mode they are listed, #343), so announced positions match what the user sees. */
   order: readonly FilterSectionId[];
   onMove: (id: FilterSectionId, overId: FilterSectionId) => void;
   /** #341: told when a section is picked up and put down, so Escape during a move only

@@ -1,6 +1,7 @@
 import { useId, type HTMLAttributes, type ReactNode } from 'react';
 import { cva } from 'class-variance-authority';
 import { cn } from '../utils/cn';
+import { CAPS_TEXT } from './capsText';
 
 // A page section and its title (#271, ADR 0001). Eleven section-title recipes (text-lg or
 // text-xl, medium or semibold, each with its own margins) become one per heading level, and
@@ -14,7 +15,7 @@ import { cn } from '../utils/cn';
 const title = cva('font-semibold', {
   variants: {
     level: { 2: '', 3: '' },
-    size: { md: 'text-text', sm: 'text-sm text-text', caps: 'text-xs uppercase tracking-wide text-text-muted' },
+    size: { md: 'text-text', sm: 'text-sm text-text', caps: CAPS_TEXT },
   },
   compoundVariants: [
     { size: 'md', level: 2, class: 'text-lg' },

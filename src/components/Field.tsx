@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { cva } from 'class-variance-authority';
 import { cn } from '../utils/cn';
+import { CAPS_TEXT } from './capsText';
 
 // The field brick (#272, ADR 0001): a label, the control, a help line and an error, in this
 // order and spacing. The control is rendered by the caller (an input, a select, a textarea…)
@@ -43,7 +44,7 @@ const fieldLabel = cva('', {
   variants: {
     labelStyle: {
       default: '',
-      caps: 'text-xs font-semibold uppercase tracking-wide text-text-muted',
+      caps: CAPS_TEXT,
       small: 'text-xs text-text-muted',
     },
     layout: { stacked: '', inline: '' },

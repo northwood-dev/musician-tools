@@ -29,7 +29,7 @@ export const DEFAULT_FILTER_SECTIONS: readonly FilterSectionId[] = [
   'instrument', 'playlist', 'difficulty', 'capo', 'tuning', 'technique', 'genre', 'language',
 ];
 
-/** The short sidebar title of each section (#340), also listed in the "+ Add filter" menu. */
+/** The short sidebar title of each section (#340), also on its "+ Name" chip when hidden (#342). */
 export const FILTER_SECTION_TITLES: Record<FilterSectionId, string> = {
   instrument: 'Instrument',
   playlist: 'Playlist',
@@ -46,8 +46,8 @@ export const FILTER_SECTION_TITLES: Record<FilterSectionId, string> = {
   pitch: 'Pitch standard',
 };
 
-/** Why an instrument-dependent section doesn't show right now, for the "+ Add filter"
- *  menu (#185), or null when it shows. Mirrors the sidebar's display conditions. */
+/** Why an instrument-dependent section doesn't show right now, under its title in the edit mode
+ *  (#343), or null when it shows. Mirrors the sidebar's display conditions. */
 export function sectionWaitingReason(
   id: FilterSectionId,
   { instrumentFilter, showTuningFilters }: { instrumentFilter: string; showTuningFilters: boolean },

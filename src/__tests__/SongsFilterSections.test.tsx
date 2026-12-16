@@ -173,8 +173,9 @@ test('✕ removes a section, clears its active filter, and saves the layout', as
   ]);
 });
 
-test('edit mode lists every hidden filter as a chip; a chip adds its section at the end, open, and saves', async () => {
+test('edit mode lists every hidden filter as a chip; a chip adds its section at the end and saves', async () => {
   accountLayout(['genre']);
+  localStorage.setItem('songsKeyAccordionOpen', 'false');
   renderSongs();
   await screen.findByText('Alpha');
   await settle();
@@ -187,8 +188,8 @@ test('edit mode lists every hidden filter as a chip; a chip adds its section at 
   expect(chips.map(b => b.textContent)).toEqual([
     'Instrument', 'Playlist', 'Difficulty', 'Capo', 'Tuning', 'Technique',
     'Language', 'Key', 'Mode', 'Time signature', 'BPM', 'Pitch standard',
-  ].map(name => `+Add ${name}`));
-  expect(within(hiddenFilters()).getByRole('button', { name: 'Add Key' })).toHaveTextContent(/^\+/);
+  ].map(name => `＋Add ${name}`));
+  expect(within(hiddenFilters()).getByRole('button', { name: 'Add Key' })).toHaveTextContent(/^＋/);
   expect(screen.queryByRole('button', { name: '+ Add filter' })).not.toBeInTheDocument();
 
   fireEvent.click(within(hiddenFilters()).getByRole('button', { name: 'Add Key' }));
@@ -197,7 +198,8 @@ test('edit mode lists every hidden filter as a chip; a chip adds its section at 
   expect(within(hiddenFilters()).queryByRole('button', { name: 'Add Key' })).not.toBeInTheDocument();
   expect(profile.saveSonglistFilterSections).toHaveBeenLastCalledWith(['genre', 'key']);
   done();
-  expect(screen.getByRole('combobox', { name: 'Filter by key' })).toHaveTextContent('All keys'); // opened
+  // The spec: a chip no longer opens the section; it keeps its own open/closed state.
+  expect(screen.getByRole('button', { name: 'Key' })).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('"Reset to default", under the chips, brings the default back, keeping a section whose filter is active', async () => {
@@ -489,4 +491,59 @@ test('the reason follows the instrument: Piano, Capo needs Guitar; Drums, Tuning
   await settle();
   customize();
   expect(section('tuning')).toHaveTextContent('needs an instrument with tunings');
+});
+
+// Code review of #290.
+test('Escape outside the sidebar does not leave the edit mode (the song search keeps its Escape)', async () => {
+  accountLayout(['genre']);
+  renderSongs();
+  await screen.findByText('Alpha');
+  await settle();
+  customize();
+  const search = screen.getByPlaceholderText('Search by artist, title, or album…');
+  search.focus();
+  fireEvent.keyDown(search, { key: 'Escape' });
+  expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
+  expect(search).toHaveFocus();
+});
+
+test('collapsing the sidebar leaves the edit mode', async () => {
+  accountLayout(['genre']);
+  renderSongs();
+  await screen.findByText('Alpha');
+  await settle();
+  customize();
+  fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
+  expect(screen.queryByRole('button', { name: 'Done' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Customize filters' })).toBeInTheDocument();
+});
+
+test('after a chip or a ✕, the focus goes to the next one, then the previous one, then "Done"', async () => {
+  accountLayout([
+    'instrument', 'playlist', 'difficulty', 'capo', 'tuning', 'technique', 'genre',
+    'language', 'key', 'mode', 'timeSignature', 'bpm',
+  ]); // only Pitch standard is hidden
+  renderSongs();
+  await screen.findByText('Alpha');
+  await settle();
+  customize();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Key' }));
+  await settle();
+  expect(screen.getByRole('button', { name: 'Remove Mode' })).toHaveFocus(); // the next module
+  fireEvent.click(screen.getByRole('button', { name: 'Remove BPM' }));
+  await settle();
+  expect(screen.getByRole('button', { name: 'Remove Time signature' })).toHaveFocus(); // the last: the previous
+
+  // The chips: Key, BPM, Pitch standard (the filters' own order).
+  fireEvent.click(within(hiddenFilters()).getByRole('button', { name: 'Add Key' }));
+  await settle();
+  expect(within(hiddenFilters()).getByRole('button', { name: 'Add BPM' })).toHaveFocus(); // the next chip
+  fireEvent.click(within(hiddenFilters()).getByRole('button', { name: 'Add Pitch standard' }));
+  await settle();
+  expect(within(hiddenFilters()).getByRole('button', { name: 'Add BPM' })).toHaveFocus(); // the last: the previous chip
+  fireEvent.click(within(hiddenFilters()).getByRole('button', { name: 'Add BPM' }));
+  await settle();
+  expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus(); // no chip left
 });
