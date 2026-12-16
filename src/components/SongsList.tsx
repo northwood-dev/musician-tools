@@ -7,7 +7,6 @@ import { PlaylistsLoadMessage, type PlaylistsLoadStatus } from './PlaylistsLoadM
 import { useCallback, useRef, type ReactNode } from 'react';
 import SongsSidebar, { type SongsSidebarProps } from './SongsSidebar';
 import type { FilterSectionId } from '../utils/filterSections';
-import FiltersDisclosureButton from './FiltersDisclosureButton';
 import { BulkActionBar } from './BulkActionBar';
 import { RowSelectionCheckbox, SelectAllCheckbox } from './SelectionCheckbox';
 import { selectionCell } from '../utils/selectionCell';
@@ -191,13 +190,10 @@ export default function SongsList(props: SongsListProps) {
       )}
     >
       <div className="flex flex-col lg:flex-row gap-between-xl items-start">
-        <FiltersDisclosureButton
-          open={props.mobileFiltersOpen}
-          onToggle={() => props.setMobileFiltersOpen(!props.mobileFiltersOpen)}
-          activeFilterCount={props.activeFilterCount}
-        />
         <SongsSidebar
           mobileFiltersOpen={props.mobileFiltersOpen}
+          setMobileFiltersOpen={props.setMobileFiltersOpen}
+          activeFilterCount={props.activeFilterCount}
           sidebarExpanded={props.sidebarExpanded}
           setSidebarExpanded={props.setSidebarExpanded}
           filtersAccordionOpen={props.filtersAccordionOpen}

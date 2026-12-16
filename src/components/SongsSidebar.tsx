@@ -2,6 +2,7 @@ import { NO_INSTRUMENT } from '../utils/songFilters';
 import { createContext, useContext, useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react';
 import { Card } from './Card';
 import { Disclosure, DisclosureHeader } from './Disclosure';
+import FiltersDisclosureButton from './FiltersDisclosureButton';
 import { ADD_CONTROL, ADD_GLYPH } from './addControl';
 import { Field } from './Field';
 import { Select, type SelectOption } from './Select';
@@ -61,6 +62,9 @@ function FilterSection({ children, ...disclosure }: ComponentProps<typeof Disclo
 export interface SongsSidebarProps {
   // UI state
   mobileFiltersOpen: boolean;
+  setMobileFiltersOpen: (o: boolean) => void;
+  /** The mobile toggle's "Filters · N" (the active-filter chips, #195). */
+  activeFilterCount: number;
   sidebarExpanded: boolean;
   setSidebarExpanded: (e: boolean) => void;
   filtersAccordionOpen: boolean;
@@ -722,8 +726,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
       padding="none"
       id="songs-sidebar"
       className={cn(
-        !props.mobileFiltersOpen && 'hidden',
-        'lg:block w-full shrink-0 min-w-12 overflow-hidden motion-safe:transition-all motion-safe:duration-300 lg:sticky lg:top-24',
+        'w-full shrink-0 min-w-12 overflow-hidden motion-safe:transition-all motion-safe:duration-300 lg:sticky lg:top-24',
         props.sidebarExpanded ? 'lg:w-80' : 'lg:w-12',
       )}
       aria-hidden={false}
@@ -744,11 +747,17 @@ export default function SongsSidebar(props: SongsSidebarProps) {
           </button>
         </div>
       )}
-      <div ref={content} onKeyDown={onKeyDown} className={cn('p-inside-lg space-y-between-md', !props.sidebarExpanded && 'lg:hidden')}>
-          {/* On mobile this row only ever holds "Clear all" (the title and the collapse button are
-              desktop-only), so hide it entirely when there's nothing to show — no ghost gap. */}
-          <div className={cn(props.hasActiveFilters || editing ? 'flex' : 'hidden', 'lg:flex items-center justify-between mb-between-sm')}>
-            <div className="flex items-center gap-between-sm">
+      <div ref={content} onKeyDown={onKeyDown} className={cn('p-inside-lg', !props.sidebarExpanded && 'lg:hidden')}>
+          {/* The card's first row: on a phone the "Filters · N" toggle heads it (#290), on a
+              desktop the collapse button and the title; "Clear all" or "Done" at its end. */}
+          <div className="flex items-center justify-between">
+            <div className="flex flex-1 items-center gap-between-sm">
+              <FiltersDisclosureButton
+                open={props.mobileFiltersOpen}
+                // Closing the filters leaves the edit mode, as collapsing does.
+                onToggle={() => { if (props.mobileFiltersOpen) setCustomizing(false); props.setMobileFiltersOpen(!props.mobileFiltersOpen); }}
+                activeFilterCount={props.activeFilterCount}
+              />
               {/* Before the title (#289): where the expand button stands once collapsed, so
                   collapsing and expanding again need no mouse move. */}
               <button
@@ -760,8 +769,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               >
                 <SidebarIcon />
               </button>
-              {/* Redundant with the mobile "Filters" disclosure button; keep it only as the
-                  static sidebar title on desktop (>= lg). */}
+              {/* The mobile toggle is the title under lg; this one is the desktop's. */}
               <SectionTitle level={3} size="sm" className="hidden lg:block">Filters</SectionTitle>
               {props.hasActiveFilters && !editing && (
                 <button
@@ -780,6 +788,9 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               </button>
             )}
           </div>
+          {/* The gap above sits on the body, so a closed card on a phone stays even. */}
+          <div id="songs-filters-body" className={cn(!props.mobileFiltersOpen && 'hidden', 'lg:block mt-between-sm space-y-between-md')}>
+          {editing && <p className="text-xs text-text-subtle">Drag ⋮⋮ to reorder, ✕ to hide.</p>}
           {layout?.saveFailed && (
             <Notice tone="error" action={<button type="button" className="btn-secondary" onClick={layout.onRetrySave}>Retry</button>}>
               Couldn't save your filter layout
@@ -829,6 +840,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               </button>
             </div>
           )}
+          </div>
         </div>
     </Card>
   );

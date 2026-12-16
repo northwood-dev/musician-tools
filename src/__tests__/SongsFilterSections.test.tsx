@@ -187,7 +187,7 @@ test('edit mode lists every hidden filter as a chip; a chip adds its section at 
   const chips = within(hiddenFilters()).getAllByRole('button');
   expect(chips.map(b => b.textContent)).toEqual([
     'Instrument', 'Playlist', 'Difficulty', 'Capo', 'Tuning', 'Technique',
-    'Language', 'Key', 'Mode', 'Time signature', 'BPM', 'Pitch standard',
+    'Language', 'Key', 'Mode', 'Time signature', 'BPM', 'Pitch',
   ].map(name => `＋Add ${name}`));
   expect(within(hiddenFilters()).getByRole('button', { name: 'Add Key' })).toHaveTextContent(/^＋/);
   expect(screen.queryByRole('button', { name: '+ Add filter' })).not.toBeInTheDocument();
@@ -523,7 +523,7 @@ test('after a chip or a ✕, the focus goes to the next one, then the previous o
   accountLayout([
     'instrument', 'playlist', 'difficulty', 'capo', 'tuning', 'technique', 'genre',
     'language', 'key', 'mode', 'timeSignature', 'bpm',
-  ]); // only Pitch standard is hidden
+  ]); // only Pitch is hidden
   renderSongs();
   await screen.findByText('Alpha');
   await settle();
@@ -536,14 +536,37 @@ test('after a chip or a ✕, the focus goes to the next one, then the previous o
   await settle();
   expect(screen.getByRole('button', { name: 'Remove Time signature' })).toHaveFocus(); // the last: the previous
 
-  // The chips: Key, BPM, Pitch standard (the filters' own order).
+  // The chips: Key, BPM, Pitch (the filters' own order).
   fireEvent.click(within(hiddenFilters()).getByRole('button', { name: 'Add Key' }));
   await settle();
   expect(within(hiddenFilters()).getByRole('button', { name: 'Add BPM' })).toHaveFocus(); // the next chip
-  fireEvent.click(within(hiddenFilters()).getByRole('button', { name: 'Add Pitch standard' }));
+  fireEvent.click(within(hiddenFilters()).getByRole('button', { name: 'Add Pitch' }));
   await settle();
   expect(within(hiddenFilters()).getByRole('button', { name: 'Add BPM' })).toHaveFocus(); // the last: the previous chip
   fireEvent.click(within(hiddenFilters()).getByRole('button', { name: 'Add BPM' }));
   await settle();
   expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus(); // no chip left
+});
+
+// #290, after the guided test: a one-line help in the edit mode, the mobile toggle in the card.
+test('the edit mode says how to reorder and hide; at rest it says nothing', async () => {
+  accountLayout(['genre']);
+  renderSongs();
+  await screen.findByText('Alpha');
+  await settle();
+  expect(within(sidebar()).queryByText('Drag ⋮⋮ to reorder, ✕ to hide.')).not.toBeInTheDocument();
+  customize();
+  expect(within(sidebar()).getByText('Drag ⋮⋮ to reorder, ✕ to hide.')).toBeInTheDocument();
+});
+
+test('on a phone, the "Filters" toggle heads the filters card; closing it leaves the edit mode', async () => {
+  accountLayout(['genre']);
+  renderSongs();
+  await screen.findByText('Alpha');
+  await settle();
+  const toggle = within(sidebar()).getByRole('button', { name: 'Show filters' });
+  fireEvent.click(toggle);
+  customize();
+  fireEvent.click(within(sidebar()).getByRole('button', { name: 'Hide filters' }));
+  expect(screen.queryByRole('button', { name: 'Done' })).not.toBeInTheDocument();
 });

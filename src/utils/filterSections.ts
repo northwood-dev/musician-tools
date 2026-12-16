@@ -43,7 +43,7 @@ export const FILTER_SECTION_TITLES: Record<FilterSectionId, string> = {
   mode: 'Mode',
   timeSignature: 'Time signature',
   bpm: 'BPM',
-  pitch: 'Pitch standard',
+  pitch: 'Pitch',
 };
 
 /** Why an instrument-dependent section doesn't show right now, under its title in the edit mode

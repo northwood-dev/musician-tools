@@ -5,6 +5,8 @@ function makeProps(overrides: Partial<SongsSidebarProps> = {}): SongsSidebarProp
   return {
     // UI state
     mobileFiltersOpen: true,
+    setMobileFiltersOpen: jest.fn(),
+    activeFilterCount: 0,
     sidebarExpanded: true,
     setSidebarExpanded: jest.fn(),
     filtersAccordionOpen: true,
@@ -111,16 +113,16 @@ test('clear all triggers callback when active filters', () => {
   expect(props.clearAllFilters).toHaveBeenCalled();
 });
 
-test('mobileFiltersOpen gates the aside visibility below lg (hidden class), always shown at lg', () => {
+test('mobileFiltersOpen gates the filters below lg (hidden class), always shown at lg; the card and its toggle stay', () => {
+  // #290: the "Filters" toggle heads the card, so the card stays; only its body hides.
   const { rerender } = render(<SongsSidebar {...makeProps({ mobileFiltersOpen: false })} />);
-  const asideClosed = document.getElementById('songs-sidebar') as HTMLElement;
+  const body = () => document.getElementById('songs-filters-body') as HTMLElement;
   // Token-match (not substring) so the standalone `hidden` isn't confused with `overflow-hidden`.
-  const closedTokens = asideClosed.className.split(/\s+/);
-  expect(closedTokens).toContain('hidden');   // hidden below lg when disclosure closed
-  expect(closedTokens).toContain('lg:block'); // but shown on desktop
+  expect(body().className.split(/\s+/)).toContain('hidden');   // hidden below lg when closed
+  expect(body().className.split(/\s+/)).toContain('lg:block'); // but shown on desktop
+  expect(document.getElementById('songs-sidebar')!.className.split(/\s+/)).not.toContain('hidden');
+  expect(screen.getByRole('button', { name: 'Show filters' })).toHaveAttribute('aria-controls', 'songs-filters-body');
 
   rerender(<SongsSidebar {...makeProps({ mobileFiltersOpen: true })} />);
-  const asideOpen = document.getElementById('songs-sidebar') as HTMLElement;
-  // Open: no standalone `hidden` token (overflow-hidden is a distinct token).
-  expect(asideOpen.className.split(/\s+/)).not.toContain('hidden');
+  expect(body().className.split(/\s+/)).not.toContain('hidden');
 });
