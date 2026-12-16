@@ -19,7 +19,10 @@ function scriptedFetch(answers) {
 }
 
 const json = (version) => ({ status: 200, body: JSON.stringify({ version }) });
-const fast = { timeoutMs: 200, intervalMs: 1 };
+// For a test that ends on a match: a wide deadline, never reached (it resolves as soon as the
+// expected version is served), so a loaded machine can't make it fail (#21: 200 ms was missed
+// under load). The tests that end at the deadline give their own short one.
+const fast = { timeoutMs: 10_000, intervalMs: 1 };
 
 describe('checkServedVersion (does production serve the deployed version?)', () => {
   test('resolves when the right version is served first time', async () => {
