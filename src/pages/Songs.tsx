@@ -465,12 +465,11 @@ function Songs() {
     tunings: tuningFilterOptionsFor(instrumentFilter),
   });
   // #195: single source of truth — the mobile "Filters · N" badge counts the chips the
-  // user sees (three genres = 3), and hasActiveFilters follows it.
+  // user sees (three genres = 3).
   const activeFilterCount = activeFilterChips.length;
   // #198: the sidebar layout; a section holding an active filter always shows.
   const sectionsWithActiveFilter = new Set(activeFilterChips.map(chip => sectionOfFilter(chip.remove.filter)));
   const filterSections = useFilterSectionsLayout(sectionsWithActiveFilter);
-  const hasActiveFilters = activeFilterCount > 0;
 
   const clearAllFilters = () => {
     setInstrumentFilter('');
@@ -2255,7 +2254,6 @@ function Songs() {
           availableTechniqueFilters={availableTechniqueFilters}
           allDisplayedSelected={allDisplayedSelected}
           someDisplayedSelected={someDisplayedSelected}
-          hasActiveFilters={hasActiveFilters}
           activeFilterCount={activeFilterCount}
           activeFilterChips={activeFilterChips}
           onRemoveFilterChip={removeFilterChip}

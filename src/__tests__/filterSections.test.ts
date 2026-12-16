@@ -2,10 +2,8 @@ import { DEFAULT_FILTER_SECTIONS, moveSection, resolveFilterSections, sectionOfF
 
 // #185 / #198: which sidebar sections show, in which order.
 describe('resolveFilterSections', () => {
-  test('never customised: the short default', () => {
-    expect(resolveFilterSections(null, new Set())).toEqual([
-      'instrument', 'playlist', 'difficulty', 'capo', 'tuning', 'technique', 'genre', 'language',
-    ]);
+  test('never customised: the short default (#290: the four that always apply)', () => {
+    expect(resolveFilterSections(null, new Set())).toEqual(['instrument', 'playlist', 'genre', 'language']);
     expect(DEFAULT_FILTER_SECTIONS).toEqual(resolveFilterSections(null, new Set()));
   });
 

@@ -86,9 +86,7 @@ function makeProps(overrides: Partial<SongsSidebarProps> = {}): SongsSidebarProp
     genreOptions: [],
     availableTechniqueFilters: [],
     languageFilterOptions: [],
-    hasActiveFilters: false,
     showTuningFilters: false,
-    clearAllFilters: jest.fn(),
     ...overrides
   };
 }
@@ -105,12 +103,10 @@ test('renders time signature and BPM accordions and toggles open state', () => {
   expect(props.setBpmAccordionOpen).toHaveBeenCalledWith(true);
 });
 
-test('clear all triggers callback when active filters', () => {
-  const props = makeProps({ hasActiveFilters: true });
-  render(<SongsSidebar {...props} />);
-  const clear = screen.getByText('Clear all');
-  fireEvent.click(clear);
-  expect(props.clearAllFilters).toHaveBeenCalled();
+// #290: one "Clear all", at the end of the active-filter chips (under the search), not here.
+test('the sidebar has no "Clear all"', () => {
+  render(<SongsSidebar {...makeProps()} />);
+  expect(screen.queryByText('Clear all')).not.toBeInTheDocument();
 });
 
 test('mobileFiltersOpen gates the filters below lg (hidden class), always shown at lg; the card and its toggle stay', () => {

@@ -144,9 +144,7 @@ export interface SongsSidebarProps {
   genreOptions: string[];
   availableTechniqueFilters: string[];
   languageFilterOptions: string[];
-  hasActiveFilters: boolean;
   showTuningFilters: boolean;
-  clearAllFilters: () => void;
   /** #185: which filter sections to show, in order (default: all, historical order). */
   sections?: readonly FilterSectionId[];
   /** #198: the layout controls. Without them the sidebar has no "Customize filters" mode. */
@@ -749,7 +747,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
       )}
       <div ref={content} onKeyDown={onKeyDown} className={cn('p-inside-lg', !props.sidebarExpanded && 'lg:hidden')}>
           {/* The card's first row: on a phone the "Filters · N" toggle heads it (#290), on a
-              desktop the collapse button and the title; "Clear all" or "Done" at its end. */}
+              desktop the collapse button and the title; "Done" at its end in the edit mode. */}
           <div className="flex items-center justify-between">
             <div className="flex flex-1 items-center gap-between-sm">
               <FiltersDisclosureButton
@@ -771,17 +769,8 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               </button>
               {/* The mobile toggle is the title under lg; this one is the desktop's. */}
               <SectionTitle level={3} size="sm" className="hidden lg:block">Filters</SectionTitle>
-              {props.hasActiveFilters && !editing && (
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={props.clearAllFilters}
-                >
-                  Clear all
-                </button>
-              )}
             </div>
-            {/* #341: at the end of the row, in place of "Clear all". */}
+            {/* #341: at the end of the row. ("Clear all" is the active-filter row's, #290.) */}
             {editing && (
               <button data-focus-key="done" type="button" className="btn-secondary" onClick={() => setMode(false)}>
                 Done

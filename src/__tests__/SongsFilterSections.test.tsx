@@ -45,6 +45,8 @@ const sidebar = () => document.getElementById('songs-sidebar')!;
 // The shown sections, in sidebar order (a section waiting for an instrument renders nothing).
 const shownSections = () =>
   Array.from(sidebar().querySelectorAll<HTMLElement>('[data-filter-section]')).map(el => el.dataset.filterSection);
+// The default before #290: the four common sections and the four instrument-dependent ones.
+const WITH_WAITING = ['instrument', 'playlist', 'difficulty', 'capo', 'tuning', 'technique', 'genre', 'language'];
 const settle = () => act(() => new Promise(r => setTimeout(r, 0)));
 // #342: the hidden filters, as chips under "Hidden filters" in the edit mode.
 const hiddenFilters = () => screen.getByRole('group', { name: 'Hidden filters' });
@@ -60,7 +62,7 @@ beforeEach(() => {
   accountLayout(null);
 });
 
-test('never customised: the short default (instrument-dependent sections wait for an instrument)', async () => {
+test('never customised: the default is Instrument, Playlist, Genre, Language', async () => {
   renderSongs();
   await screen.findByText('Alpha');
   await settle();
@@ -80,7 +82,7 @@ test('at rest: no handle, no ✕, no "+ Add filter"; "Customize filters" is ther
   expect(screen.getByRole('button', { name: 'Customize filters' })).toBeInTheDocument();
 });
 
-test('edit mode: every module folds to its title with its handle and ✕; "Done" replaces "Clear all"', async () => {
+test('edit mode: every module folds to its title with its handle and ✕; "Done" ends the Filters row', async () => {
   accountLayout(['genre', 'key']);
   localStorage.setItem('songsGenreAccordionOpen', 'true');
   localStorage.setItem('songsKeyFilter', 'C');
@@ -88,7 +90,8 @@ test('edit mode: every module folds to its title with its handle and ✕; "Done"
   await screen.findByRole('button', { name: 'Remove Key: C' });
   await settle();
   expect(screen.getByRole('checkbox', { name: 'Rock' })).toBeInTheDocument(); // Genre open at rest
-  expect(within(sidebar()).getByRole('button', { name: 'Clear all' })).toBeInTheDocument();
+  // #290: the one "Clear all" is the active-filter row's, under the search.
+  expect(within(sidebar()).queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument();
 
   customize();
   for (const name of ['Genre', 'Key']) {
@@ -156,6 +159,7 @@ test('a hidden section whose filter is active is shown anyway', async () => {
 });
 
 test('✕ removes a section, clears its active filter, and saves the layout', async () => {
+  accountLayout(WITH_WAITING);
   localStorage.setItem('songsGenreFilters', JSON.stringify(['Rock']));
   renderSongs();
   await screen.findByRole('button', { name: 'Remove Rock' });
@@ -214,9 +218,7 @@ test('"Reset to default", under the chips, brings the default back, keeping a se
   expect(hiddenFilters().compareDocumentPosition(reset) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   fireEvent.click(reset);
   await settle();
-  expect(shownSections()).toEqual([
-    'instrument', 'playlist', 'difficulty', 'capo', 'tuning', 'technique', 'genre', 'language', 'key',
-  ]); // the waiting ones listed in the edit mode (#343)
+  expect(shownSections()).toEqual(['instrument', 'playlist', 'genre', 'language', 'key']);
   expect(profile.saveSonglistFilterSections).toHaveBeenLastCalledWith(null);
 });
 
@@ -423,7 +425,8 @@ test('Instrument can move too, and the drop is announced', async () => {
 });
 
 test('announced positions count the sections on screen, waiting ones included', async () => {
-  renderSongs(); // default layout, no instrument: Difficulty, Capo, Tuning and Technique wait
+  accountLayout(WITH_WAITING); // no instrument: Difficulty, Capo, Tuning and Technique wait
+  renderSongs();
   await screen.findByText('Alpha');
   await settle();
   customize();
@@ -444,7 +447,8 @@ test('announced positions count the sections on screen, waiting ones included', 
 const section = (id: string) => sidebar().querySelector<HTMLElement>(`[data-filter-section="${id}"]`)!;
 
 test('with no instrument, the edit mode lists the waiting sections with their reason', async () => {
-  renderSongs(); // default layout
+  accountLayout(WITH_WAITING);
+  renderSongs();
   await screen.findByText('Alpha');
   await settle();
   expect(shownSections()).toEqual(['instrument', 'playlist', 'genre', 'language']); // at rest, as today
@@ -463,6 +467,7 @@ test('with no instrument, the edit mode lists the waiting sections with their re
 });
 
 test('a waiting section can be removed like any other; the saved layout keeps the others in place', async () => {
+  accountLayout(WITH_WAITING);
   renderSongs();
   await screen.findByText('Alpha');
   await settle();
@@ -569,4 +574,14 @@ test('on a phone, the "Filters" toggle heads the filters card; closing it leaves
   customize();
   fireEvent.click(within(sidebar()).getByRole('button', { name: 'Hide filters' }));
   expect(screen.queryByRole('button', { name: 'Done' })).not.toBeInTheDocument();
+});
+
+test('never customised, with Guitar chosen: still the four defaults (Capo and the others are added by hand)', async () => {
+  localStorage.setItem('songsInstrumentFilter', 'Guitar');
+  renderSongs();
+  await screen.findByRole('button', { name: 'Remove Guitar' });
+  await settle();
+  expect(shownSections()).toEqual(['instrument', 'playlist', 'genre', 'language']);
+  customize();
+  expect(within(hiddenFilters()).getByRole('button', { name: 'Add Capo' })).toBeInTheDocument();
 });

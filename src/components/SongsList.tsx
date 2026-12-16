@@ -92,7 +92,6 @@ export interface SongsListProps {
   availableTechniqueFilters: string[];
   allDisplayedSelected: boolean;
   someDisplayedSelected: boolean;
-  hasActiveFilters: boolean;
   activeFilterCount: number;
   /** #188: one chip per active filter value, shown under the search field. */
   activeFilterChips: ActiveFilterChip[];
@@ -267,9 +266,7 @@ export default function SongsList(props: SongsListProps) {
           tuningFilterOptions={props.tuningFilterOptions}
           genreOptions={props.genreOptions}
           availableTechniqueFilters={props.availableTechniqueFilters}
-          hasActiveFilters={props.hasActiveFilters}
           showTuningFilters={props.showTuningFilters}
-          clearAllFilters={props.clearAllFilters}
           sections={props.filterSections}
           layout={props.filterSectionsLayout}
         />

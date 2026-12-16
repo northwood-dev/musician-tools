@@ -23,11 +23,9 @@ export type FilterSectionId = typeof FILTER_SECTION_IDS[number];
 const isSectionId = (id: unknown): id is FilterSectionId =>
   typeof id === 'string' && (FILTER_SECTION_IDS as readonly string[]).includes(id);
 
-/** What everyone starts from (#185): the four common sections, plus the instrument-dependent
- *  ones, which still only appear when the chosen song instrument allows them. */
-export const DEFAULT_FILTER_SECTIONS: readonly FilterSectionId[] = [
-  'instrument', 'playlist', 'difficulty', 'capo', 'tuning', 'technique', 'genre', 'language',
-];
+/** What everyone starts from, and what "Reset to default" brings back: the four sections that
+ *  always apply (#290). The instrument-dependent ones are added by hand. */
+export const DEFAULT_FILTER_SECTIONS: readonly FilterSectionId[] = ['instrument', 'playlist', 'genre', 'language'];
 
 /** The short sidebar title of each section (#340), also on its "+ Name" chip when hidden (#342). */
 export const FILTER_SECTION_TITLES: Record<FilterSectionId, string> = {

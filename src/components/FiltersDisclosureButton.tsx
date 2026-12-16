@@ -9,7 +9,7 @@ export interface FiltersDisclosureButtonProps {
 // Mobile-only (< lg) disclosure toggle for the filters sidebar. Above lg the sidebar
 // is shown statically, so this button is hidden. The active-filter count stays visible
 // even when collapsed so no filtering is ever hidden. It heads the filters card itself
-// (#290): the card's first row, "Clear all" or "Done" at its end.
+// (#290): the card's first row, "Done" at its end in the edit mode.
 export default function FiltersDisclosureButton({ open, onToggle, activeFilterCount }: FiltersDisclosureButtonProps) {
   const label = activeFilterCount > 0 ? `Filters · ${activeFilterCount}` : 'Filters';
   return (
