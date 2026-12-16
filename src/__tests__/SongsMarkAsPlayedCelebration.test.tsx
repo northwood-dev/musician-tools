@@ -1,0 +1,122 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { renderSongs } from '../test/renderSongs';
+
+// #344 / #349: once a play is recorded, the song page's "Mark as played" celebrates: the button
+// bumps, a halo widens around it and the notes ♪ ♫ ♩ rise from it. Only once the play is
+// recorded (never on failure), each mark its own, and nothing when the system asks to reduce
+// motion. The notes are decorative (aria-hidden): the toast stays the announcement. jsdom can't
+// see the motion itself: that is checked in Chrome.
+
+const SOLO = { uid: 'song-solo', title: 'Alpha', artist: 'A', instrument: ['Guitar'] };
+const DUO = { uid: 'song-duo', title: 'Bravo', artist: 'B', instrument: ['Guitar', 'Bass'] };
+
+jest.mock('../services/songService', () => ({
+  songService: {
+    getAllSongs: jest.fn(),
+    getSong: jest.fn(),
+    updateSong: jest.fn().mockResolvedValue({}),
+    createSong: jest.fn().mockResolvedValue({}),
+    deleteSong: jest.fn().mockResolvedValue(undefined),
+  },
+}));
+jest.mock('../services/instrumentService', () => ({
+  instrumentService: { getAll: jest.fn().mockResolvedValue([]) },
+}));
+jest.mock('../services/songPlayService', () => ({
+  songPlayService: {
+    getPlays: jest.fn().mockResolvedValue([]), getLastPlays: jest.fn().mockResolvedValue({}),
+    markPlayed: jest.fn(),
+    getLastPlayForInstrument: jest.fn(),
+  },
+}));
+jest.mock('../services/playlistService', () => ({
+  playlistService: { getAllPlaylists: jest.fn().mockResolvedValue([]) },
+}));
+
+import { songService } from '../services/songService';
+import { songPlayService } from '../services/songPlayService';
+
+const markPlayed = songPlayService.markPlayed as jest.Mock;
+const toast = () => screen.getByRole('status', { name: 'Notification' });
+const notes = () => ['♪', '♫', '♩'].flatMap(glyph => screen.queryAllByText(glyph));
+const originalMatchMedia = window.matchMedia;
+
+function reduceMotion(reduce: boolean) {
+  window.matchMedia = ((query: string) => ({
+    matches: reduce && query.includes('prefers-reduced-motion: reduce'),
+    media: query, onchange: null,
+    addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  jest.clearAllMocks();
+  (songService.getAllSongs as jest.Mock).mockResolvedValue([SOLO, DUO]);
+  (songService.getSong as jest.Mock).mockImplementation(async (uid: string) => [SOLO, DUO].find(song => song.uid === uid));
+  markPlayed.mockResolvedValue({});
+  reduceMotion(false);
+});
+
+// The celebration lives on the body, outside what the test unmounts: drop a previous test's.
+afterEach(() => { notes().forEach(note => note.closest('[aria-hidden="true"]')?.remove()); });
+afterAll(() => { window.matchMedia = originalMatchMedia; });
+
+test('one instrument: once the play is recorded, the notes rise, hidden from screen readers', async () => {
+  renderSongs(`/songs/${SOLO.uid}`);
+  const button = await screen.findByRole('button', { name: 'Mark as played' });
+  expect(notes()).toEqual([]);
+
+  fireEvent.click(button);
+
+  await waitFor(() => expect(toast()).toHaveTextContent('Marked as played on Guitar'));
+  expect(notes().map(note => note.textContent).sort()).toEqual(['♩', '♪', '♫']);
+  for (const note of notes()) {
+    expect(note.closest('[aria-hidden="true"]')).not.toBeNull();
+    // Drawn above the page, never inside the button (a glass-effect ancestor would trap it).
+    expect(button.contains(note)).toBe(false);
+  }
+});
+
+test('several instruments: picking one in the panel celebrates too', async () => {
+  renderSongs(`/songs/${DUO.uid}`);
+  fireEvent.click(await screen.findByRole('button', { name: 'Mark as played' }));
+  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^Guitar/ }));
+
+  await waitFor(() => expect(toast()).toHaveTextContent('Marked as played on Guitar'));
+  expect(notes()).toHaveLength(3);
+});
+
+test('a failed mark shows the error and no notes', async () => {
+  markPlayed.mockRejectedValue(new Error('down'));
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  renderSongs(`/songs/${SOLO.uid}`);
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Mark as played' }));
+
+  await screen.findByText('Error while marking as played');
+  expect(notes()).toEqual([]);
+});
+
+test('two marks in a row: two celebrations', async () => {
+  renderSongs(`/songs/${SOLO.uid}`);
+  const button = await screen.findByRole('button', { name: 'Mark as played' });
+
+  fireEvent.click(button);
+  await waitFor(() => expect(notes()).toHaveLength(3));
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button);
+
+  await waitFor(() => expect(notes()).toHaveLength(6));
+});
+
+test('when the system asks to reduce motion, the mark succeeds and nothing moves', async () => {
+  reduceMotion(true);
+  renderSongs(`/songs/${SOLO.uid}`);
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Mark as played' }));
+
+  await waitFor(() => expect(toast()).toHaveTextContent('Marked as played on Guitar'));
+  expect(notes()).toEqual([]);
+});

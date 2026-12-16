@@ -267,3 +267,95 @@
     }
   }
 }
+
+/* The "Mark as played" celebration (#344), drawn by utils/celebratePlayed: a layer over the
+   button, portalled on the body (a glass-effect ancestor would trap a fixed element), holding the
+   halo and the notes. Its values are the played-* tokens. Every motion sits under the
+   no-preference query (#160); the script draws nothing at all under reduced motion anyway. */
+@layer components {
+  .played-celebration {
+    @apply fixed pointer-events-none z-50;
+  }
+  .played-halo {
+    @apply absolute inset-0 rounded-full;
+  }
+  .played-note {
+    @apply absolute bottom-full left-1/2 text-lg font-semibold leading-none text-accent-text opacity-0;
+  }
+  .played-note-slant {
+    @apply text-base;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .played-bump {
+    animation: played-bump var(--played-bump-duration) ease-out;
+  }
+  .played-halo {
+    animation: played-halo var(--played-halo-duration) ease-out forwards;
+  }
+  .played-note {
+    animation: played-note var(--played-note-duration) ease-out both;
+  }
+  .played-note-first {
+    --played-note-from: calc(-50% - var(--played-note-apart));
+  }
+  .played-note-second {
+    --played-note-from: calc(-50% + var(--played-note-apart));
+    animation-delay: var(--played-note-stagger);
+  }
+  .played-note-slant {
+    animation: played-slant var(--played-slant-duration) ease-out var(--played-slant-delay) both;
+  }
+}
+
+@keyframes played-bump {
+  40% {
+    transform: scale(var(--played-bump-scale));
+  }
+}
+
+/* It starts at the button's own edge, so the button keeps its shadow: the halo is a layer of its
+   own, never the button's box-shadow. */
+@keyframes played-halo {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent-text) 60%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 var(--played-halo-spread) transparent;
+  }
+}
+
+@keyframes played-note {
+  0% {
+    opacity: 0;
+    transform: translateX(var(--played-note-from));
+  }
+  15% {
+    opacity: 1;
+  }
+  35% {
+    transform: translate(calc(var(--played-note-from) + var(--played-note-sway)), calc(var(--played-note-rise) * -0.3)) rotate(var(--played-note-tilt));
+  }
+  65% {
+    transform: translate(calc(var(--played-note-from) - var(--played-note-sway)), calc(var(--played-note-rise) * -0.65)) rotate(calc(var(--played-note-tilt) * -1));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--played-note-from), calc(var(--played-note-rise) * -1));
+  }
+}
+
+@keyframes played-slant {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--played-slant-drift)), calc(var(--played-slant-rise) * -1)) rotate(var(--played-slant-tilt));
+  }
+}

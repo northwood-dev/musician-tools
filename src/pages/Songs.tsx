@@ -1392,7 +1392,7 @@ function Songs() {
   // The actual mark — reads the song server-side, so the form must be saved
   // first for fresh fields (e.g. duration) to count.
   const performMarkAsPlayed = async (instrumentType: string) => {
-    if (!editingUid) return;
+    if (!editingUid) return false;
     try {
       setLoading(true);
       setError(null);
@@ -1415,9 +1415,11 @@ function Songs() {
       ));
       // #327: feedback even when the instrument's row is out of view.
       showToast(`Marked as played on ${instrumentType}`);
+      return true;
     } catch (err) {
       setError('Error while marking as played');
       console.error(err);
+      return false;
     } finally {
       setLoading(false);
     }
@@ -1426,10 +1428,11 @@ function Songs() {
   // Story 13.1: under auto-save the form is always persisted, so "Mark as played"
   // marks right away — the old "unsaved changes" guard/dialog is obsolete. Flush
   // any pending edit first so the server-side mark reads fresh fields (e.g. duration).
+  // Resolves to whether the play was recorded: the button celebrates then (#344).
   const handleMarkAsPlayedNow = async (instrumentType: string) => {
-    if (!editingUid) return;
+    if (!editingUid) return false;
     await flushAutoSave();
-    await performMarkAsPlayed(instrumentType);
+    return performMarkAsPlayed(instrumentType);
   };
 
   // Update suggested albums when artist changes
@@ -2334,7 +2337,7 @@ function Songs() {
               <MarkAsPlayedButton
                 instruments={instrumentsOf(form)}
                 lastPlayed={instrument => lastPlayedFor(instrument, editingSongPlays, unknownPlays.has(editingUid), formatLastPlayed)}
-                onMark={instrument => { void handleMarkAsPlayedNow(instrument); }}
+                onMark={handleMarkAsPlayedNow}
                 disabled={loading}
               />
             )}
