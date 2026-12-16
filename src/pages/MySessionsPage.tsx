@@ -24,6 +24,7 @@ import { Field } from '../components/Field';
 import { Select } from '../components/Select';
 import { SectionTitle } from '../components/Section';
 import { cn } from '../utils/cn';
+import { ADD_CONTROL, ADD_GLYPH } from '../components/addControl';
 
 type EntryDraft = {
   key: number;
@@ -840,11 +841,11 @@ function MySessionsPage() {
               })}
               <button
                 type="button"
-                className="w-full inline-flex items-center justify-center gap-between-sm px-inside-lg py-inside-md rounded-full border-2 border-dashed border-accent-border text-accent-text font-semibold hover:bg-accent-soft motion-safe:transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className={cn(ADD_CONTROL, 'w-full justify-center gap-between-sm px-inside-lg py-inside-md rounded-full disabled:opacity-50 disabled:cursor-not-allowed')}
                 onClick={addEntry}
                 disabled={loading}
               >
-                <span aria-hidden="true" className="text-lg leading-none">＋</span>
+                <span aria-hidden="true" className="text-lg leading-none">{ADD_GLYPH}</span>
                 Add entry
               </button>
             </fieldset>

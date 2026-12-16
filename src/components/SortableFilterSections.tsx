@@ -47,11 +47,14 @@ const screenReaderInstructions = {
   draggable: 'To move a filter section, press Space to pick it up, the arrow keys to move it, Space to drop it, or Escape to cancel.',
 };
 
-export function SortableFilterSections({ order, onMove, children }: {
-  /** The sections on screen, in order (those waiting for an instrument are left out, so
-   *  announced positions match what the user sees). */
+export function SortableFilterSections({ order, onMove, onDraggingChange, children }: {
+  /** The sections on screen, in order (at rest, those waiting for an instrument are left out;
+   *  in the edit mode they are listed, #343), so announced positions match what the user sees. */
   order: readonly FilterSectionId[];
   onMove: (id: FilterSectionId, overId: FilterSectionId) => void;
+  /** #341: told when a section is picked up and put down, so Escape during a move only
+   *  cancels the move. */
+  onDraggingChange?: (dragging: boolean) => void;
   children: ReactNode;
 }) {
   const sensors = useSensors(
@@ -61,13 +64,16 @@ export function SortableFilterSections({ order, onMove, children }: {
   );
   const moved = useRef(false);
   const onDragEnd = ({ active, over }: DragEndEvent) => {
+    onDraggingChange?.(false);
     if (over && active.id !== over.id) onMove(active.id as FilterSectionId, over.id as FilterSectionId);
   };
   return (
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
+      onDragStart={() => onDraggingChange?.(true)}
       onDragEnd={onDragEnd}
+      onDragCancel={() => onDraggingChange?.(false)}
       accessibility={{ announcements: announcements(order, moved), screenReaderInstructions }}
     >
       <SortableContext items={[...order]} strategy={verticalListSortingStrategy}>
@@ -98,7 +104,7 @@ export function SortableSection({ id, children }: { id: FilterSectionId; childre
   );
 }
 
-/** The ⋮⋮ grip in a section header ("Move Genre filters"). */
+/** The ⋮⋮ grip in a section header ("Move Genre"). */
 export function SectionDragHandle({ id }: { id: FilterSectionId }) {
   const handle = useContext(HandleContext);
   if (!handle) return null;

@@ -4,7 +4,7 @@ import { CloseButton } from './CloseButton';
 import { cn } from '../utils/cn';
 
 // The panel block (#141, #156): the panels that open under a button (Set instrument, Add to
-// playlist, + Add filter, Add to collection, the header's account menu). Its behaviour comes
+// playlist, Add to collection, the header's account menu). Its behaviour comes
 // from Radix Popover (#308, #314): the brick owns its button (`trigger`, a <button> it wires
 // with aria-expanded and aria-controls) and the open state's behaviour. An outside press and
 // Escape close it and focus goes back to the button; a layer opened from inside (a <Select>'s
@@ -14,10 +14,10 @@ import { cn } from '../utils/cn';
 // closes it. A disclosure, never an ARIA menu (#145): Radix gives the content role="dialog"
 // (a non-modal popover), the button no aria-haspopup (#149).
 //   size md  the bulk-action panels (title row + ✕, form inside)
-//   size sm  the header account menu, "+ Add filter" (a short list of links or choices)
+//   size sm  the header account menu (a short list of links or choices)
 // `title` adds the title row with a ✕ named "Close" (`onClose`, `closeDisabled` while a
-// request runs). `width="trigger"` makes it as wide as its button.
-// A size is a width and a padding; `width="trigger"` swaps the width for its button's.
+// request runs).
+// A size is a width and a padding.
 const WIDTH = { md: 'w-72', sm: 'w-44' } as const;
 const PADDING = { md: 'p-inside-md', sm: 'p-inside-xs' } as const;
 
@@ -25,7 +25,7 @@ const PADDING = { md: 'p-inside-md', sm: 'p-inside-xs' } as const;
 // between-sm (0.5rem). Radix takes them in pixels.
 const BETWEEN_SM_PX = 8;
 
-// A choice in a panel's list ("+ Add filter"'s filters, "Mark as played"'s instruments): one recipe.
+// A choice in a panel's list ("Mark as played"'s instruments): one recipe.
 // A pill, like a <Select>'s options, so its hover follows the panel's rounded corners.
 export const PANEL_ITEM = 'block w-full text-left rounded-full px-inside-lg py-inside-sm text-sm text-text-muted hover:bg-surface-hover hover:text-accent-text motion-safe:transition-colors';
 
@@ -56,9 +56,6 @@ type PanelProps = {
   trigger: ReactElement;
   blocked?: boolean;
   size?: 'md' | 'sm';
-  /** `trigger`: as wide as its button, like a <Select>'s list (the sidebar's full-width
-   *  "+ Add filter"); otherwise the size's width. */
-  width?: 'trigger';
   children: ReactNode;
 } & TitleRow;
 
@@ -77,7 +74,7 @@ function useFocusSelfOnOpen() {
   return { ref, onOpenAutoFocus };
 }
 
-export function Panel({ open, onOpenChange, trigger, blocked = false, size = 'md', width, children, ...titleRow }: PanelProps) {
+export function Panel({ open, onOpenChange, trigger, blocked = false, size = 'md', children, ...titleRow }: PanelProps) {
   const keepOpen = (event: Event) => { if (blocked) event.preventDefault(); };
   const focusSelf = useFocusSelfOnOpen();
   return (
@@ -92,7 +89,7 @@ export function Panel({ open, onOpenChange, trigger, blocked = false, size = 'md
           {...focusSelf}
           onEscapeKeyDown={keepOpen}
           onInteractOutside={keepOpen}
-          className={cn('shadow-overlay rounded-lg border border-border bg-surface-overlay outline-hidden z-50', width === 'trigger' ? 'w-popover-trigger' : WIDTH[size], PADDING[size])}
+          className={cn('shadow-overlay rounded-lg border border-border bg-surface-overlay outline-hidden z-50', WIDTH[size], PADDING[size])}
         >
           <Frame {...titleRow}>{children}</Frame>
         </Popover.Content>

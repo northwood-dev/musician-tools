@@ -7,7 +7,6 @@ import { PlaylistsLoadMessage, type PlaylistsLoadStatus } from './PlaylistsLoadM
 import { useCallback, useRef, type ReactNode } from 'react';
 import SongsSidebar, { type SongsSidebarProps } from './SongsSidebar';
 import type { FilterSectionId } from '../utils/filterSections';
-import FiltersDisclosureButton from './FiltersDisclosureButton';
 import { BulkActionBar } from './BulkActionBar';
 import { RowSelectionCheckbox, SelectAllCheckbox } from './SelectionCheckbox';
 import { selectionCell } from '../utils/selectionCell';
@@ -93,7 +92,6 @@ export interface SongsListProps {
   availableTechniqueFilters: string[];
   allDisplayedSelected: boolean;
   someDisplayedSelected: boolean;
-  hasActiveFilters: boolean;
   activeFilterCount: number;
   /** #188: one chip per active filter value, shown under the search field. */
   activeFilterChips: ActiveFilterChip[];
@@ -109,8 +107,10 @@ export interface SongsListProps {
   setCapoFilter: (f: number | '') => void;
   setTuningFilter: (f: string) => void;
   toggleTechniqueFilter: (t: string) => void;
+  clearTechniqueFilters: () => void;
   setTechniqueMatchMode: (m: 'all' | 'any') => void;
   toggleGenreFilter: (g: string) => void;
+  clearGenreFilters: () => void;
   setGenreMatchMode: (m: 'all' | 'any') => void;
   setKeyFilter: (f: string) => void;
   setBpmMinFilter: (v: string) => void;
@@ -121,6 +121,7 @@ export interface SongsListProps {
   setTimeSignatureFilter: (f: string) => void;
   setModeFilter: (f: string) => void;
   toggleLanguageFilter: (l: string) => void;
+  clearLanguageFilters: () => void;
   setLanguageMatchMode: (m: 'all' | 'any') => void;
   setLanguageAccordionOpen: (o: boolean) => void;
   setSidebarExpanded: (e: boolean) => void;
@@ -191,13 +192,10 @@ export default function SongsList(props: SongsListProps) {
       )}
     >
       <div className="flex flex-col lg:flex-row gap-between-xl items-start">
-        <FiltersDisclosureButton
-          open={props.mobileFiltersOpen}
-          onToggle={() => props.setMobileFiltersOpen(!props.mobileFiltersOpen)}
-          activeFilterCount={props.activeFilterCount}
-        />
         <SongsSidebar
           mobileFiltersOpen={props.mobileFiltersOpen}
+          setMobileFiltersOpen={props.setMobileFiltersOpen}
+          activeFilterCount={props.activeFilterCount}
           sidebarExpanded={props.sidebarExpanded}
           setSidebarExpanded={props.setSidebarExpanded}
           filtersAccordionOpen={props.filtersAccordionOpen}
@@ -251,8 +249,10 @@ export default function SongsList(props: SongsListProps) {
           setCapoFilter={props.setCapoFilter}
           setTuningFilter={props.setTuningFilter}
           toggleTechniqueFilter={props.toggleTechniqueFilter}
+          clearTechniqueFilters={props.clearTechniqueFilters}
           setTechniqueMatchMode={props.setTechniqueMatchMode}
           toggleGenreFilter={props.toggleGenreFilter}
+          clearGenreFilters={props.clearGenreFilters}
           setGenreMatchMode={props.setGenreMatchMode}
           setKeyFilter={props.setKeyFilter}
           setBpmMinFilter={props.setBpmMinFilter}
@@ -263,6 +263,7 @@ export default function SongsList(props: SongsListProps) {
           setTimeSignatureFilter={props.setTimeSignatureFilter}
           setModeFilter={props.setModeFilter}
           toggleLanguageFilter={props.toggleLanguageFilter}
+          clearLanguageFilters={props.clearLanguageFilters}
           setLanguageMatchMode={props.setLanguageMatchMode}
           setLanguageAccordionOpen={props.setLanguageAccordionOpen}
           playlists={props.playlists}
@@ -271,9 +272,7 @@ export default function SongsList(props: SongsListProps) {
           tuningFilterOptions={props.tuningFilterOptions}
           genreOptions={props.genreOptions}
           availableTechniqueFilters={props.availableTechniqueFilters}
-          hasActiveFilters={props.hasActiveFilters}
           showTuningFilters={props.showTuningFilters}
-          clearAllFilters={props.clearAllFilters}
           sections={props.filterSections}
           layout={props.filterSectionsLayout}
         />

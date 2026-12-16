@@ -10,6 +10,8 @@ import { Chevron } from './Chevron';
 // outside the header button (a button can't hold buttons); `lead` puts one on the left of the
 // title (the Songlist sidebar's ⋮⋮ drag handle, #185). The body keeps its context's style
 // (`bodyClassName`), and is only rendered while open. Controlled by the caller (open + onToggle).
+// `folded` shows only <DisclosureHeader>, whatever `open` says (the Songlist sidebar's "Customize
+// filters" mode, #341), so leaving it finds every section as it was.
 export function Disclosure({
   title,
   open,
@@ -18,6 +20,7 @@ export function Disclosure({
   lead,
   className,
   bodyClassName,
+  folded = false,
   children,
 }: {
   title: ReactNode;
@@ -27,9 +30,11 @@ export function Disclosure({
   lead?: ReactNode;
   className?: string;
   bodyClassName?: string;
+  folded?: boolean;
   children: ReactNode;
 }) {
   const bodyId = useId();
+  if (folded) return <div className={className}><DisclosureHeader title={title} lead={lead} aside={aside} /></div>;
   return (
     <div className={className}>
       {/* The row lights up when its title or arrow is hovered, not its `aside` controls. */}
@@ -61,6 +66,18 @@ export function Disclosure({
           {children}
         </div>
       )}
+    </div>
+  );
+}
+
+// A disclosure's header row alone, its title as plain text: no arrow, no toggle, no body (#341).
+// It grows with a title on two lines (the Songlist sidebar's waiting reason, #343).
+export function DisclosureHeader({ title, lead, aside }: { title: ReactNode; lead?: ReactNode; aside?: ReactNode }) {
+  return (
+    <div className="flex items-center min-h-11 py-inside-xs rounded-lg text-sm font-semibold text-text">
+      {lead && <div className="flex items-center pl-inside-lg font-normal">{lead}</div>}
+      <span className={cn('flex-1 pr-inside-lg', lead ? 'pl-inside-xs' : 'pl-inside-lg')}>{title}</span>
+      {aside && <div className="flex items-center gap-between-sm pr-inside-lg font-normal">{aside}</div>}
     </div>
   );
 }

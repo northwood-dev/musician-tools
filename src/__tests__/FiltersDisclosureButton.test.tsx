@@ -7,7 +7,7 @@ test('shows "Filters" alone when no active filters', () => {
   expect(btn).toHaveTextContent('Filters');
   expect(btn).not.toHaveTextContent('·');
   expect(btn).toHaveAttribute('aria-expanded', 'false');
-  expect(btn).toHaveAttribute('aria-controls', 'songs-sidebar');
+  expect(btn).toHaveAttribute('aria-controls', 'songs-filters-body');
 });
 
 test('shows the active-filter count as "Filters · N"', () => {

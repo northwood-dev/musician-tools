@@ -78,6 +78,14 @@ const withoutValue = (values: Set<string>, value: string) => {
 // songs whose request failed (their plays are unknown).
 type PlaysRound = { plays: Map<string, SongPlay[]>; failed: Set<string> };
 
+// A saved set of names (genres, techniques, languages), without the empty value the sidebar's old
+// "Clear filters" put there (#290): it showed as a blank chip.
+function readSavedNames(key: string): Set<string> {
+  const saved = typeof window !== 'undefined' ? window.localStorage.getItem(key) : null;
+  const names: unknown = saved ? JSON.parse(saved) : [];
+  return new Set(Array.isArray(names) ? names.filter((n): n is string => typeof n === 'string' && n !== '') : []);
+}
+
 function Songs() {
   const normalizeCapoValue = (value: unknown): number | null => {
     if (value === null || value === undefined || value === '') return null;
@@ -116,8 +124,7 @@ function Songs() {
     return saved === 'desc' ? 'desc' : 'asc';
   });
   const [genreFilters, setGenreFilters] = useState<Set<string>>(() => {
-    const saved = typeof window !== 'undefined' ? window.localStorage.getItem('songsGenreFilters') : null;
-    return saved ? new Set(JSON.parse(saved)) : new Set();
+    return readSavedNames('songsGenreFilters');
   });
   const [genreMatchMode, setGenreMatchMode] = useState<'any' | 'all'>(() => {
     const saved = typeof window !== 'undefined' ? window.localStorage.getItem('songsGenreMatchMode') : null;
@@ -222,8 +229,7 @@ function Songs() {
     return saved === 'any' ? 'any' : 'all'; // default to 'all' for exclusive filtering
   });
   const [techniqueFilters, setTechniqueFilters] = useState<Set<string>>(() => {
-    const saved = typeof window !== 'undefined' ? window.localStorage.getItem('songsTechniqueFilters') : null;
-    return saved ? new Set(JSON.parse(saved)) : new Set();
+    return readSavedNames('songsTechniqueFilters');
   });
   const [techniqueMatchMode, setTechniqueMatchMode] = useState<'any' | 'all'>(() => {
     const saved = typeof window !== 'undefined' ? window.localStorage.getItem('songsTechniqueMatchMode') : null;
@@ -350,8 +356,7 @@ function Songs() {
     return saved || '';
   });
   const [languageFilters, setLanguageFilters] = useState<Set<string>>(() => {
-    const saved = typeof window !== 'undefined' ? window.localStorage.getItem('songsLanguageFilters') : null;
-    return saved ? new Set(JSON.parse(saved)) : new Set();
+    return readSavedNames('songsLanguageFilters');
   });
   const [languageMatchMode, setLanguageMatchMode] = useState<'any' | 'all'>(() => {
     const saved = typeof window !== 'undefined' ? window.localStorage.getItem('songsLanguageMatchMode') : null;
@@ -465,12 +470,11 @@ function Songs() {
     tunings: tuningFilterOptionsFor(instrumentFilter),
   });
   // #195: single source of truth — the mobile "Filters · N" badge counts the chips the
-  // user sees (three genres = 3), and hasActiveFilters follows it.
+  // user sees (three genres = 3).
   const activeFilterCount = activeFilterChips.length;
   // #198: the sidebar layout; a section holding an active filter always shows.
   const sectionsWithActiveFilter = new Set(activeFilterChips.map(chip => sectionOfFilter(chip.remove.filter)));
   const filterSections = useFilterSectionsLayout(sectionsWithActiveFilter);
-  const hasActiveFilters = activeFilterCount > 0;
 
   const clearAllFilters = () => {
     setInstrumentFilter('');
@@ -551,6 +555,11 @@ function Songs() {
       return next;
     });
   };
+
+  // #290: a sidebar module's "Clear" empties it (toggling '' used to add an empty value).
+  const clearTechniqueFilters = () => setTechniqueFilters(new Set());
+  const clearGenreFilters = () => setGenreFilters(new Set());
+  const clearLanguageFilters = () => setLanguageFilters(new Set());
 
   const toggleLanguageFilter = (language: string) => {
     setLanguageFilters(prev => {
@@ -2174,10 +2183,12 @@ function Songs() {
           setTuningFilter={setTuningFilter}
           technicianFilters={techniqueFilters}
           toggleTechniqueFilter={toggleTechniqueFilter}
+          clearTechniqueFilters={clearTechniqueFilters}
           techniqueMatchMode={techniqueMatchMode}
           setTechniqueMatchMode={setTechniqueMatchMode}
           genreFilters={genreFilters}
           toggleGenreFilter={toggleGenreFilter}
+          clearGenreFilters={clearGenreFilters}
           genreMatchMode={genreMatchMode}
           setGenreMatchMode={setGenreMatchMode}
           keyFilter={keyFilter}
@@ -2225,6 +2236,7 @@ function Songs() {
           setModeFilter={setModeFilter}
           languageFilters={languageFilters}
           toggleLanguageFilter={toggleLanguageFilter}
+          clearLanguageFilters={clearLanguageFilters}
           languageMatchMode={languageMatchMode}
           setLanguageMatchMode={setLanguageMatchMode}
           languageAccordionOpen={languageAccordionOpen}
@@ -2255,7 +2267,6 @@ function Songs() {
           availableTechniqueFilters={availableTechniqueFilters}
           allDisplayedSelected={allDisplayedSelected}
           someDisplayedSelected={someDisplayedSelected}
-          hasActiveFilters={hasActiveFilters}
           activeFilterCount={activeFilterCount}
           activeFilterChips={activeFilterChips}
           onRemoveFilterChip={removeFilterChip}

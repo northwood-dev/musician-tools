@@ -1,14 +1,15 @@
 import { NO_INSTRUMENT } from '../utils/songFilters';
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react';
 import { Card } from './Card';
-import { Disclosure } from './Disclosure';
+import { Disclosure, DisclosureHeader } from './Disclosure';
+import FiltersDisclosureButton from './FiltersDisclosureButton';
+import { ADD_CONTROL, ADD_GLYPH } from './addControl';
 import { Field } from './Field';
 import { Select, type SelectOption } from './Select';
 import { SectionTitle } from './Section';
 import { CloseButton } from './CloseButton';
 import { ICON_BUTTON_RAISED_ROUND } from './iconButton';
 import { Notice } from './Notice';
-import { Panel, PANEL_ITEM } from './Panel';
 import { SidebarIcon } from './SidebarIcon';
 import { SectionDragHandle, SortableFilterSections, SortableSection } from './SortableFilterSections';
 import {
@@ -19,6 +20,16 @@ import {
 } from '../utils/filterSections';
 import { cn } from '../utils/cn';
 import { keyOptions, modeOptions, timeSignatureOptions } from '../utils/songFieldOptions';
+
+// A section's own "Clear" (#290), shown only while the section filters: the section's title
+// already says what it clears; a screen reader hears "Clear Genre".
+function ClearSection({ id, onClear }: { id: FilterSectionId; onClear: () => void }) {
+  return (
+    <button type="button" className="btn-secondary btn-sm" aria-label={`Clear ${FILTER_SECTION_TITLES[id]}`} onClick={onClear}>
+      Clear
+    </button>
+  );
+}
 
 // The small caption above a filter's control.
 const FILTER_LABEL = 'mb-between-sm text-xs font-semibold text-text-muted';
@@ -44,12 +55,16 @@ function FilterSelect({ label, all, value, onValueChange, options }: {
 const toMenuValue = (n: number | '') => (n === '' ? '' : String(n));
 const fromMenuValue = (v: string): number | '' => (v === '' ? '' : Number(v));
 
+// #341: in the "Customize filters" mode every section folds to its title.
+const CustomizingContext = createContext(false);
+
 // A filter section: a nested card (a card inside the sidebar's card, #283) holding a disclosure
 // (its header, its body when open).
 function FilterSection({ children, ...disclosure }: ComponentProps<typeof Disclosure>) {
+  const customizing = useContext(CustomizingContext);
   return (
     <Card tone="nested" padding="none">
-      <Disclosure {...disclosure}>{children}</Disclosure>
+      <Disclosure {...disclosure} folded={customizing}>{children}</Disclosure>
     </Card>
   );
 }
@@ -57,6 +72,9 @@ function FilterSection({ children, ...disclosure }: ComponentProps<typeof Disclo
 export interface SongsSidebarProps {
   // UI state
   mobileFiltersOpen: boolean;
+  setMobileFiltersOpen: (o: boolean) => void;
+  /** The mobile toggle's "Filters · N" (the active-filter chips, #195). */
+  activeFilterCount: number;
   sidebarExpanded: boolean;
   setSidebarExpanded: (e: boolean) => void;
   filtersAccordionOpen: boolean;
@@ -114,8 +132,10 @@ export interface SongsSidebarProps {
   setCapoFilter: (f: number | '') => void;
   setTuningFilter: (f: string) => void;
   toggleTechniqueFilter: (t: string) => void;
+  clearTechniqueFilters: () => void;
   setTechniqueMatchMode: (m: 'all' | 'any') => void;
   toggleGenreFilter: (g: string) => void;
+  clearGenreFilters: () => void;
   setGenreMatchMode: (m: 'all' | 'any') => void;
   setKeyFilter: (f: string) => void;
   setBpmMinFilter: (v: string) => void;
@@ -126,6 +146,7 @@ export interface SongsSidebarProps {
   setTimeSignatureFilter: (f: string) => void;
   setModeFilter: (f: string) => void;
   toggleLanguageFilter: (l: string) => void;
+  clearLanguageFilters: () => void;
   setLanguageMatchMode: (m: 'all' | 'any') => void;
 
   // Data
@@ -136,12 +157,10 @@ export interface SongsSidebarProps {
   genreOptions: string[];
   availableTechniqueFilters: string[];
   languageFilterOptions: string[];
-  hasActiveFilters: boolean;
   showTuningFilters: boolean;
-  clearAllFilters: () => void;
   /** #185: which filter sections to show, in order (default: all, historical order). */
   sections?: readonly FilterSectionId[];
-  /** #198: the layout controls. Without them the sidebar shows no ✕ / + Add filter. */
+  /** #198: the layout controls. Without them the sidebar has no "Customize filters" mode. */
   layout?: {
     onRemove: (id: FilterSectionId) => void;
     onAdd: (id: FilterSectionId) => void;
@@ -155,27 +174,46 @@ export interface SongsSidebarProps {
 
 export default function SongsSidebar(props: SongsSidebarProps) {
   const { layout } = props;
-  const [addMenuOpen, setAddMenuOpen] = useState(false);
-  // #198: a section added from "+ Add filter" opens, ready to use.
-  const openSection: Record<FilterSectionId, (open: boolean) => void> = {
-    instrument: props.setFiltersAccordionOpen,
-    playlist: props.setPlaylistAccordionOpen,
-    difficulty: props.setDifficultyAccordionOpen,
-    capo: props.setCapoAccordionOpen,
-    tuning: props.setTuningAccordionOpen,
-    technique: props.setTechniqueAccordionOpen,
-    genre: props.setGenreAccordionOpen,
-    language: props.setLanguageAccordionOpen,
-    key: props.setKeyAccordionOpen,
-    mode: props.setModeAccordionOpen,
-    timeSignature: props.setTimeSignatureAccordionOpen,
-    bpm: props.setBpmAccordionOpen,
-    pitch: props.setPitchAccordionOpen,
+  const hiddenTitleId = useId();
+  // #341: at rest the sidebar only filters; "Customize filters" shows the layout controls.
+  const [customizing, setCustomizing] = useState(false);
+  const dragging = useRef(false);
+  const content = useRef<HTMLDivElement>(null);
+  // Where the focus goes after the next render (#290 review): the button pressed (the mode's
+  // button, a chip, a ✕) is gone, so the focus moves on instead of falling to the page.
+  const focusNext = useRef<string | null>(null); // a selector inside the sidebar
+  useEffect(() => {
+    if (!focusNext.current) return;
+    content.current?.querySelector<HTMLElement>(focusNext.current)?.focus();
+    focusNext.current = null;
+  });
+  // "Done" on entering, "Customize filters" on leaving.
+  const DONE = '[data-focus-key="done"]';
+  const setMode = (on: boolean) => { focusNext.current = on ? DONE : '[data-focus-key="customize"]'; setCustomizing(on); };
+  // Escape in the sidebar leaves the mode, unless it is cancelling a keyboard move (dnd-kit
+  // listens on the window, after this).
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (customizing && e.key === 'Escape' && !e.defaultPrevented && !dragging.current) setMode(false);
   };
-  // #185: the ⋮⋮ handle on the left of the section name, its ✕ on the right.
-  const sectionHandle = (id: FilterSectionId) => layout && <SectionDragHandle id={id} />;
+  // #185: the ⋮⋮ handle on the left of the section name, its ✕ on the right. Removing or adding
+  // moves the focus to the next control of the same kind, else the previous one, else "Done".
+  const editing = Boolean(layout) && customizing;
+  const focusAfter = (ids: readonly FilterSectionId[], id: FilterSectionId, selector: (next: FilterSectionId) => string) => {
+    const i = ids.indexOf(id);
+    const neighbour = ids[i + 1] ?? ids[i - 1];
+    focusNext.current = neighbour ? selector(neighbour) : DONE;
+  };
+  const removeSection = (id: FilterSectionId) => {
+    focusAfter(onScreen, id, next => `[aria-label="Remove ${FILTER_SECTION_TITLES[next]}"]`);
+    layout?.onRemove(id);
+  };
+  const addSection = (id: FilterSectionId) => {
+    focusAfter(hidden, id, next => `[data-focus-key="add-${next}"]`);
+    layout?.onAdd(id);
+  };
+  const sectionHandle = (id: FilterSectionId) => editing && <SectionDragHandle id={id} />;
   const sectionRemove = (id: FilterSectionId) =>
-    layout && <CloseButton label={`Remove ${FILTER_SECTION_TITLES[id]}`} onClick={() => layout.onRemove(id)} />;
+    editing && <CloseButton label={`Remove ${FILTER_SECTION_TITLES[id]}`} onClick={() => removeSection(id)} />;
   // #197: each filter section once, by id; the sidebar shows them in `order`.
   const sectionElements: Record<FilterSectionId, ReactNode> = {
     instrument:
@@ -208,19 +246,18 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               />
             </div>
 
-            <div className="pt-inside-sm">
-              <button
-                type="button"
-                className="btn-secondary btn-sm"
-                onClick={() => {
-                  props.setInstrumentFilter('');
-                  props.setMyInstrumentFilter('');
-                  props.setInstrumentDifficultyFilter('');
-                }}
-              >
-                Clear filters
-              </button>
-            </div>
+            {(props.instrumentFilter || props.myInstrumentFilter || props.instrumentDifficultyFilter !== '') && (
+              <div className="pt-inside-sm">
+                <ClearSection
+                  id="instrument"
+                  onClear={() => {
+                    props.setInstrumentFilter('');
+                    props.setMyInstrumentFilter('');
+                    props.setInstrumentDifficultyFilter('');
+                  }}
+                />
+              </div>
+            )}
           </FilterSection>
           ),
     playlist:
@@ -242,13 +279,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
             />
             {props.playlistFilter && (
               <div className="pt-inside-xs">
-                <button
-                  type="button"
-                  className="btn-secondary btn-sm"
-                  onClick={() => props.setPlaylistFilter('')}
-                >
-                  Clear filter
-                </button>
+                <ClearSection id="playlist" onClear={() => props.setPlaylistFilter('')} />
               </div>
             )}
           </FilterSection>
@@ -371,15 +402,11 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                       </label>
                     </div>
                   </div>
-                  <div className="mt-between-md">
-                    <button
-                      type="button"
-                      className="btn-secondary btn-sm"
-                      onClick={() => props.toggleTechniqueFilter('')}
-                    >
-                      Clear filters
-                    </button>
-                  </div>
+                  {props.technicianFilters.size > 0 && (
+                    <div className="mt-between-md">
+                      <ClearSection id="technique" onClear={props.clearTechniqueFilters} />
+                    </div>
+                  )}
                 </>
               )}
             </FilterSection>
@@ -440,15 +467,11 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                     </label>
                   </div>
                 </div>
-                <div className="mt-between-md">
-                  <button
-                    type="button"
-                    className="btn-secondary btn-sm"
-                    onClick={() => props.toggleGenreFilter('')}
-                  >
-                    Clear filters
-                  </button>
-                </div>
+                {props.genreFilters.size > 0 && (
+                  <div className="mt-between-md">
+                    <ClearSection id="genre" onClear={props.clearGenreFilters} />
+                  </div>
+                )}
               </>
             )}
           </FilterSection>
@@ -516,15 +539,11 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                 )}
               </>
             )}
-            <div className="mt-between-md">
-              <button
-                type="button"
-                className="btn-secondary btn-sm"
-                onClick={() => props.toggleLanguageFilter('')}
-              >
-                Clear filters
-              </button>
-            </div>
+            {props.languageFilters.size > 0 && (
+              <div className="mt-between-md">
+                <ClearSection id="language" onClear={props.clearLanguageFilters} />
+              </div>
+            )}
           </FilterSection>
           ),
     key:
@@ -671,15 +690,35 @@ export default function SongsSidebar(props: SongsSidebarProps) {
   };
   const order = props.sections ?? FILTER_SECTION_IDS;
   const hidden = FILTER_SECTION_IDS.filter(id => !order.includes(id));
-  const waitingReason = (id: FilterSectionId) => sectionWaitingReason(id, props);
+  // #343: in the edit mode a section waiting for an instrument is listed too, folded like the
+  // others, its reason in grey under its title, so it can be moved or removed. At rest it only
+  // shows once it applies.
+  const waitingSection = (id: FilterSectionId) => {
+    const reason = sectionWaitingReason(id, props);
+    return reason && (
+      <Card tone="nested" padding="none">
+        <DisclosureHeader
+          lead={sectionHandle(id)}
+          aside={sectionRemove(id)}
+          title={<>
+            {FILTER_SECTION_TITLES[id]}
+            <span className="block text-xs font-normal text-text-subtle">{reason}</span>
+          </>}
+        />
+      </Card>
+    );
+  };
+  const shown = order
+    .map(id => [id, sectionElements[id] || (editing && waitingSection(id))] as const)
+    .filter(([, el]) => el);
+  const onScreen = shown.map(([id]) => id);
   return (
     <Card
       as="aside"
       padding="none"
       id="songs-sidebar"
       className={cn(
-        !props.mobileFiltersOpen && 'hidden',
-        'lg:block w-full shrink-0 min-w-12 overflow-hidden motion-safe:transition-all motion-safe:duration-300 lg:sticky lg:top-24',
+        'w-full shrink-0 min-w-12 overflow-hidden motion-safe:transition-all motion-safe:duration-300 lg:sticky lg:top-24',
         props.sidebarExpanded ? 'lg:w-80' : 'lg:w-12',
       )}
       aria-hidden={false}
@@ -700,84 +739,91 @@ export default function SongsSidebar(props: SongsSidebarProps) {
           </button>
         </div>
       )}
-      <div className={cn('p-inside-lg space-y-between-md', !props.sidebarExpanded && 'lg:hidden')}>
-          {/* On mobile this row only ever holds "Clear all" (the title and the collapse button are
-              desktop-only), so hide it entirely when there's nothing to show — no ghost gap. */}
-          <div className={cn(props.hasActiveFilters ? 'flex' : 'hidden', 'lg:flex items-center justify-between mb-between-sm')}>
-            <div className="flex items-center gap-between-sm">
+      <div ref={content} onKeyDown={onKeyDown} className={cn('p-inside-lg', !props.sidebarExpanded && 'lg:hidden')}>
+          {/* The card's first row: on a phone the "Filters · N" toggle heads it (#290), on a
+              desktop the collapse button and the title; "Done" at its end in the edit mode. */}
+          <div className="flex items-center justify-between">
+            <div className="flex flex-1 items-center gap-between-sm">
+              <FiltersDisclosureButton
+                open={props.mobileFiltersOpen}
+                // Closing the filters leaves the edit mode, as collapsing does.
+                onToggle={() => { if (props.mobileFiltersOpen) setCustomizing(false); props.setMobileFiltersOpen(!props.mobileFiltersOpen); }}
+                activeFilterCount={props.activeFilterCount}
+              />
               {/* Before the title (#289): where the expand button stands once collapsed, so
                   collapsing and expanding again need no mouse move. */}
               <button
                 type="button"
                 className={cn(ICON_BUTTON_RAISED_ROUND, 'hidden lg:inline-flex')}
                 aria-label="Collapse sidebar"
-                onClick={() => props.setSidebarExpanded(false)}
+                // Collapsing leaves the edit mode (#290 review): nothing stays half-edited, hidden.
+                onClick={() => { setCustomizing(false); props.setSidebarExpanded(false); }}
               >
                 <SidebarIcon />
               </button>
-              {/* Redundant with the mobile "Filters" disclosure button; keep it only as the
-                  static sidebar title on desktop (>= lg). */}
+              {/* The mobile toggle is the title under lg; this one is the desktop's. */}
               <SectionTitle level={3} size="sm" className="hidden lg:block">Filters</SectionTitle>
-              {props.hasActiveFilters && (
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={props.clearAllFilters}
-                >
-                  Clear all
-                </button>
-              )}
             </div>
+            {/* #341: at the end of the row. ("Clear all" is the active-filter row's, #290.) */}
+            {editing && (
+              <button data-focus-key="done" type="button" className="btn-secondary" onClick={() => setMode(false)}>
+                Done
+              </button>
+            )}
           </div>
+          {/* The gap above sits on the body, so a closed card on a phone stays even. */}
+          <div id="songs-filters-body" className={cn(!props.mobileFiltersOpen && 'hidden', 'lg:block mt-between-sm space-y-between-md')}>
+          {editing && <p className="text-xs text-text-subtle">Drag ⋮⋮ to reorder, ✕ to hide.</p>}
           {layout?.saveFailed && (
             <Notice tone="error" action={<button type="button" className="btn-secondary" onClick={layout.onRetrySave}>Retry</button>}>
               Couldn't save your filter layout
             </Notice>
           )}
+          <CustomizingContext.Provider value={editing}>
           {layout ? (
-            <SortableFilterSections order={order.filter(id => sectionElements[id])} onMove={layout.onMove}>
-              {order.map(id => sectionElements[id] ? <SortableSection key={id} id={id}>{sectionElements[id]}</SortableSection> : null)}
+            <SortableFilterSections
+              order={onScreen}
+              onMove={layout.onMove}
+              onDraggingChange={d => { dragging.current = d; }}
+            >
+              {shown.map(([id, el]) => <SortableSection key={id} id={id}>{el}</SortableSection>)}
             </SortableFilterSections>
           ) : (
             order.map(id => sectionElements[id] ? <div key={id} data-filter-section={id}>{sectionElements[id]}</div> : null)
           )}
-          {layout && (
-            // #315: the floating panel again, portalled above the page, so the sidebar's
-            // overflow-hidden (its collapse animation) no longer clips it: the inline variant
-            // (#198) is no longer needed here.
-            <Panel
-              open={addMenuOpen}
-              onOpenChange={setAddMenuOpen}
-              size="sm"
-              // As wide as its full-width button, so no filter name wraps (#315).
-              width="trigger"
-              trigger={<button type="button" className="btn-secondary w-full">+ Add filter</button>}
-            >
-              <div role="group" aria-label="Add a filter">
-                {hidden.length === 0 && (
-                  <p className="px-inside-lg py-inside-sm text-sm text-text-subtle">Every filter is already shown.</p>
-                )}
-                {hidden.map(id => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => { layout.onAdd(id); openSection[id](true); setAddMenuOpen(false); }}
-                    className={PANEL_ITEM}
-                  >
-                    {FILTER_SECTION_TITLES[id]}
-                    {waitingReason(id) && (
-                      <span className="block text-xs text-text-subtle">{waitingReason(id)}</span>
-                    )}
-                  </button>
-                ))}
-              </div>
-              <div className="border-t border-border-subtle px-inside-lg pt-inside-sm pb-inside-xs">
-                <button type="button" className="btn-link" onClick={() => { layout.onReset(); setAddMenuOpen(false); }}>
-                  Reset to default
-                </button>
-              </div>
-            </Panel>
+          </CustomizingContext.Provider>
+          {layout && !editing && (
+            <button data-focus-key="customize" type="button" className="btn-secondary w-full" onClick={() => setMode(true)}>
+              Customize filters
+            </button>
           )}
+          {editing && (
+            // #342: the hidden filters, one chip each, then "Reset to default".
+            <div className="space-y-between-sm">
+              {hidden.length > 0 && (
+                <div role="group" aria-labelledby={hiddenTitleId} className="space-y-between-sm">
+                  <SectionTitle id={hiddenTitleId} level={3} size="caps">Hidden filters</SectionTitle>
+                  <div className="flex flex-wrap gap-between-sm">
+                    {hidden.map(id => (
+                      <button
+                        key={id}
+                        type="button"
+                        data-focus-key={`add-${id}`}
+                        onClick={() => addSection(id)}
+                        className={cn(ADD_CONTROL, 'px-inside-md py-inside-xs rounded-lg text-sm')}
+                      >
+                        <span aria-hidden="true">{ADD_GLYPH}</span><span className="sr-only">Add </span>{FILTER_SECTION_TITLES[id]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <button type="button" className="btn-link" onClick={() => layout?.onReset()}>
+                Reset to default
+              </button>
+            </div>
+          )}
+          </div>
         </div>
     </Card>
   );

@@ -23,31 +23,29 @@ export type FilterSectionId = typeof FILTER_SECTION_IDS[number];
 const isSectionId = (id: unknown): id is FilterSectionId =>
   typeof id === 'string' && (FILTER_SECTION_IDS as readonly string[]).includes(id);
 
-/** What everyone starts from (#185): the four common sections, plus the instrument-dependent
- *  ones, which still only appear when the chosen song instrument allows them. */
-export const DEFAULT_FILTER_SECTIONS: readonly FilterSectionId[] = [
-  'instrument', 'playlist', 'difficulty', 'capo', 'tuning', 'technique', 'genre', 'language',
-];
+/** What everyone starts from, and what "Reset to default" brings back: the four sections that
+ *  always apply (#290). The instrument-dependent ones are added by hand. */
+export const DEFAULT_FILTER_SECTIONS: readonly FilterSectionId[] = ['instrument', 'playlist', 'genre', 'language'];
 
-/** The sidebar title of each section, also listed in the "+ Add filter" menu. */
+/** The short sidebar title of each section (#340), also on its "+ Name" chip when hidden (#342). */
 export const FILTER_SECTION_TITLES: Record<FilterSectionId, string> = {
-  instrument: 'Instrument filters',
-  playlist: 'Playlist filters',
-  difficulty: 'Difficulty filter',
-  capo: 'Capo filter',
-  tuning: 'Tuning filters',
-  technique: 'Technique filters',
-  genre: 'Genre filters',
-  language: 'Filter by language',
-  key: 'Key filters',
-  mode: 'Mode filters',
-  timeSignature: 'Time signature filters',
-  bpm: 'BPM filters',
-  pitch: 'Pitch standard filters',
+  instrument: 'Instrument',
+  playlist: 'Playlist',
+  difficulty: 'Difficulty',
+  capo: 'Capo',
+  tuning: 'Tuning',
+  technique: 'Technique',
+  genre: 'Genre',
+  language: 'Language',
+  key: 'Key',
+  mode: 'Mode',
+  timeSignature: 'Time signature',
+  bpm: 'BPM',
+  pitch: 'Pitch',
 };
 
-/** Why an instrument-dependent section doesn't show right now, for the "+ Add filter"
- *  menu (#185), or null when it shows. Mirrors the sidebar's display conditions. */
+/** Why an instrument-dependent section doesn't show right now, under its title in the edit mode
+ *  (#343), or null when it shows. Mirrors the sidebar's display conditions. */
 export function sectionWaitingReason(
   id: FilterSectionId,
   { instrumentFilter, showTuningFilters }: { instrumentFilter: string; showTuningFilters: boolean },

@@ -1,6 +1,7 @@
 import { useId, type HTMLAttributes, type ReactNode } from 'react';
 import { cva } from 'class-variance-authority';
 import { cn } from '../utils/cn';
+import { CAPS_TEXT } from './capsText';
 
 // A page section and its title (#271, ADR 0001). Eleven section-title recipes (text-lg or
 // text-xl, medium or semibold, each with its own margins) become one per heading level, and
@@ -9,10 +10,12 @@ import { cn } from '../utils/cn';
 
 // size  md  the section title (text-lg at level 2, text-base at level 3)
 //       sm  a small title for a block inside a form, a sidebar or a page aside (text-sm)
-const title = cva('font-semibold text-text', {
+//       caps  a quiet small-caps title over a group of controls (the Songlist sidebar's
+//             "Hidden filters", #342), like a `caps` field label
+const title = cva('font-semibold', {
   variants: {
     level: { 2: '', 3: '' },
-    size: { md: '', sm: 'text-sm' },
+    size: { md: 'text-text', sm: 'text-sm text-text', caps: CAPS_TEXT },
   },
   compoundVariants: [
     { size: 'md', level: 2, class: 'text-lg' },
@@ -22,7 +25,7 @@ const title = cva('font-semibold text-text', {
 });
 
 type Level = 2 | 3;
-type Size = 'md' | 'sm';
+type Size = 'md' | 'sm' | 'caps';
 
 export function SectionTitle({ level = 2, size = 'md', className, children, ...rest }: HTMLAttributes<HTMLHeadingElement> & { level?: Level; size?: Size }) {
   const Heading = level === 3 ? 'h3' : 'h2';
