@@ -418,4 +418,25 @@
   --shadow-action: 0 1px 2px rgb(15 23 42 / 0.12), 0 6px 16px -6px color-mix(in oklab, var(--accent) 60%, transparent);
   --shadow-action-danger: 0 1px 2px rgb(15 23 42 / 0.12), 0 6px 16px -6px color-mix(in oklab, var(--danger-solid) 60%, transparent);
   --shadow-control: 0 1px 2px rgb(15 23 42 / 0.08), 0 4px 10px -4px rgb(15 23 42 / 0.22);
+
+  /* The "Mark as played" celebration (#344): the button bumps, a halo widens around it, two
+     notes rise in a zigzag and a third leaves at a slant (picked on the real page, dark and light). */
+  --played-bump-scale: 1.06;
+  --played-bump-duration: 300ms;
+  --played-halo-spread: 0.75rem;
+  --played-halo-duration: 600ms;
+  --played-note-rise: 3.25rem;
+  --played-note-sway: 0.5rem; /* the zigzag, each side */
+  --played-note-tilt: 10deg;
+  --played-note-first-turn: 0.3; /* the zigzag's first turn, as a share of the rise */
+  --played-note-second-turn: 0.65; /* its second turn */
+  --played-note-apart: 0.75rem; /* each zigzag note, either side of the button's centre */
+  --played-note-duration: 1.2s;
+  --played-note-stagger: 200ms; /* the second note's delay */
+  --played-slant-drift: 1.875rem;
+  --played-slant-rise: 2.5rem;
+  --played-slant-tilt: 25deg;
+  --played-slant-from: 0.6; /* the ♩ pops from this scale */
+  --played-slant-duration: 900ms;
+  --played-slant-delay: 350ms;
 }

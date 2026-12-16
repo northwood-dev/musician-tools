@@ -399,3 +399,20 @@ describe('#149: the bulk panels are disclosures', () => {
     expect(within(document.getElementById(button.getAttribute('aria-controls')!)!).getByRole('link', { name: 'Create one' })).toBeInTheDocument();
   });
 });
+
+// #350: "Mark as played on …" keeps the selection; the other bulk actions still clear it, for
+// their own reasons (Set instrument: see #71 above, a song may leave the filtered view).
+describe('#350: Delete selected still clears the selection', () => {
+  test('the deleted songs are gone, and nothing stays selected', async () => {
+    renderSongs();
+    await selectSong('Alpha');
+    await selectSong('Beta');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
+
+    await waitFor(() => expect(mockedSongs.deleteSong).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByText(/song\(s\) selected/)).not.toBeInTheDocument());
+    expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
+  });
+});

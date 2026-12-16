@@ -116,18 +116,6 @@ describe('#46: the picker resets when the selection becomes empty', () => {
     await expectPickerClosedAndBlank();
   });
 
-  test('Mark as played on the selected songs does the same', async () => {
-    localStorage.setItem('songsInstrumentFilter', 'Guitar');
-    await pickWarmups();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Mark as played on Guitar' }));
-    await waitFor(() => expect(screen.queryByText('1 song(s) selected')).not.toBeInTheDocument());
-    await selectSong('Beta');
-
-    await screen.findByRole('button', { name: 'Add to playlist' });
-    await expectPickerClosedAndBlank();
-  });
-
   test('deleting the only selected song from its form does the same', async () => {
     await pickWarmups();
 

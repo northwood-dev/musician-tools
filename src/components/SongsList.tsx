@@ -23,6 +23,7 @@ import { LastPlayedValue } from './LastPlayedValue';
 import SonglistCatalogSuggestions from './SonglistCatalogSuggestions';
 import { findExistingIn } from '../hooks/useSonglistMatcher';
 import { songLabel } from '../utils/songLabel';
+import { celebratePlayed } from '../utils/celebratePlayed';
 
 export interface SongsListProps {
   // State
@@ -143,7 +144,7 @@ export interface SongsListProps {
   toggleSelectAll: () => void;
   toggleBulkPlaylistSelection: (uid: string) => void;
   handleApplySelectedToPlaylists: () => void;
-  handleMarkSelectedAsPlayedNow: () => void;
+  handleMarkSelectedAsPlayedNow: () => Promise<boolean>;
   handleDeleteSelected: () => void;
   clearAllFilters: () => void;
   /** #198: the sidebar sections shown, in order, and the controls to change them. */
@@ -168,6 +169,7 @@ export interface SongsListProps {
 
 export default function SongsList(props: SongsListProps) {
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const markButton = useRef<HTMLButtonElement>(null);
   // #195: when the last chip goes, focus returns to the search field.
   const focusSearch = useCallback(() => searchInputRef.current?.focus(), []);
   // #187: / puts the cursor in the search.
@@ -368,9 +370,11 @@ export default function SongsList(props: SongsListProps) {
             {/* #98: a real instrument only, as with no filter: a play with no instrument feeds no session. */}
             {isRealInstrument(props.instrumentFilter) && (
               <button
+                ref={markButton}
                 type="button"
                 className="btn-primary"
-                onClick={props.handleMarkSelectedAsPlayedNow}
+                // #350: one celebration per click, however many songs were marked.
+                onClick={() => { void props.handleMarkSelectedAsPlayedNow().then(ok => { if (ok) celebratePlayed(markButton.current); }); }}
                 disabled={props.loading}
               >
                 {`Mark as played on ${props.instrumentFilter}`}
