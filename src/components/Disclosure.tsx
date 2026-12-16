@@ -10,6 +10,9 @@ import { Chevron } from './Chevron';
 // outside the header button (a button can't hold buttons); `lead` puts one on the left of the
 // title (the Songlist sidebar's ⋮⋮ drag handle, #185). The body keeps its context's style
 // (`bodyClassName`), and is only rendered while open. Controlled by the caller (open + onToggle).
+// `folded` shows the header alone, its title as plain text: no arrow, no toggle, no body, whatever
+// `open` says (the Songlist sidebar's "Customize filters" mode, #341), so leaving it finds every
+// section as it was.
 export function Disclosure({
   title,
   open,
@@ -18,6 +21,7 @@ export function Disclosure({
   lead,
   className,
   bodyClassName,
+  folded = false,
   children,
 }: {
   title: ReactNode;
@@ -27,14 +31,19 @@ export function Disclosure({
   lead?: ReactNode;
   className?: string;
   bodyClassName?: string;
+  folded?: boolean;
   children: ReactNode;
 }) {
   const bodyId = useId();
+  const shown = open && !folded;
   return (
     <div className={className}>
       {/* The row lights up when its title or arrow is hovered, not its `aside` controls. */}
-      <div className={cn('flex items-center h-11 text-sm font-semibold text-text has-[>[data-toggle]:hover]:bg-surface-hover motion-safe:transition-colors', open ? 'rounded-t-lg' : 'rounded-lg')}>
+      <div className={cn('flex items-center h-11 text-sm font-semibold text-text has-[>[data-toggle]:hover]:bg-surface-hover motion-safe:transition-colors', shown ? 'rounded-t-lg' : 'rounded-lg')}>
         {lead && <div className="flex items-center pl-inside-lg font-normal">{lead}</div>}
+        {folded ? (
+          <span className={cn('flex-1 pr-inside-lg', lead ? 'pl-inside-xs' : 'pl-inside-lg')}>{title}</span>
+        ) : (<>
         {/* The arrow before the title (#289): what opens the row reads first; the row's own
             controls (aside) stay on the right. */}
         <span
@@ -54,9 +63,10 @@ export function Disclosure({
         >
           {title}
         </button>
+        </>)}
         {aside && <div className="flex items-center gap-between-sm pr-inside-lg font-normal">{aside}</div>}
       </div>
-      {open && (
+      {shown && (
         <div id={bodyId} className={bodyClassName}>
           {children}
         </div>

@@ -1,5 +1,5 @@
 import { NO_INSTRUMENT } from '../utils/songFilters';
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Card } from './Card';
 import { Disclosure } from './Disclosure';
 import { Field } from './Field';
@@ -44,12 +44,16 @@ function FilterSelect({ label, all, value, onValueChange, options }: {
 const toMenuValue = (n: number | '') => (n === '' ? '' : String(n));
 const fromMenuValue = (v: string): number | '' => (v === '' ? '' : Number(v));
 
+// #341: in the "Customize filters" mode every section folds to its title.
+const CustomizingContext = createContext(false);
+
 // A filter section: a nested card (a card inside the sidebar's card, #283) holding a disclosure
 // (its header, its body when open).
 function FilterSection({ children, ...disclosure }: ComponentProps<typeof Disclosure>) {
+  const customizing = useContext(CustomizingContext);
   return (
     <Card tone="nested" padding="none">
-      <Disclosure {...disclosure}>{children}</Disclosure>
+      <Disclosure {...disclosure} folded={customizing}>{children}</Disclosure>
     </Card>
   );
 }
@@ -156,6 +160,31 @@ export interface SongsSidebarProps {
 export default function SongsSidebar(props: SongsSidebarProps) {
   const { layout } = props;
   const [addMenuOpen, setAddMenuOpen] = useState(false);
+  // #341: at rest the sidebar only filters; "Customize filters" shows the layout controls.
+  const [customizing, setCustomizing] = useState(false);
+  const dragging = useRef(false);
+  const addMenuOpenRef = useRef(false);
+  addMenuOpenRef.current = addMenuOpen;
+  const customizeButton = useRef<HTMLButtonElement>(null);
+  const doneButton = useRef<HTMLButtonElement>(null);
+  const modeChanged = useRef(false);
+  // Focus follows the mode: "Done" on entering, "Customize filters" on leaving (the button
+  // pressed is gone).
+  useEffect(() => {
+    if (!modeChanged.current) return;
+    (customizing ? doneButton : customizeButton).current?.focus();
+  }, [customizing]);
+  const setMode = (on: boolean) => { modeChanged.current = true; setCustomizing(on); };
+  // Escape leaves the mode, unless it is cancelling a keyboard move or closing the menu.
+  useEffect(() => {
+    if (!customizing) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || dragging.current || addMenuOpenRef.current) return;
+      setMode(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [customizing]);
   // #198: a section added from "+ Add filter" opens, ready to use.
   const openSection: Record<FilterSectionId, (open: boolean) => void> = {
     instrument: props.setFiltersAccordionOpen,
@@ -173,9 +202,10 @@ export default function SongsSidebar(props: SongsSidebarProps) {
     pitch: props.setPitchAccordionOpen,
   };
   // #185: the ⋮⋮ handle on the left of the section name, its ✕ on the right.
-  const sectionHandle = (id: FilterSectionId) => layout && <SectionDragHandle id={id} />;
+  const editing = Boolean(layout) && customizing;
+  const sectionHandle = (id: FilterSectionId) => editing && <SectionDragHandle id={id} />;
   const sectionRemove = (id: FilterSectionId) =>
-    layout && <CloseButton label={`Remove ${FILTER_SECTION_TITLES[id]}`} onClick={() => layout.onRemove(id)} />;
+    editing && layout && <CloseButton label={`Remove ${FILTER_SECTION_TITLES[id]}`} onClick={() => layout.onRemove(id)} />;
   // #197: each filter section once, by id; the sidebar shows them in `order`.
   const sectionElements: Record<FilterSectionId, ReactNode> = {
     instrument:
@@ -703,7 +733,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
       <div className={cn('p-inside-lg space-y-between-md', !props.sidebarExpanded && 'lg:hidden')}>
           {/* On mobile this row only ever holds "Clear all" (the title and the collapse button are
               desktop-only), so hide it entirely when there's nothing to show — no ghost gap. */}
-          <div className={cn(props.hasActiveFilters ? 'flex' : 'hidden', 'lg:flex items-center justify-between mb-between-sm')}>
+          <div className={cn(props.hasActiveFilters || editing ? 'flex' : 'hidden', 'lg:flex items-center justify-between mb-between-sm')}>
             <div className="flex items-center gap-between-sm">
               {/* Before the title (#289): where the expand button stands once collapsed, so
                   collapsing and expanding again need no mouse move. */}
@@ -718,7 +748,7 @@ export default function SongsSidebar(props: SongsSidebarProps) {
               {/* Redundant with the mobile "Filters" disclosure button; keep it only as the
                   static sidebar title on desktop (>= lg). */}
               <SectionTitle level={3} size="sm" className="hidden lg:block">Filters</SectionTitle>
-              {props.hasActiveFilters && (
+              {props.hasActiveFilters && !editing && (
                 <button
                   type="button"
                   className="btn-secondary"
@@ -728,20 +758,37 @@ export default function SongsSidebar(props: SongsSidebarProps) {
                 </button>
               )}
             </div>
+            {/* #341: at the end of the row, in place of "Clear all". */}
+            {editing && (
+              <button ref={doneButton} type="button" className="btn-secondary" onClick={() => setMode(false)}>
+                Done
+              </button>
+            )}
           </div>
           {layout?.saveFailed && (
             <Notice tone="error" action={<button type="button" className="btn-secondary" onClick={layout.onRetrySave}>Retry</button>}>
               Couldn't save your filter layout
             </Notice>
           )}
+          <CustomizingContext.Provider value={editing}>
           {layout ? (
-            <SortableFilterSections order={order.filter(id => sectionElements[id])} onMove={layout.onMove}>
+            <SortableFilterSections
+              order={order.filter(id => sectionElements[id])}
+              onMove={layout.onMove}
+              onDraggingChange={d => { dragging.current = d; }}
+            >
               {order.map(id => sectionElements[id] ? <SortableSection key={id} id={id}>{sectionElements[id]}</SortableSection> : null)}
             </SortableFilterSections>
           ) : (
             order.map(id => sectionElements[id] ? <div key={id} data-filter-section={id}>{sectionElements[id]}</div> : null)
           )}
-          {layout && (
+          </CustomizingContext.Provider>
+          {layout && !editing && (
+            <button ref={customizeButton} type="button" className="btn-secondary w-full" onClick={() => setMode(true)}>
+              Customize filters
+            </button>
+          )}
+          {editing && layout && (
             // #315: the floating panel again, portalled above the page, so the sidebar's
             // overflow-hidden (its collapse animation) no longer clips it: the inline variant
             // (#198) is no longer needed here.

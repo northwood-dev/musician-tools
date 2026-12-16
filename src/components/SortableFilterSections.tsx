@@ -47,11 +47,14 @@ const screenReaderInstructions = {
   draggable: 'To move a filter section, press Space to pick it up, the arrow keys to move it, Space to drop it, or Escape to cancel.',
 };
 
-export function SortableFilterSections({ order, onMove, children }: {
+export function SortableFilterSections({ order, onMove, onDraggingChange, children }: {
   /** The sections on screen, in order (those waiting for an instrument are left out, so
    *  announced positions match what the user sees). */
   order: readonly FilterSectionId[];
   onMove: (id: FilterSectionId, overId: FilterSectionId) => void;
+  /** #341: told when a section is picked up and put down, so Escape during a move only
+   *  cancels the move. */
+  onDraggingChange?: (dragging: boolean) => void;
   children: ReactNode;
 }) {
   const sensors = useSensors(
@@ -61,13 +64,16 @@ export function SortableFilterSections({ order, onMove, children }: {
   );
   const moved = useRef(false);
   const onDragEnd = ({ active, over }: DragEndEvent) => {
+    onDraggingChange?.(false);
     if (over && active.id !== over.id) onMove(active.id as FilterSectionId, over.id as FilterSectionId);
   };
   return (
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
+      onDragStart={() => onDraggingChange?.(true)}
       onDragEnd={onDragEnd}
+      onDragCancel={() => onDraggingChange?.(false)}
       accessibility={{ announcements: announcements(order, moved), screenReaderInstructions }}
     >
       <SortableContext items={[...order]} strategy={verticalListSortingStrategy}>
