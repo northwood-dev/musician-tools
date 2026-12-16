@@ -12,7 +12,7 @@ function Demo({ withInitialFocus = false }: { withInitialFocus?: boolean }) {
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
-        title="Delete song(s)"
+        title="Delete 2 songs"
         initialFocus={withInitialFocus ? keepRef : undefined}
       >
         <p>Inside text</p>
@@ -29,14 +29,14 @@ const open = () => {
   fireEvent.click(opener);
   return opener;
 };
-const dialog = () => screen.queryByRole('dialog', { name: 'Delete song(s)' });
+const dialog = () => screen.queryByRole('dialog', { name: 'Delete 2 songs' });
 
 test('closed: nothing shown; open: a window named by its title', () => {
   render(<Demo />);
   expect(dialog()).not.toBeInTheDocument();
   open();
   expect(dialog()).toBeInTheDocument();
-  expect(within(dialog()!).getByRole('heading', { name: 'Delete song(s)' })).toBeInTheDocument();
+  expect(within(dialog()!).getByRole('heading', { name: 'Delete 2 songs' })).toBeInTheDocument();
 });
 
 test('its ✕ Close closes it and gives focus back to the opener', () => {
@@ -106,5 +106,5 @@ test('a press inside released on the backdrop (or the reverse) does not close it
 test('the window is centred on the screen (its margin is auto again)', () => {
   render(<Demo />);
   open();
-  expect(screen.getByRole('dialog', { name: 'Delete song(s)' })).toHaveClass('m-auto');
+  expect(screen.getByRole('dialog', { name: 'Delete 2 songs' })).toHaveClass('m-auto');
 });

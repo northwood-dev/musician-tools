@@ -7,7 +7,7 @@ const renderBar = (ui: React.ReactElement) => render(<StrictMode>{ui}</StrictMod
 
 test('renders nothing when the selection is empty (the guard lives here, not in the pages)', () => {
   const { container } = renderBar(
-    <BulkActionBar count={0} noun="song(s)"><button>Delete selected</button></BulkActionBar>
+    <BulkActionBar count={0} noun="song"><button>Delete selected</button></BulkActionBar>
   );
   expect(container).toBeEmptyDOMElement();
   expect(screen.queryByRole('button', { name: 'Delete selected' })).toBeNull();
@@ -15,22 +15,22 @@ test('renders nothing when the selection is empty (the guard lives here, not in 
 
 test('renders the count label and the actions passed as children', () => {
   renderBar(
-    <BulkActionBar count={3} noun="song(s)">
+    <BulkActionBar count={3} noun="song">
       <button>Add to playlist</button>
       <button>Delete selected</button>
     </BulkActionBar>
   );
-  expect(screen.getByText('3 song(s) selected')).toBeInTheDocument();
+  expect(screen.getByText('3 songs selected')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Add to playlist' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Delete selected' })).toBeInTheDocument();
 });
 
-test('a bare noun is used verbatim for any count (the Songlist keeps its "song(s)" label)', () => {
-  const { unmount } = renderBar(<BulkActionBar count={1} noun="song(s)"><span>x</span></BulkActionBar>);
-  expect(screen.getByText('1 song(s) selected')).toBeInTheDocument();
+test('a bare noun takes an "s" past one (#353: the Songlist says "1 song" / "2 songs")', () => {
+  const { unmount } = renderBar(<BulkActionBar count={1} noun="song"><span>x</span></BulkActionBar>);
+  expect(screen.getByText('1 song selected')).toBeInTheDocument();
   unmount();
-  renderBar(<BulkActionBar count={2} noun="song(s)"><span>x</span></BulkActionBar>);
-  expect(screen.getByText('2 song(s) selected')).toBeInTheDocument();
+  renderBar(<BulkActionBar count={2} noun="song"><span>x</span></BulkActionBar>);
+  expect(screen.getByText('2 songs selected')).toBeInTheDocument();
 });
 
 test('nounPlural switches on count (the Catalog says "1 entry" / "2 entries")', () => {

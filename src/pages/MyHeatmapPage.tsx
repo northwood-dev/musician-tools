@@ -13,6 +13,7 @@ import { SongInline } from '../components/SongName';
 import { Card } from '../components/Card';
 import { SectionTitle } from '../components/Section';
 import { cn } from '../utils/cn';
+import { plural } from '../utils/plural';
 
 // Non-punitive palette (FR18): empty days stay neutral, activity ramps green
 // (the heat-* tokens). No red, no streak counters, no guilt-tripping copy
@@ -226,12 +227,12 @@ function MyHeatmapPage() {
     const day = dayByDate.get(date);
     if (!day) return `${date} — no practice${todaySuffix}`;
     const playCount = day.playCount ?? 0;
-    const playsPart = `${playCount} play${playCount === 1 ? '' : 's'}`;
+    const playsPart = `${playCount} ${plural(playCount, 'play')}`;
     // Play-only day (FR22 retro-import): presence, not a session
     if (day.sessionCount === 0) {
       return (playCount > 0 ? `${date} — played (${playsPart})` : `${date} — no practice`) + todaySuffix;
     }
-    const minutesPart = `${day.totalMinutes} minute${day.totalMinutes === 1 ? '' : 's'}`;
+    const minutesPart = `${day.totalMinutes} ${plural(day.totalMinutes, 'minute')}`;
     // #5: one session per day and instrument, so naming the instruments says
     // more than a session count ("54 minutes · Bass, Guitar"). Older payloads
     // without instruments keep the count.
@@ -239,7 +240,7 @@ function MyHeatmapPage() {
     const separator = hasInstruments ? ' · ' : ', ';
     const whatPart = hasInstruments
       ? (day.instruments ?? []).join(', ')
-      : `${day.sessionCount} session${day.sessionCount === 1 ? '' : 's'}`;
+      : `${day.sessionCount} ${plural(day.sessionCount, 'session')}`;
     const base = `${date} — ${minutesPart}${separator}${whatPart}`;
     return (playCount > 0 ? `${base}${separator}${playsPart}` : base) + todaySuffix;
   };
