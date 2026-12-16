@@ -1,8 +1,7 @@
 // The "Mark as played" celebration (#344): once a play is recorded, the button that recorded it
 // bumps, a halo widens around it, two notes ♪ ♫ rise in a zigzag and a smaller ♩ leaves at a
-// slant, about a second in all (variant "H", picked on the real page). Decorative: aria-hidden,
-// no pointer events; the toast stays the announcement. The look is in index.css (played-*), its
-// values in tokens.css.
+// slant, about a second in all. Decorative: aria-hidden, no pointer events; the toast stays the
+// announcement. The look is in index.css (played-*), its values in tokens.css.
 // The layer is portalled on the body, placed over the button's rectangle (in page coordinates,
 // measured on the next frame): inside the button's subtree, a glass-effect ancestor would become
 // its containing block. Each call is its own celebration, and cleans itself up. Under reduced
@@ -12,10 +11,6 @@ const NOTES = [
   { glyph: '♫', className: 'played-note played-note-second' },
   { glyph: '♩', className: 'played-note played-note-slant' },
 ];
-
-// Past the longest animation (the ♫: its stagger plus its duration), in case an animationend
-// never comes (the tab hidden, the motion setting changed mid-way).
-const CLEANUP_MS = 3000;
 
 export function celebratePlayed(button: HTMLElement | null) {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
@@ -42,15 +37,33 @@ function draw(button: HTMLElement) {
     layer.append(note);
   }
 
-  let running = layer.childElementCount;
-  const remove = () => layer.remove();
-  layer.addEventListener('animationend', () => { if (--running === 0) remove(); });
-  window.setTimeout(remove, CLEANUP_MS);
+  // Each part has one animation: the layer goes once every part's has ended, or was cancelled
+  // (the motion setting changed mid-way…). No duration copied here: the CSS keeps them.
+  const done = new Set<EventTarget>();
+  const settle = (event: Event) => {
+    if (event.target === layer || !event.target) return;
+    done.add(event.target);
+    if (done.size === layer.childElementCount) layer.remove();
+  };
+  layer.addEventListener('animationend', settle);
+  layer.addEventListener('animationcancel', settle);
   document.body.append(layer);
 
-  // Restart the bump if it is still running from a mark just before.
+  bump(button);
+}
+
+// The bump is a class on the button itself. Restarted if a mark comes while it still runs: the
+// cancelled run fires no animationend, the new one does. One listener per button, for the bump
+// only (an animated child of the button bubbles its own animationend).
+const bumpable = new WeakSet<HTMLElement>();
+function bump(button: HTMLElement) {
+  if (!bumpable.has(button)) {
+    bumpable.add(button);
+    button.addEventListener('animationend', event => {
+      if (event.target === button && event.animationName === 'played-bump') button.classList.remove('played-bump');
+    });
+  }
   button.classList.remove('played-bump');
   void button.offsetWidth;
   button.classList.add('played-bump');
-  button.addEventListener('animationend', () => button.classList.remove('played-bump'), { once: true });
 }

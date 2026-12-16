@@ -316,7 +316,9 @@
 }
 
 /* It starts at the button's own edge, so the button keeps its shadow: the halo is a layer of its
-   own, never the button's box-shadow. */
+   own, never the button's box-shadow. Its box-shadow is a ring that widens and fades, not an
+   elevation: it stays off the closed shadow scale (raised, overlay…), its colour and spread are
+   tokens. */
 @keyframes played-halo {
   from {
     box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent-text) 60%, transparent);
@@ -335,10 +337,10 @@
     opacity: 1;
   }
   35% {
-    transform: translate(calc(var(--played-note-from) + var(--played-note-sway)), calc(var(--played-note-rise) * -0.3)) rotate(var(--played-note-tilt));
+    transform: translate(calc(var(--played-note-from) + var(--played-note-sway)), calc(var(--played-note-rise) * var(--played-note-first-turn) * -1)) rotate(var(--played-note-tilt));
   }
   65% {
-    transform: translate(calc(var(--played-note-from) - var(--played-note-sway)), calc(var(--played-note-rise) * -0.65)) rotate(calc(var(--played-note-tilt) * -1));
+    transform: translate(calc(var(--played-note-from) - var(--played-note-sway)), calc(var(--played-note-rise) * var(--played-note-second-turn) * -1)) rotate(calc(var(--played-note-tilt) * -1));
   }
   100% {
     opacity: 0;
@@ -349,7 +351,7 @@
 @keyframes played-slant {
   0% {
     opacity: 0;
-    transform: translateX(-50%) scale(0.6);
+    transform: translateX(-50%) scale(var(--played-slant-from));
   }
   20% {
     opacity: 1;

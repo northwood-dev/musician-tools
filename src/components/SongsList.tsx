@@ -374,7 +374,7 @@ export default function SongsList(props: SongsListProps) {
                 type="button"
                 className="btn-primary"
                 // #350: one celebration per click, however many songs were marked.
-                onClick={async () => { if (await props.handleMarkSelectedAsPlayedNow()) celebratePlayed(markButton.current); }}
+                onClick={() => { void props.handleMarkSelectedAsPlayedNow().then(ok => { if (ok) celebratePlayed(markButton.current); }); }}
                 disabled={props.loading}
               >
                 {`Mark as played on ${props.instrumentFilter}`}

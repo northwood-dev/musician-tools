@@ -111,14 +111,42 @@ test('two marks in a row: two celebrations', async () => {
   await waitFor(() => expect(notes()).toHaveLength(6));
 });
 
+// jsdom runs no animation: each part's end (or cancel) is fired by hand, as a browser would.
+function endAnimations(layer: Element, type: 'animationend' | 'animationcancel') {
+  for (const part of Array.from(layer.children)) fireEvent(part, new Event(type, { bubbles: true }));
+}
+
+test('each celebration cleans itself up once its animations are over, or cancelled', async () => {
+  renderSongs(`/songs/${SOLO.uid}`);
+  const button = await screen.findByRole('button', { name: 'Mark as played' });
+
+  fireEvent.click(button);
+  await waitFor(() => expect(notes()).toHaveLength(3));
+  await waitFor(() => expect(button).toBeEnabled());
+  const first = notes()[0].closest('[aria-hidden="true"]')!;
+  fireEvent.click(button);
+  await waitFor(() => expect(notes()).toHaveLength(6));
+  const second = notes().map(note => note.closest('[aria-hidden="true"]')!).find(layer => layer !== first)!;
+
+  endAnimations(first, 'animationend');
+  expect(first).not.toBeInTheDocument();
+  expect(notes()).toHaveLength(3);
+
+  endAnimations(second, 'animationcancel');
+  expect(notes()).toEqual([]);
+});
+
 test('when the system asks to reduce motion, the mark succeeds and nothing moves', async () => {
   reduceMotion(true);
   renderSongs(`/songs/${SOLO.uid}`);
+  const button = await screen.findByRole('button', { name: 'Mark as played' });
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Mark as played' }));
+  fireEvent.click(button);
 
   await waitFor(() => expect(toast()).toHaveTextContent('Marked as played on Guitar'));
   expect(notes()).toEqual([]);
+  // No bump either (the class that makes the button grow).
+  expect(button).not.toHaveClass('played-bump');
 });
 
 describe('#350: the selection bar', () => {
@@ -181,5 +209,25 @@ describe('#350: the selection bar', () => {
 
     await screen.findByText('Error while updating songs');
     expect(notes()).toEqual([]);
+  });
+
+  test('a batch that stops half way shows what was marked and keeps only the others selected', async () => {
+    markPlayed
+      .mockImplementationOnce(async (songUid: string) => ({ uid: 'p1', songUid, instrumentType: 'Guitar', instrumentUid: null, playedAt: new Date().toISOString() }))
+      .mockRejectedValueOnce(new Error('down'));
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const button = await selectAllThree();
+
+    fireEvent.click(button);
+
+    await screen.findByText('Error while updating songs: 1 of 3 marked as played on Guitar, the others are still selected.');
+    expect(notes()).toEqual([]);
+    // One was recorded: its Last played shows it, and it leaves the selection so a retry can't
+    // mark it twice. Two and Three wait for the retry.
+    const row = (title: string) => screen.getByRole('checkbox', { name: new RegExp(title) }).closest('tr')!;
+    expect(row('One')).toHaveTextContent('just now');
+    expect(screen.getByRole('checkbox', { name: /One/ })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /Two/ })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /Three/ })).toBeChecked();
   });
 });

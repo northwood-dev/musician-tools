@@ -1501,57 +1501,78 @@ function Songs() {
 
   // Resolves to whether every play was recorded: the bar's button celebrates then (#350).
   const handleMarkSelectedAsPlayedNow = async () => {
+    setLoading(true);
+    setError(null);
+    setNoDurationNotice(null);
+    const playedOn = formatLocalDate(new Date());
+    // The "No instrument" sentinel is a filter, never a real instrument — don't persist it.
+    const instrumentTypeForPlay = isRealInstrument(instrumentFilter) ? instrumentFilter : undefined;
+    const total = selectedSongs.size;
+    const newPlays: { songUid: string; play: SongPlay; lastPlayed: string }[] = [];
+    const withoutDuration: string[] = [];
+    let failed = false;
     try {
-      setLoading(true);
-      setError(null);
-      const playedOn = formatLocalDate(new Date());
-      // The "No instrument" sentinel is a filter, never a real instrument — don't persist it.
-      const instrumentTypeForPlay = isRealInstrument(instrumentFilter) ? instrumentFilter : undefined;
-
       // Serialize, do NOT Promise.all: concurrent marks for the same day +
       // instrument each find no session and each create one → duplicate day
       // sessions (find-or-create has no unique guard, and one cannot be added
       // since multiple sessions per day/instrument are legitimate). One at a
       // time also gives each song a distinct lastPlayed so the sort stays
       // orderable.
-      setNoDurationNotice(null);
-      const newPlays: { songUid: string; play: SongPlay; lastPlayed: string }[] = [];
-      const withoutDuration: string[] = [];
-      for (const uid of Array.from(selectedSongs)) {
-        const play = await songPlayService.markPlayed(uid, { instrumentType: instrumentTypeForPlay, playedOn });
-        if (play?.noDuration) withoutDuration.push(uid);
-        const lastPlayed = new Date().toISOString();
-        await songService.updateSong(uid, { lastPlayed });
-        newPlays.push({ songUid: uid, play, lastPlayed });
+      try {
+        for (const uid of Array.from(selectedSongs)) {
+          const play = await songPlayService.markPlayed(uid, { instrumentType: instrumentTypeForPlay, playedOn });
+          // Recorded from here on, whatever comes next: it counts as marked.
+          const lastPlayed = new Date().toISOString();
+          newPlays.push({ songUid: uid, play, lastPlayed });
+          if (play?.noDuration) withoutDuration.push(uid);
+          await songService.updateSong(uid, { lastPlayed });
+        }
+      } catch (err) {
+        failed = true;
+        console.error(err);
       }
 
-      const lastPlayedByUid = new Map(newPlays.map(({ songUid, lastPlayed }) => [songUid, lastPlayed]));
-      setSongs(songs.map(song =>
-        lastPlayedByUid.has(song.uid) ? { ...song, lastPlayed: lastPlayedByUid.get(song.uid) } : song
-      ));
-      setSongPlays(prev => {
-        const next = new Map(prev);
-        newPlays.forEach(({ songUid, play }) => {
-          const existing = next.get(songUid) || [];
-          next.set(songUid, [play, ...existing]);
+      // What was recorded shows, even when the batch stopped half way (#350): the selection now
+      // stays, and a retry must not mark those songs twice.
+      if (newPlays.length) {
+        const lastPlayedByUid = new Map(newPlays.map(({ songUid, lastPlayed }) => [songUid, lastPlayed]));
+        setSongs(songs.map(song =>
+          lastPlayedByUid.has(song.uid) ? { ...song, lastPlayed: lastPlayedByUid.get(song.uid) } : song
+        ));
+        setSongPlays(prev => {
+          const next = new Map(prev);
+          newPlays.forEach(({ songUid, play }) => {
+            const existing = next.get(songUid) || [];
+            next.set(songUid, [play, ...existing]);
+          });
+          return next;
         });
-        return next;
-      });
-      if (withoutDuration.length) {
-        setNoDurationNotice({ kind: 'list', songs: songs.filter(song => withoutDuration.includes(song.uid)) });
+        if (withoutDuration.length) {
+          setNoDurationNotice({ kind: 'list', songs: songs.filter(song => withoutDuration.includes(song.uid)) });
+        }
+        try {
+          // #242 / #244: plays were unknown — ask again now (the new play alone isn't the history).
+          await refetchUnknownPlays();
+        } catch (err) {
+          failed = true;
+          console.error(err);
+        }
       }
-      // #242 / #244: plays were unknown — ask again now (the new play alone isn't the history).
-      await refetchUnknownPlays();
+
+      const marked = newPlays.length;
+      if (failed) {
+        // The songs already marked leave the selection; the others stay, ready for a retry.
+        songSelection.removeMany(newPlays.map(({ songUid }) => songUid));
+        setError(marked && marked < total
+          ? `Error while updating songs: ${marked} of ${total} marked as played on ${instrumentFilter}, the others are still selected.`
+          : 'Error while updating songs');
+        return false;
+      }
       // #350: the songs stay selected (unlike Delete and Set instrument, a mark moves no song out
       // of a filter), so the bar stays: its button celebrates, and another bulk action can follow.
       // With the bar staying, the toast is what says it worked.
-      const marked = newPlays.length;
       showToast(`${marked} song${marked === 1 ? '' : 's'} marked as played on ${instrumentFilter}.`);
       return true;
-    } catch (err) {
-      setError('Error while updating songs');
-      console.error(err);
-      return false;
     } finally {
       setLoading(false);
     }
