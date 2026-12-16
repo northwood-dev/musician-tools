@@ -269,12 +269,12 @@
 }
 
 /* The "Mark as played" celebration (#344), drawn by utils/celebratePlayed: a layer over the
-   button, portalled on the body (a glass-effect ancestor would trap a fixed element), holding the
+   button, portalled on the body (inside, a glass-effect ancestor would be its containing block), holding the
    halo and the notes. Its values are the played-* tokens. Every motion sits under the
    no-preference query (#160); the script draws nothing at all under reduced motion anyway. */
 @layer components {
   .played-celebration {
-    @apply fixed pointer-events-none z-50;
+    @apply absolute pointer-events-none z-50;
   }
   .played-halo {
     @apply absolute inset-0 rounded-full;

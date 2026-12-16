@@ -1499,6 +1499,7 @@ function Songs() {
     setAvailableGenres(genres);
   }, [songs]);
 
+  // Resolves to whether every play was recorded: the bar's button celebrates then (#350).
   const handleMarkSelectedAsPlayedNow = async () => {
     try {
       setLoading(true);
@@ -1541,10 +1542,16 @@ function Songs() {
       }
       // #242 / #244: plays were unknown — ask again now (the new play alone isn't the history).
       await refetchUnknownPlays();
-      songSelection.clear();
+      // #350: the songs stay selected (unlike Delete and Set instrument, a mark moves no song out
+      // of a filter), so the bar stays: its button celebrates, and another bulk action can follow.
+      // With the bar staying, the toast is what says it worked.
+      const marked = newPlays.length;
+      showToast(`${marked} song${marked === 1 ? '' : 's'} marked as played on ${instrumentFilter}.`);
+      return true;
     } catch (err) {
       setError('Error while updating songs');
       console.error(err);
+      return false;
     } finally {
       setLoading(false);
     }

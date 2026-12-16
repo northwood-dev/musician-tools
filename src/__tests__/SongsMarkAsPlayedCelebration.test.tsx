@@ -71,7 +71,7 @@ test('one instrument: once the play is recorded, the notes rise, hidden from scr
   fireEvent.click(button);
 
   await waitFor(() => expect(toast()).toHaveTextContent('Marked as played on Guitar'));
-  expect(notes().map(note => note.textContent).sort()).toEqual(['♩', '♪', '♫']);
+  await waitFor(() => expect(notes().map(note => note.textContent).sort()).toEqual(['♩', '♪', '♫']));
   for (const note of notes()) {
     expect(note.closest('[aria-hidden="true"]')).not.toBeNull();
     // Drawn above the page, never inside the button (a glass-effect ancestor would trap it).
@@ -85,7 +85,7 @@ test('several instruments: picking one in the panel celebrates too', async () =>
   fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^Guitar/ }));
 
   await waitFor(() => expect(toast()).toHaveTextContent('Marked as played on Guitar'));
-  expect(notes()).toHaveLength(3);
+  await waitFor(() => expect(notes()).toHaveLength(3));
 });
 
 test('a failed mark shows the error and no notes', async () => {
@@ -119,4 +119,67 @@ test('when the system asks to reduce motion, the mark succeeds and nothing moves
 
   await waitFor(() => expect(toast()).toHaveTextContent('Marked as played on Guitar'));
   expect(notes()).toEqual([]);
+});
+
+describe('#350: the selection bar', () => {
+  const GUITAR_SONGS = [
+    { uid: 'g1', title: 'One', artist: 'X', instrument: ['Guitar'] },
+    { uid: 'g2', title: 'Two', artist: 'Y', instrument: ['Guitar'] },
+    { uid: 'g3', title: 'Three', artist: 'Z', instrument: ['Guitar'] },
+  ];
+  const selectSong = async (title: string) => {
+    fireEvent.click(await screen.findByRole('checkbox', { name: new RegExp(title) }));
+  };
+  const selectAllThree = async () => {
+    localStorage.setItem('songsInstrumentFilter', 'Guitar');
+    (songService.getAllSongs as jest.Mock).mockResolvedValue(GUITAR_SONGS);
+    renderSongs();
+    for (const song of GUITAR_SONGS) await selectSong(song.title);
+    return screen.findByRole('button', { name: 'Mark as played on Guitar' });
+  };
+
+  test('three songs marked at once: one celebration, not three', async () => {
+    const button = await selectAllThree();
+
+    fireEvent.click(button);
+
+    await waitFor(() => expect(markPlayed).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(notes()).toHaveLength(3));
+    for (const note of notes()) expect(note.closest('[aria-hidden="true"]')).not.toBeNull();
+    // The bar stays, so the toast is what says it worked (#350).
+    expect(toast()).toHaveTextContent('3 songs marked as played on Guitar.');
+  });
+
+  test('one song: the toast says "1 song"', async () => {
+    localStorage.setItem('songsInstrumentFilter', 'Guitar');
+    (songService.getAllSongs as jest.Mock).mockResolvedValue(GUITAR_SONGS);
+    renderSongs();
+    await selectSong('Two');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark as played on Guitar' }));
+
+    await waitFor(() => expect(toast()).toHaveTextContent('1 song marked as played on Guitar.'));
+  });
+
+  test('the songs stay selected after the mark: the bar stays, ready for another action', async () => {
+    const button = await selectAllThree();
+
+    fireEvent.click(button);
+
+    await waitFor(() => expect(markPlayed).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(screen.getByText(/3 song\(s\) selected/)).toBeInTheDocument();
+    for (const song of GUITAR_SONGS) expect(screen.getByRole('checkbox', { name: new RegExp(song.title) })).toBeChecked();
+  });
+
+  test('a failed mark shows the error and no notes', async () => {
+    markPlayed.mockRejectedValue(new Error('down'));
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const button = await selectAllThree();
+
+    fireEvent.click(button);
+
+    await screen.findByText('Error while updating songs');
+    expect(notes()).toEqual([]);
+  });
 });
