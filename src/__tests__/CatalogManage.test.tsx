@@ -114,13 +114,17 @@ test('bulk delete asks confirmation, then removes the selected rows', async () =
   fireEvent.click(screen.getByLabelText('Select The Cranberries — Zombie'));
   fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
 
-  const dialog = await screen.findByRole('dialog');
-  expect(within(dialog).getByText(/keep their own copy/i)).toBeInTheDocument();
+  // #357: one entry, counted in proper English, title and message.
+  const dialog = await screen.findByRole('dialog', { name: 'Delete 1 catalog entry' });
+  expect(within(dialog).getByText(
+    'Delete 1 selected entry from the Catalog? Users who already added this song keep their own copy.',
+  )).toBeInTheDocument();
   fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
 
   await waitFor(() => expect(cat.deleteCatalogEntry).toHaveBeenCalledWith('c1'));
   await waitFor(() => expect(screen.queryByText('Zombie')).toBeNull());
   expect(screen.getByText('Creep')).toBeInTheDocument();
+  expect(await screen.findByText('1 entry deleted')).toBeInTheDocument();
 });
 
 test('select-all then delete removes every displayed entry', async () => {
@@ -130,7 +134,11 @@ test('select-all then delete removes every displayed entry', async () => {
   fireEvent.click(screen.getByLabelText('Select all'));
   expect(screen.getByText('2 entries selected')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
-  const dialog = await screen.findByRole('dialog');
+  // #357: two entries, "these songs".
+  const dialog = await screen.findByRole('dialog', { name: 'Delete 2 catalog entries' });
+  expect(within(dialog).getByText(
+    'Delete 2 selected entries from the Catalog? Users who already added these songs keep their own copy.',
+  )).toBeInTheDocument();
   // Emptying page 1 now refetches instead of splicing locally, so the mock has to answer what a
   // real server would answer once both entries are gone. Leaving it returning the deleted rows
   // would make this test assert the OLD behaviour rather than the intent ("they disappear").
@@ -141,6 +149,7 @@ test('select-all then delete removes every displayed entry', async () => {
   expect(cat.deleteCatalogEntry).toHaveBeenCalledWith('c2');
   await waitFor(() => expect(screen.queryByText('Zombie')).toBeNull());
   expect(screen.queryByText('Creep')).toBeNull();
+  expect(await screen.findByText('2 entries deleted')).toBeInTheDocument();
 });
 
 // Emptying page 1 of a MULTI-page catalog used to be a dead end: the step-back was guarded by

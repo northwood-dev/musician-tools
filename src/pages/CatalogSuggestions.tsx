@@ -14,6 +14,7 @@ import { MergeSuggestionDialog } from '../components/MergeSuggestionDialog';
 import { SongName } from '../components/SongName';
 import { songLabel } from '../utils/songLabel';
 import { Card } from '../components/Card';
+import { plural } from '../utils/plural';
 
 // #190 / #212: the curators' queue of songs typed into Songlists and suggested to the Catalog.
 // One line per song (identical songs from several users grouped), shown with the latest
@@ -107,7 +108,7 @@ export default function CatalogSuggestions() {
   // that entry. Values that differ are decided first, in the Merge dialog (#237).
   const merge = (line: CatalogSuggestionLine, decisions?: MergeDecisions) => runAction('merge', line, async () => {
     const { linked } = await catalogService.mergeSuggestion(line.id, decisions);
-    return `"${songLabel(line.song)}" merged into the Catalog entry (${linked} ${linked === 1 ? 'song' : 'songs'}).`;
+    return `"${songLabel(line.song)}" merged into the Catalog entry (${linked} ${plural(linked, 'song')}).`;
   });
   const handleMerge = (line: CatalogSuggestionLine) => {
     setMergeNotice(null);
@@ -189,7 +190,7 @@ export default function CatalogSuggestions() {
                   </td>
                   <td className="px-inside-md py-inside-sm text-text-muted whitespace-nowrap">{details(line.song)}</td>
                   <td className="px-inside-md py-inside-sm text-text-muted whitespace-nowrap">
-                    {line.suggestedBy} {line.suggestedBy === 1 ? 'user' : 'users'}
+                    {line.suggestedBy} {plural(line.suggestedBy, 'user')}
                   </td>
                   <td className="px-inside-md py-inside-sm whitespace-nowrap text-text-muted">
                     {!line.catalog && <Tag>New</Tag>}

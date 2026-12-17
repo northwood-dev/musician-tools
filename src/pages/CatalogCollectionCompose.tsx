@@ -24,6 +24,7 @@ import { EmptyState } from '../components/EmptyState';
 import { Tag } from '../components/Chip';
 import { songLabel } from '../utils/songLabel';
 import { Card } from '../components/Card';
+import { plural } from '../utils/plural';
 
 // Curator Collection composer (story 20.2). Lives at /catalog/manage/collections/:uid:
 // rename / delete the Collection, see its member entries (Remove each), and Add entries
@@ -453,9 +454,9 @@ export default function CatalogCollectionCompose() {
 
       <ConfirmDialog
         isOpen={confirmRemoveOpen}
-        title={`Remove ${selection.size} ${selection.size === 1 ? 'entry' : 'entries'}`}
+        title={`Remove ${selection.size} ${plural(selection.size, 'entry', 'entries')}`}
         message={collection
-          ? `Remove ${selection.size} selected ${selection.size === 1 ? 'entry' : 'entries'} from "${collection.name}"? The catalog entries themselves are kept.`
+          ? `Remove ${selection.size} selected ${plural(selection.size, 'entry', 'entries')} from "${collection.name}"? The catalog entries themselves are kept.`
           : ''}
         confirmText={removing ? 'Removing…' : 'Remove'}
         cancelText="Cancel"

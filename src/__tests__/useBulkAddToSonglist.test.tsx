@@ -1,6 +1,6 @@
 import { StrictMode, useState } from 'react';
 import { render, screen, act, waitFor } from '@testing-library/react';
-import { useBulkAddToSonglist, describeAbandonedBatch, describeAbandonedWork, worthReporting } from '../hooks/useBulkAddToSonglist';
+import { useBulkAddToSonglist, describeAbandonedBatch, describeAbandonedWork, describeAddRecap, worthReporting } from '../hooks/useBulkAddToSonglist';
 import type { AddToSonglistRecap } from '../hooks/useBulkAddToSonglist';
 import { GlobalToastProvider } from '../contexts/GlobalToastProvider';
 import { catalogService } from '../services/catalogService';
@@ -127,5 +127,24 @@ describe('describeAbandonedWork — le contrat partagé', () => {
 
   test('ne parle jamais des non-démarrées quand il n\'y en a pas', () => {
     expect(describeAbandonedWork({ what: 'x', landed: 3, skipped: 0, failed: 0 })).not.toMatch(/not started/);
+  });
+});
+
+// #357: the add recap agrees with its counts.
+describe('describeAddRecap — the plurals', () => {
+  const base: AddToSonglistRecap = { added: 0, alreadyIn: 0, gone: 0, failed: 0, skipped: 0, needsSonglistRefresh: false };
+
+  test.each([
+    [1, 'All 1 song was already in your songlist.'],
+    [3, 'All 3 songs were already in your songlist.'],
+  ])('%i already in → "%s"', (alreadyIn, text) => {
+    expect(describeAddRecap({ ...base, alreadyIn })).toBe(text);
+  });
+
+  test.each([
+    [1, 'The failed song is still selected'],
+    [2, 'The failed songs are still selected'],
+  ])('%i failed → "%s"', (failed, text) => {
+    expect(describeAddRecap({ ...base, added: 1, failed })).toContain(text);
   });
 });

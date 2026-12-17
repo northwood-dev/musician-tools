@@ -19,6 +19,7 @@ import { EmptyState } from '../components/EmptyState';
 import { songLabel } from '../utils/songLabel';
 import { cn } from '../utils/cn';
 import { Card } from '../components/Card';
+import { plural } from '../utils/plural';
 
 // Story 20.4: user-facing detail of a curated Collection. Shows its members and lets
 // the user import the WHOLE collection into their Songlist in one action (a mirror
@@ -103,7 +104,7 @@ export default function CatalogCollection() {
       // Build the recap from segments so an all-skipped re-import reads clearly
       // ("3 already in your songlist") instead of a confusing "Added 0 · …".
       const parts: string[] = [];
-      if (recap.added) parts.push(`Added ${recap.added} song${recap.added > 1 ? 's' : ''}`);
+      if (recap.added) parts.push(`Added ${recap.added} ${plural(recap.added, 'song')}`);
       if (recap.skipped) parts.push(`${recap.skipped} already in your songlist`);
       if (recap.failed) parts.push(`${recap.failed} failed`);
       setResult({ message: parts.length ? parts.join(' · ') : 'Nothing to import.', isError: false });
@@ -154,7 +155,7 @@ export default function CatalogCollection() {
       description={(
         <>
           {collection.description && <span className="block">{collection.description}</span>}
-          <span className="block">{count} {count === 1 ? 'song' : 'songs'}</span>
+          <span className="block">{count} {plural(count, 'song')}</span>
         </>
       )}
     >
@@ -178,7 +179,7 @@ export default function CatalogCollection() {
         </Notice>
       )}
 
-      <BulkActionBar count={selection.size} noun="song" nounPlural="songs" className="mb-between-lg">
+      <BulkActionBar count={selection.size} noun="song" className="mb-between-lg">
         <button
           type="button"
           className="btn-primary"
@@ -263,10 +264,10 @@ export default function CatalogCollection() {
 
       <ConfirmDialog
         isOpen={confirmAddOpen}
-        title={`Add ${selection.size} ${selection.size === 1 ? 'song' : 'songs'} to my songlist`}
+        title={`Add ${selection.size} ${plural(selection.size, 'song')} to my songlist`}
         // Said out loud: the button right above DOES create a mirror playlist. A subset
         // does not (epic 22, decision B) — the two must not look interchangeable.
-        message={`Add ${selection.size} selected ${selection.size === 1 ? 'song' : 'songs'} to your Songlist? No playlist is created — only "Add collection to my songlist" does that. ${describeAddAsChoice(addAs.choice)}`}
+        message={`Add ${selection.size} selected ${plural(selection.size, 'song')} to your Songlist? No playlist is created — only "Add collection to my songlist" does that. ${describeAddAsChoice(addAs.choice)}`}
         confirmText={bulkAdd.running ? 'Adding…' : 'Add to my songlist'}
         cancelText="Cancel"
         onConfirm={handleAddSelected}
@@ -276,7 +277,7 @@ export default function CatalogCollection() {
       <ConfirmDialog
         isOpen={confirmOpen}
         title="Add collection to my songlist"
-        message={`Add ${count} ${count === 1 ? 'song' : 'songs'} to your Songlist? A "${collection.name}" playlist will be created or reused. ${describeAddAsChoice(addAs.choice)}`}
+        message={`Add ${count} ${plural(count, 'song')} to your Songlist? A "${collection.name}" playlist will be created or reused. ${describeAddAsChoice(addAs.choice)}`}
         confirmText={importing ? 'Adding…' : 'Add to my songlist'}
         cancelText="Cancel"
         onConfirm={handleImport}

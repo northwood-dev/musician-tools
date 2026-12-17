@@ -20,6 +20,7 @@ import { Page } from '../components/Page';
 import { SectionTitle } from '../components/Section';
 import { EmptyState } from '../components/EmptyState';
 import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
+import { plural } from '../utils/plural';
 
 const EMPTY_FACETS: CatalogFacets = { genre: [], key: [], mode: [], timeSignature: [] };
 const asArr = (s: string): string[] => (s ? s.split(',').filter(Boolean) : []);
@@ -250,7 +251,7 @@ export default function Catalog() {
           a failed refetch) must not take away the recap of a batch that just wrote to
           the songlist, nor the Clear selection escape hatch for a selection that
           survives pagination. */}
-      <BulkActionBar count={selection.size} noun="song" nounPlural="songs" className="mb-between-lg">
+      <BulkActionBar count={selection.size} noun="song" className="mb-between-lg">
         <button
           type="button"
           className="btn-primary"
@@ -309,11 +310,11 @@ export default function Catalog() {
 
       <ConfirmDialog
         isOpen={confirmAddOpen}
-        title={`Add ${selection.size} ${selection.size === 1 ? 'song' : 'songs'} to my songlist`}
+        title={`Add ${selection.size} ${plural(selection.size, 'song')} to my songlist`}
         // Spelled out on purpose: the neighbouring "Add collection to my songlist"
         // button DOES create a mirror playlist (20.3). A subset does not (epic 22,
         // decision B), and the two must not look interchangeable.
-        message={`Add ${selection.size} selected ${selection.size === 1 ? 'song' : 'songs'} to your Songlist? No playlist is created — only the whole-collection shortcut does that. ${describeAddAsChoice(addAs.choice)}`}
+        message={`Add ${selection.size} selected ${plural(selection.size, 'song')} to your Songlist? No playlist is created — only the whole-collection shortcut does that. ${describeAddAsChoice(addAs.choice)}`}
         confirmText={bulkAdd.running ? 'Adding…' : 'Add to my songlist'}
         cancelText="Cancel"
         onConfirm={handleAddSelected}

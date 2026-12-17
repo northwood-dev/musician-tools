@@ -4,6 +4,7 @@ import { SongConflictError } from '../services/songService';
 import type { Song } from '../services/songService';
 import { runBounded, BatchSkippedError } from '../utils/runBounded';
 import { useGlobalToast } from '../contexts/GlobalToastContext';
+import { plural } from '../utils/plural';
 
 // Shared engine of the reader-side bulk "Add selected to my songlist" (story 22.4).
 // Both surfaces — the Catalog browse table and the public Collection page — run the
@@ -163,7 +164,7 @@ export function describeAbandonedWork({ what, landed, skipped, failed }: Abandon
     failed > 0 ? `${failed} failed` : null,
   ].filter(Boolean).join(' · ');
   const notStarted = skipped > 0
-    ? ` ${skipped} ${skipped === 1 ? 'was' : 'were'} not started, so nothing changed for ${skipped === 1 ? 'it' : 'them'}.`
+    ? ` ${skipped} ${plural(skipped, 'was', 'were')} not started, so nothing changed for ${plural(skipped, 'it', 'them')}.`
     : '';
   // Nothing landed and nothing failed => the batch is a non-event; the caller should not speak.
   return `You left while ${what}: ${parts || 'nothing had gone through'}.${notStarted}`;
@@ -182,7 +183,7 @@ export function describeAbandonedBatch(r: AddToSonglistRecap): string {
     r.failed > 0 ? `${r.failed} failed` : null,
   ].filter(Boolean).join(' · ');
   const notStarted = r.skipped > 0
-    ? ` ${r.skipped} ${r.skipped === 1 ? 'was' : 'were'} not started, so nothing was added for ${r.skipped === 1 ? 'it' : 'them'}.`
+    ? ` ${r.skipped} ${plural(r.skipped, 'was', 'were')} not started, so nothing was added for ${plural(r.skipped, 'it', 'them')}.`
     : '';
   return `You left while songs were being added: ${landed}.${notStarted}`;
 }
@@ -194,7 +195,7 @@ export function isAddRecapNegative(r: AddToSonglistRecap): boolean {
 export function describeAddRecap(r: AddToSonglistRecap): string {
   const total = r.added + r.alreadyIn + r.gone + r.failed;
   if (r.added === 0 && r.gone === 0 && r.failed === 0) {
-    return `All ${r.alreadyIn} ${r.alreadyIn === 1 ? 'song was' : 'songs were'} already in your songlist.`;
+    return `All ${r.alreadyIn} ${plural(r.alreadyIn, 'song was', 'songs were')} already in your songlist.`;
   }
   // `0 added` is never printed: a batch that added nothing says what DID happen. The
   // guard above only covers the all-already-in shape; the other zero-add shapes
@@ -205,6 +206,6 @@ export function describeAddRecap(r: AddToSonglistRecap): string {
     r.gone > 0 ? `${r.gone} no longer in the catalog` : null,
     r.failed > 0 ? `${r.failed} failed` : null,
   ].filter(Boolean);
-  const suffix = r.failed > 0 ? ' The failed songs are still selected, so you can retry.' : '';
+  const suffix = r.failed > 0 ? ` The failed ${plural(r.failed, 'song is', 'songs are')} still selected, so you can retry.` : '';
   return `${parts.join(' · ')} (of ${total}).${suffix}`;
 }

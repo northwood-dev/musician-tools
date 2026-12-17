@@ -12,6 +12,7 @@ import { Page } from '../components/Page';
 import { Card } from '../components/Card';
 import { Field } from '../components/Field';
 import { EmptyState } from '../components/EmptyState';
+import { plural } from '../utils/plural';
 
 // #76: curators manage the artist aliases search uses. To change one, remove it and add it
 // again. The count of Catalog entries is what makes a broken alias visible: the artist is free
@@ -146,7 +147,7 @@ export default function CatalogArtistAliases() {
                   <td className="px-inside-md py-inside-sm whitespace-nowrap">
                     {row.entryCount === 0
                       ? <span className="font-medium text-warning"><span aria-hidden="true">⚠ </span>No Catalog entry found</span>
-                      : <span className="text-text-muted">{row.entryCount} {row.entryCount === 1 ? 'entry' : 'entries'}</span>}
+                      : <span className="text-text-muted">{row.entryCount} {plural(row.entryCount, 'entry', 'entries')}</span>}
                   </td>
                   <td className="px-inside-md py-inside-sm text-right">
                     <button
