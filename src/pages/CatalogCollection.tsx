@@ -160,21 +160,21 @@ export default function CatalogCollection() {
         </>
       )}
     >
-      {/* #367: "Add as" and the button it sets, on one line (the button below on a narrow
-          screen), each at its own width: a column flex stretched the button across the page.
-          Aligned on their bottom: on a phone "Add as" goes above its field, and the button
-          then sits beside the field, not beside the label. */}
-      <div className="mb-between-md flex flex-wrap items-end gap-between-md">
-        <AddAsInstrumentSelect addAs={addAs} disabled={bulkAdd.running || importing} />
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={() => { if (addAs.requireChoice()) setConfirmOpen(true); }}
-          disabled={importing || count === 0 || bulkAdd.running || confirmAddOpen}
-        >
-          {importing ? 'Adding…' : 'Add collection to my songlist'}
-        </button>
-      </div>
+      <AddAsInstrumentSelect
+        addAs={addAs}
+        disabled={bulkAdd.running || importing}
+        className="mb-between-md"
+        action={(
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => { if (addAs.requireChoice()) setConfirmOpen(true); }}
+            disabled={importing || count === 0 || bulkAdd.running || confirmAddOpen}
+          >
+            {importing ? 'Adding…' : 'Add collection to my songlist'}
+          </button>
+        )}
+      />
 
       {/* Persistent inline result — stays visible after the import (not a fleeting toast). */}
       {result && (

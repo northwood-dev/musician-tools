@@ -90,14 +90,11 @@ export default function CatalogEntry() {
       <p className="text-sm text-text-subtle">{entry.artist || '—'}</p>
       <PageTitle className="mb-between-lg">{entry.title}</PageTitle>
 
-      {/* #367: "Add as" and the button it sets, on one line (the button below on a narrow
-          screen), each at its own width: a column flex stretched the button across the page.
-          Aligned on their bottom: on a phone "Add as" goes above its field, and the button
-          then sits beside the field, not beside the label. */}
-      <div className="mb-between-xl flex flex-wrap items-end gap-between-md">
-        <AddAsInstrumentSelect addAs={addAs} />
-        <CatalogAddButton entry={entry} existingSong={findExisting(entry)} addAs={addAs} onAdded={addToCache} />
-      </div>
+      <AddAsInstrumentSelect
+        addAs={addAs}
+        className="mb-between-xl"
+        action={<CatalogAddButton entry={entry} existingSong={findExisting(entry)} addAs={addAs} onAdded={addToCache} />}
+      />
 
       <Card className="sm:p-inside-xl grid grid-cols-2 sm:grid-cols-3 gap-between-lg">
         <Field label="Key" value={entry.key} />
