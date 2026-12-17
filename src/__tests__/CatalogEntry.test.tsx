@@ -165,3 +165,17 @@ test('a mistyped address shows the not-found, without asking the server', async 
     fetchSpy.mockRestore();
   }
 });
+
+// #367: "Add as" and the button it sets sit on one line, each at its own width (a column flex
+// stretched the button; jsdom lays nothing out, so the row's layout classes are what is checked).
+test('#367: "Add as" and Add to my songlist share a wrapping row, not a stretching column', async () => {
+  svc.getCatalogEntry.mockResolvedValue({ uid: 'a', title: 'Zombie', artist: 'The Cranberries' });
+  renderAt('a');
+  const button = await screen.findByRole('button', { name: /to my songlist/ });
+  // the closest element holding both
+  const select = screen.getByLabelText('Add as');
+  let row = button.parentElement!;
+  while (!row.contains(select)) row = row.parentElement!;
+  expect(row).toHaveClass('flex', 'flex-wrap', 'items-center');
+  expect(row).not.toHaveClass('flex-col');
+});

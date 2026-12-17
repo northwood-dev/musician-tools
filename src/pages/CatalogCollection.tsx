@@ -160,7 +160,9 @@ export default function CatalogCollection() {
         </>
       )}
     >
-      <div className="mb-between-md flex flex-col gap-between-md">
+      {/* #367: "Add as" and the button it sets, on one line (the button below on a narrow
+          screen), each at its own width: a column flex stretched the button across the page. */}
+      <div className="mb-between-md flex flex-wrap items-center gap-between-md">
         <AddAsInstrumentSelect addAs={addAs} disabled={bulkAdd.running || importing} />
         <button
           type="button"
