@@ -281,3 +281,19 @@ describe('#50: entries found to be gone are marked on their row', () => {
     expect(screen.queryByText(GONE_MESSAGE)).not.toBeInTheDocument();
   });
 });
+
+// #363: the collection page's selection bar is the Songlist's (#351), after the list.
+test('#363: the bar follows the list; Add selected is the blue action, no Actions menu, a ✕ clears', async () => {
+  renderDetail();
+  await screen.findByText('Rock 90s');
+  fireEvent.click(screen.getByLabelText('Select all'));
+
+  const add = screen.getByRole('button', { name: 'Add selected to my songlist' });
+  expect(add).toHaveClass('btn-primary');
+  const bar = add.closest('.sticky')!;
+  expect(screen.getByRole('table').compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Actions' })).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+  expect(screen.queryByText(/songs? selected/)).toBeNull();
+});

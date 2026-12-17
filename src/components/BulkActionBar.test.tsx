@@ -9,60 +9,34 @@ const renderBar = (ui: React.ReactElement) => {
   return { ...result, rerender: (next: React.ReactElement) => result.rerender(<StrictMode>{next}</StrictMode>) };
 };
 
+const noop = () => {};
+
 test('renders nothing when the selection is empty (the guard lives here, not in the pages)', () => {
   const { container } = renderBar(
-    <BulkActionBar count={0} noun="song"><button>Delete selected</button></BulkActionBar>
+    <BulkActionBar count={0} noun="song" onClear={noop} destructive={{ label: 'Delete selected', onSelect: noop }} />
   );
   expect(container).toBeEmptyDOMElement();
-  expect(screen.queryByRole('button', { name: 'Delete selected' })).toBeNull();
-});
-
-test('renders the count label and the actions passed as children', () => {
-  renderBar(
-    <BulkActionBar count={3} noun="song">
-      <button>Add to playlist</button>
-      <button>Delete selected</button>
-    </BulkActionBar>
-  );
-  expect(screen.getByText('3 songs selected')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Add to playlist' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Delete selected' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Actions' })).toBeNull();
 });
 
 test('a bare noun takes an "s" past one (#353: the Songlist says "1 song" / "2 songs")', () => {
-  const { unmount } = renderBar(<BulkActionBar count={1} noun="song"><span>x</span></BulkActionBar>);
+  const { unmount } = renderBar(<BulkActionBar count={1} noun="song" onClear={noop} />);
   expect(screen.getByText('1 song selected')).toBeInTheDocument();
   unmount();
-  renderBar(<BulkActionBar count={2} noun="song"><span>x</span></BulkActionBar>);
+  renderBar(<BulkActionBar count={2} noun="song" onClear={noop} />);
   expect(screen.getByText('2 songs selected')).toBeInTheDocument();
 });
 
 test('nounPlural switches on count (the Catalog says "1 entry" / "2 entries")', () => {
-  const { unmount } = renderBar(
-    <BulkActionBar count={1} noun="entry" nounPlural="entries"><span>x</span></BulkActionBar>
-  );
+  const { unmount } = renderBar(<BulkActionBar count={1} noun="entry" nounPlural="entries" onClear={noop} />);
   expect(screen.getByText('1 entry selected')).toBeInTheDocument();
   unmount();
-  renderBar(<BulkActionBar count={2} noun="entry" nounPlural="entries"><span>x</span></BulkActionBar>);
+  renderBar(<BulkActionBar count={2} noun="entry" nounPlural="entries" onClear={noop} />);
   expect(screen.getByText('2 entries selected')).toBeInTheDocument();
-});
-
-test('applies the shared Songlist shell, and appends an optional className without dropping it', () => {
-  const { container, unmount } = renderBar(<BulkActionBar count={1} noun="entry"><span>x</span></BulkActionBar>);
-  const bar = container.firstChild as HTMLElement;
-  expect(bar).toHaveClass('bg-surface-raised', 'p-inside-lg', 'relative', 'z-30');
-  unmount();
-
-  const withExtra = renderBar(
-    <BulkActionBar count={1} noun="entry" className="mt-between-lg"><span>x</span></BulkActionBar>
-  );
-  const bar2 = withExtra.container.firstChild as HTMLElement;
-  expect(bar2).toHaveClass('bg-surface-raised', 'p-inside-lg', 'relative', 'z-30', 'mt-between-lg');
 });
 
 // #351: the bar by roles — one line stuck at the bottom, an Actions menu for the destructive action.
 describe('the bar by roles (#351)', () => {
-  const noop = () => {};
   // A secondary action as the pages give it: its button, or only its panel at an anchor.
   const action = (label: string, onSelect = noop) => ({
     key: label,
@@ -133,7 +107,7 @@ describe('the bar by roles (#351)', () => {
 
   test('stuck at the bottom of the list, and nothing at all when nothing is selected', () => {
     const { container, unmount } = renderBar(<BulkActionBar count={1} noun="song" onClear={noop} />);
-    expect(container.firstElementChild).toHaveClass('sticky', 'bottom-between-sm');
+    expect(container.firstElementChild).toHaveClass('sticky', 'bottom-between-sm', 'z-30');
     unmount();
     const empty = renderBar(<BulkActionBar count={0} noun="song" onClear={noop} />);
     expect(empty.container).toBeEmptyDOMElement();

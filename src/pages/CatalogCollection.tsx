@@ -179,27 +179,8 @@ export default function CatalogCollection() {
         </Notice>
       )}
 
-      <BulkActionBar count={selection.size} noun="song" className="mb-between-lg">
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={() => { if (addAs.requireChoice()) setConfirmAddOpen(true); }}
-          disabled={bulkAdd.running || importing}
-        >
-          Add selected to my songlist
-        </button>
-        <button
-          type="button"
-          className="btn-secondary"
-          onClick={() => { bulkAdd.setRecap(null); selection.clear(); }}
-          disabled={bulkAdd.running}
-        >
-          Clear selection
-        </button>
-      </BulkActionBar>
-
-      {/* Sibling of the bar: a settled batch empties the selection and would take a
-          recap living inside it down too. */}
+      {/* Never inside the bar: a settled batch empties the selection and would take a recap
+          living inside it down too. */}
       {bulkAdd.recap && (
         <BulkRecap
           key={isAddRecapNegative(bulkAdd.recap) ? 'recap-alert' : 'recap-status'}
@@ -261,6 +242,24 @@ export default function CatalogCollection() {
           </table>
         </Card>
       )}
+
+      {/* #363: the selection bar (#351), stuck at the bottom of the list, after it. */}
+      <BulkActionBar
+        count={selection.size}
+        noun="song"
+        onClear={() => { bulkAdd.setRecap(null); selection.clear(); }}
+        busy={bulkAdd.running}
+        primary={
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => { if (addAs.requireChoice()) setConfirmAddOpen(true); }}
+            disabled={bulkAdd.running || importing}
+          >
+            Add selected to my songlist
+          </button>
+        }
+      />
 
       <ConfirmDialog
         isOpen={confirmAddOpen}

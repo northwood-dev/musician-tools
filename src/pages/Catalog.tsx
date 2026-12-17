@@ -185,6 +185,29 @@ export default function Catalog() {
     else selection.addMany(selectableUids);
   };
 
+  // #363: the selection bar (#351), stuck at the bottom of the list. Placed between the list and
+  // the pagination; with no rows to show (no matches, a failed refetch) under the results, so the
+  // ✕ Clear selection stays within reach of a selection that survives pagination.
+  const selectionBar = (
+    <BulkActionBar
+      count={selection.size}
+      noun="song"
+      onClear={clearSelection}
+      busy={bulkAdd.running}
+      primary={
+        <button
+          type="button"
+          className="btn-primary"
+          onClick={() => { if (addAs.requireChoice()) setConfirmAddOpen(true); }}
+          disabled={bulkAdd.running}
+        >
+          Add selected to my songlist
+        </button>
+      }
+    />
+  );
+  const listShown = !error && !!data && data.items.length > 0;
+
   return (
     <Page width="wide" title="Catalog">
 
@@ -247,28 +270,8 @@ export default function Catalog() {
         Couldn't load the Catalog.
       </LoadFailed>
 
-      {/* Bulk bar + recap live OUTSIDE the results branch: a filter with no matches (or
-          a failed refetch) must not take away the recap of a batch that just wrote to
-          the songlist, nor the Clear selection escape hatch for a selection that
-          survives pagination. */}
-      <BulkActionBar count={selection.size} noun="song" className="mb-between-lg">
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={() => { if (addAs.requireChoice()) setConfirmAddOpen(true); }}
-          disabled={bulkAdd.running}
-        >
-          Add selected to my songlist
-        </button>
-        <button
-          type="button"
-          className="btn-secondary"
-          onClick={clearSelection}
-          disabled={bulkAdd.running}
-        >
-          Clear selection
-        </button>
-      </BulkActionBar>
+      {/* The recap lives OUTSIDE the results branch: a filter with no matches (or a failed
+          refetch) must not take away the recap of a batch that just wrote to the songlist. */}
 
       {bulkAdd.recap && (
         <BulkRecap
@@ -302,11 +305,13 @@ export default function Catalog() {
                     onGone={uid => { markGone([uid]); selection.removeMany([uid]); }}
                   />
                 : <EmptyState>This page is empty — go back to a previous page.</EmptyState>}
+              {listShown && selectionBar}
               <Pagination page={page} totalPages={totalPages} onPageChange={p => patchParams({ page: String(p) })} />
             </>
           )}
         </div>
       )}
+      {!listShown && selectionBar}
 
       <ConfirmDialog
         isOpen={confirmAddOpen}

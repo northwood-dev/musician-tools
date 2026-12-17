@@ -613,3 +613,23 @@ test('the search asks for the artist, then the title', async () => {
   renderCatalog();
   expect(await screen.findByPlaceholderText('Search by artist or title…')).toBeInTheDocument();
 });
+
+// #363: the Catalog's selection bar is the Songlist's (#351): after the list, stuck at the bottom.
+test('#363: the bar follows the list; Add selected is the blue action, no Actions menu, a ✕ clears', async () => {
+  svc.listCatalog.mockResolvedValue(resp(twoRows));
+  renderCatalog();
+  await screen.findByText('Zombie');
+  fireEvent.click(screen.getByLabelText('Select all'));
+
+  const add = screen.getByRole('button', { name: 'Add selected to my songlist' });
+  expect(add).toHaveClass('btn-primary');
+  const bar = add.closest('.sticky')!;
+  expect(bar).toHaveClass('bottom-between-sm');
+  // after the list in the page
+  expect(screen.getByRole('link', { name: 'Creep' }).compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Actions' })).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+  expect(screen.queryByText(/songs? selected/)).toBeNull();
+  expect(screen.getByLabelText('Select The Cranberries — Zombie')).not.toBeChecked();
+});

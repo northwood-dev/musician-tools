@@ -367,20 +367,8 @@ export default function CatalogCollectionCompose() {
           <SectionTitle className="mt-section mb-between-sm" aria-live="polite">
             Entries ({collection.songs.length})
           </SectionTitle>
-          {/* Bulk bar: hides itself at zero selection (22.1). */}
-          <BulkActionBar count={selection.size} noun="entry" nounPlural="entries">
-            <button
-              type="button"
-              className="btn-danger"
-              onClick={() => setConfirmRemoveOpen(true)}
-              disabled={removing || deleting || confirmOpen}
-            >
-              Remove selected
-            </button>
-          </BulkActionBar>
-
-          {/* Recap: a SIBLING of the bar, never a child — a fully successful removal
-              empties the selection and would take the recap down with the bar. */}
+          {/* Recap: never inside the bar — a fully successful removal empties the selection
+              and would take the recap down with the bar. */}
           {removeRecap && (
             <BulkRecap
               // Keyed on severity: a live region whose role mutates in place is not
@@ -449,6 +437,17 @@ export default function CatalogCollectionCompose() {
               </table>
             </Card>
           )}
+
+          {/* #363: the selection bar (#351), stuck at the bottom of the list, after it. No main
+              action here: Remove selected is destructive, in the Actions menu. */}
+          <BulkActionBar
+            count={selection.size}
+            noun="entry"
+            nounPlural="entries"
+            onClear={() => selection.clear()}
+            busy={removing || deleting}
+            destructive={{ label: 'Remove selected', onSelect: () => setConfirmRemoveOpen(true), disabled: removing || deleting || confirmOpen }}
+          />
         </>
       )}
 

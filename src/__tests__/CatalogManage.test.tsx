@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { catalogService, CatalogNotFoundError, CollectionNotFoundError } from '../services/catalogService';
 import { ROUTER_FUTURE } from '../routerFuture';
 import { pressOutside } from '../test/pressOutside';
+import { bulkAction } from '../test/bulkAction';
 
 jest.mock('../contexts/AuthContext', () => ({ useAuth: jest.fn() }));
 // Complete mock derived from the real service's keys — a page calling one more method
@@ -100,11 +101,12 @@ test('clicking a row opens that entry for editing', async () => {
 test('the bulk bar appears only when entries are selected', async () => {
   renderManage();
   await screen.findByText('Zombie');
-  expect(screen.queryByRole('button', { name: 'Delete selected' })).toBeNull();
+  // #363: no bar (its Actions menu holds Delete selected)
+  expect(screen.queryByRole('button', { name: 'Actions' })).toBeNull();
 
   fireEvent.click(screen.getByLabelText('Select The Cranberries — Zombie'));
   expect(screen.getByText('1 entry selected')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Delete selected' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Actions' })).toBeInTheDocument();
 });
 
 test('bulk delete asks confirmation, then removes the selected rows', async () => {
@@ -112,7 +114,7 @@ test('bulk delete asks confirmation, then removes the selected rows', async () =
   await screen.findByText('Zombie');
 
   fireEvent.click(screen.getByLabelText('Select The Cranberries — Zombie'));
-  fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+  await bulkAction('Delete selected');
 
   // #357: one entry, counted in proper English, title and message.
   const dialog = await screen.findByRole('dialog', { name: 'Delete 1 catalog entry' });
@@ -133,7 +135,7 @@ test('select-all then delete removes every displayed entry', async () => {
 
   fireEvent.click(screen.getByLabelText('Select all'));
   expect(screen.getByText('2 entries selected')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+  await bulkAction('Delete selected');
   // #357: two entries, "these songs".
   const dialog = await screen.findByRole('dialog', { name: 'Delete 2 catalog entries' });
   expect(within(dialog).getByText(
@@ -164,7 +166,7 @@ test('emptying page 1 of a multi-page catalog refetches instead of freezing on a
   const callsBeforeDelete = cat.listCatalog.mock.calls.length;
 
   fireEvent.click(screen.getByLabelText('Select all'));
-  fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+  await bulkAction('Delete selected');
   const dialog = await screen.findByRole('dialog');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
 
@@ -179,7 +181,7 @@ test('Cancel in the confirm dialog deletes nothing', async () => {
   await screen.findByText('Zombie');
 
   fireEvent.click(screen.getByLabelText('Select The Cranberries — Zombie'));
-  fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+  await bulkAction('Delete selected');
   const dialog = await screen.findByRole('dialog');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
@@ -194,7 +196,7 @@ test('a delete race (404 already gone) still removes the row', async () => {
   await screen.findByText('Zombie');
 
   fireEvent.click(screen.getByLabelText('Select The Cranberries — Zombie'));
-  fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+  await bulkAction('Delete selected');
   const dialog = await screen.findByRole('dialog');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
 
@@ -294,7 +296,8 @@ test('a successful add reports it and clears the selection', async () => {
   expect(cat.addSongToCollection).toHaveBeenCalledWith('col-1', 'c2');
   expect(await screen.findByText(/2 added/)).toBeInTheDocument();
   // Everything succeeded -> nothing stays selected, and the bar is gone...
-  expect(screen.queryByRole('button', { name: 'Delete selected' })).toBeNull();
+  // #363: no bar (its Actions menu holds Delete selected)
+  expect(screen.queryByRole('button', { name: 'Actions' })).toBeNull();
   // ...but the recap SURVIVES it (it does not live inside the bar).
   expect(screen.getByRole('status', { name: 'Bulk action result' })).toHaveTextContent(/2 added/);
 });
@@ -390,7 +393,9 @@ test('Delete selected is frozen while an add batch is in flight', async () => {
   await addBothTo('Beginner classics');
 
   // Both bulk paths write the same selection — they must not interleave.
-  expect(screen.getByRole('button', { name: 'Delete selected' })).toBeDisabled();
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Actions' }), { key: 'Enter' });
+  expect(await screen.findByRole('menuitem', { name: 'Delete selected' })).toHaveAttribute('aria-disabled', 'true');
+  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
   expect(screen.getByLabelText('Select The Cranberries — Zombie')).toBeDisabled();
   releases.forEach(r => r());
   await waitFor(() => expect(screen.getByRole('status', { name: 'Bulk action result' })).toBeInTheDocument());
@@ -463,7 +468,7 @@ test('un lot de suppression abandonné annonce quand même ce qui a été suppri
   await screen.findByText('Zombie');
 
   fireEvent.click(screen.getByLabelText('Select all'));
-  fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+  await bulkAction('Delete selected');
   const dialog = await screen.findByRole('dialog');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(cat.deleteCatalogEntry).toHaveBeenCalled());
@@ -550,4 +555,27 @@ test('#149: Add to collection is a disclosure, not a menu, and points to its pan
 test('the search asks for the artist, then the title', async () => {
   renderManage();
   expect(await screen.findByPlaceholderText('Search by artist or title…')).toBeInTheDocument();
+});
+
+// #363: the manage page's selection bar (#351): Add to collection blue, its panel above the bar;
+// Delete selected in red in the Actions menu; after the list.
+test('#363: Add to collection is the blue action opening above; Actions holds Delete selected, in red', async () => {
+  cat.listCollections.mockResolvedValue(twoCollections);
+  renderManage();
+  await screen.findByText('Zombie');
+  fireEvent.click(screen.getByLabelText('Select all'));
+
+  const add = screen.getByRole('button', { name: 'Add to collection' });
+  expect(add).toHaveClass('btn-primary');
+  const bar = add.closest('.sticky')!;
+  expect(screen.getByRole('table').compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Actions' }), { key: 'Enter' });
+  expect(await screen.findByRole('menuitem', { name: 'Delete selected' })).toHaveClass('text-danger');
+  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+
+  fireEvent.click(add);
+  await screen.findByRole('button', { name: /Beginner classics/ });
+  expect(document.querySelector('[data-radix-popper-content-wrapper] [data-side]')).toHaveAttribute('data-side', 'top');
 });

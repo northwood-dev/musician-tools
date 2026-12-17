@@ -1,6 +1,5 @@
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Card } from './Card';
-import { cn } from '../utils/cn';
 import { plural } from '../utils/plural';
 import { useStickyBottom } from '../utils/stickyBottom';
 import { fitActions } from '../utils/fitActions';
@@ -8,33 +7,26 @@ import { CloseButton } from './CloseButton';
 import { Menu, type MenuItem } from './Menu';
 import { ICON_BUTTON_RAISED_ROUND } from './iconButton';
 
-// The shared bulk-action bar shown above a list once rows are selected (story 22.1).
-// The Songlist bar is the visual reference (epic 22, decision D); the Catalog manage
-// bar adopted it — its former grey bordered variant is gone.
+// The selection bar (story 22.1, #351): the one bar of every list whose rows can be selected —
+// the Songlist, the Catalog, a collection, the Catalog's manage and compose pages (#363).
 //
 // The component owns:
-//   • the shell + the "N {noun} selected" label (the object name is a prop: the Songlist
-//     says song/songs, the Catalog manage page entry/entries; its form comes from plural()),
+//   • the "N {noun} selected" label (the object name is a prop: song/songs, entry/entries; its
+//     form comes from plural()) and the ✕ Clear selection,
 //   • the `count === 0` guard — it returns null, so no page repeats `{n > 0 && ...}`,
-//   • the `flex flex-wrap gap-between-sm` group the actions are dropped into.
-// The actions themselves are 100% domain and stay in the pages, as `children`.
+//   • where the actions go: by role (below), what fits shown, the rest in the Actions menu.
+// The actions themselves are domain and come from the pages, by role.
 //
 // DECISION (epic 22, C): there is NO generic <MultiSelectTable>. The columns
 // legitimately differ per surface — the Songlist carries instrument/tuning/lastPlayed,
 // the Catalog carries key/mode/timeSignature — so we share the BAR and the checkbox
 // primitives (SelectionCheckbox.tsx), never the table. This closes the untracked
 // descope of story 19.9: don't re-attempt that abstraction on the next surface.
-// `relative z-30` is load-bearing, found in browser QA: the bar was a `.glass-effect`
-// card, whose backdrop-filter creates a STACKING CONTEXT (not only the containing block
-// the project already documents). A dropdown rendered `absolute z-20` inside a child of
-// the bar is trapped in the bar's context, and the table that follows in the DOM paints
-// straight over it — the menu shows the column headers through itself. Giving the bar
-// its own z-index lifts the whole context above the table (and keeps doing so now that
-// it is a plain <Card>). z-30 sits above the sticky `thead` (z-10) and below the app
-// header (z-40) and modals (z-50).
-const SHELL = 'relative z-30';
-// #351: the bar stuck at the bottom of the list's column, a little off the edge. Placed after
-// the list by the page, it rests under it once the list has scrolled by. Same z-30 as above.
+//
+// #351: stuck at the bottom of the list's column, a little off the edge. Placed after the list
+// by the page, it rests under it once the list has scrolled by. z-30 is load-bearing (found in
+// browser QA, story 22.1): it lifts the bar above the table's sticky `thead` (z-10) and keeps it
+// below the app header (z-40) and modals (z-50).
 const STUCK = 'sticky bottom-between-sm z-30';
 
 // One action of the bar's Actions menu (#351): its name, what it does, and whether it is
@@ -62,7 +54,6 @@ interface Common {
   // ("entry"/"entries"). The form for the count comes from plural() (#353).
   noun: string;
   nounPlural?: string;
-  className?: string;
 }
 
 // The bar of #351: one line stuck at the bottom of the list. Actions by role:
@@ -75,27 +66,14 @@ interface Common {
 // Narrow (below --container-bar-wide: a phone, a column narrowed by the sidebar): the count
 // reads "2 selected", the ✕ becomes the menu's first item, Actions a bare ⋯ (a raised icon
 // round). A page's own label follows with the @bar-wide: variant ("Played on Guitar").
-interface ByRole extends Common {
+export interface BulkActionBarProps extends Common {
   primary?: ReactNode;
   secondary?: SecondaryAction[];
   destructive?: MenuAction;
   onClear: () => void;
   busy?: boolean;
-  children?: undefined;
 }
 
-// The former bar (story 22.1): the actions as children, above the list. Kept until the
-// Catalog's bars move to the roles (#363).
-interface WithChildren extends Common {
-  children: ReactNode;
-  primary?: undefined;
-  secondary?: undefined;
-  destructive?: undefined;
-  onClear?: undefined;
-  busy?: undefined;
-}
-
-export type BulkActionBarProps = ByRole | WithChildren;
 
 const ACTIONS_LABEL = 'Actions';
 
@@ -170,7 +148,7 @@ function useFit(secondary: SecondaryAction[], destructive: boolean, hasPrimary: 
   return { row, area, primaryBox, copies, shownCount, narrow };
 }
 
-function StuckBar({ label, shortLabel, primary, secondary = [], destructive, onClear, busy = false, className }: ByRole & { label: string; shortLabel: string }) {
+function StuckBar({ label, shortLabel, primary, secondary = [], destructive, onClear, busy = false }: BulkActionBarProps & { label: string; shortLabel: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useStickyBottom(ref);
   const actionsRef = useRef<HTMLButtonElement>(null);
@@ -183,7 +161,7 @@ function StuckBar({ label, shortLabel, primary, secondary = [], destructive, onC
     destructive ? [{ ...destructive, tone: 'danger' }] : [],
   ];
   return (
-    <div ref={ref} className={cn(STUCK, className)}>
+    <div ref={ref} className={STUCK}>
       <Card padding="sm">
         <div ref={row} className="relative flex items-center gap-between-sm">
           <span className="shrink-0 text-sm font-semibold text-text whitespace-nowrap">{narrow ? shortLabel : label}</span>
@@ -212,23 +190,11 @@ function StuckBar({ label, shortLabel, primary, secondary = [], destructive, onC
 }
 
 export function BulkActionBar(props: BulkActionBarProps) {
-  const { count, noun, nounPlural, className } = props;
-  // Centralised guard: render NOTHING (not an empty node) so a `space-y-*` parent keeps
-  // the exact spacing it had when each page guarded the bar itself.
+  const { count, noun, nounPlural } = props;
+  // Centralised guard: render NOTHING (not an empty node), so no page guards the bar itself.
   if (count === 0) return null;
-
   const label = `${count} ${plural(count, noun, nounPlural)} selected`;
-
-  if (props.onClear) return <StuckBar {...props} label={label} shortLabel={`${count} selected`} />;
-
-  return (
-    <Card className={cn(SHELL, className)}>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-between-md">
-        <span className="text-sm font-semibold text-text">{label}</span>
-        <div className="flex flex-wrap gap-between-sm">{props.children}</div>
-      </div>
-    </Card>
-  );
+  return <StuckBar {...props} label={label} shortLabel={`${count} selected`} />;
 }
 
 export default BulkActionBar;
