@@ -1,13 +1,10 @@
-import { Link } from 'react-router-dom';
 import { isRealInstrument, type ActiveFilterChip } from '../utils/songFilters';
 import { ActiveFilterChips } from './ActiveFilterChips';
 import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 import type { Song } from '../services/songService';
-import { PlaylistsLoadMessage, type PlaylistsLoadStatus } from './PlaylistsLoadMessage';
-import { useCallback, useRef, type ReactNode, type RefObject } from 'react';
+import { useCallback, useRef, type ReactNode } from 'react';
 import SongsSidebar, { type SongsSidebarProps } from './SongsSidebar';
 import type { FilterSectionId } from '../utils/filterSections';
-import { BulkActionBar } from './BulkActionBar';
 import { RowSelectionCheckbox, SelectAllCheckbox } from './SelectionCheckbox';
 import { selectionCell } from '../utils/selectionCell';
 import { CloseButton } from './CloseButton';
@@ -15,7 +12,6 @@ import { Page } from './Page';
 import { Card } from './Card';
 import { Field } from './Field';
 import { cn } from '../utils/cn';
-import { Panel } from './Panel';
 import { EmptyState } from './EmptyState';
 import { ListSkeleton } from './ListSkeleton';
 import { LoadFailed } from './LoadFailed';
@@ -23,7 +19,6 @@ import { LastPlayedValue } from './LastPlayedValue';
 import SonglistCatalogSuggestions from './SonglistCatalogSuggestions';
 import { findExistingIn } from '../hooks/useSonglistMatcher';
 import { songLabel } from '../utils/songLabel';
-import { celebratePlayed } from '../utils/celebratePlayed';
 
 export interface SongsListProps {
   // State
@@ -64,6 +59,9 @@ export interface SongsListProps {
   languageMatchMode: 'all' | 'any';
   languageFilterOptions: string[];
   selectedSongs: Set<string>;
+  /** #364: the selection bar (#351), built by the page with its actions; placed here after the
+   *  list, so it rests under it and sticks to the bottom while the list scrolls. */
+  selectionBar: ReactNode;
   
   // UI state
   sidebarExpanded: boolean;
@@ -82,16 +80,9 @@ export interface SongsListProps {
   timeSignatureAccordionOpen: boolean;
   modeAccordionOpen: boolean;
   languageAccordionOpen: boolean;
-  bulkPlaylistOpen: boolean;
   
   // Data
   playlists: Array<{ uid: string; name: string; songUids?: string[] }>;
-  playlistsLoadStatus: PlaylistsLoadStatus;
-  /** #71: the bulk Set instrument action, owned by the page. */
-  /** The Set instrument button and its panel; given an anchor (#362: the action moved into the
-   *  bar's Actions menu), only the panel, opening there. */
-  bulkSetInstrument: (anchor?: RefObject<HTMLElement | null>) => ReactNode;
-  onRetryPlaylists: () => void;
   myInstruments: Array<{ uid: string; type?: string; name: string }>;
   instrumentTypeOptions: string[];
   tuningFilterOptions: Array<{ value: string; label: string }>;
@@ -104,7 +95,6 @@ export interface SongsListProps {
   activeFilterChips: ActiveFilterChip[];
   onRemoveFilterChip: (chip: ActiveFilterChip) => void;
   showTuningFilters: boolean;
-  bulkPlaylistSelection: Set<string>;
   
   // Handlers
   setSearchQuery: (q: string) => void;
@@ -144,20 +134,8 @@ export interface SongsListProps {
   setPitchAccordionOpen: (o: boolean) => void;
   setTimeSignatureAccordionOpen: (o: boolean) => void;
   setModeAccordionOpen: (o: boolean) => void;
-  openBulkPlaylistPicker: () => void;
-  /** Opens the Set instrument panel (#362: from the Actions menu). */
-  openBulkSetInstrument: () => void;
-  /** The Set instrument panel is open: the bar holds its layout meanwhile (#362). */
-  bulkInstrumentOpen: boolean;
-  closeBulkPlaylistPicker: () => void;
   toggleSelectSong: (uid: string) => void;
   toggleSelectAll: () => void;
-  toggleBulkPlaylistSelection: (uid: string) => void;
-  handleApplySelectedToPlaylists: () => void;
-  handleMarkSelectedAsPlayedNow: () => Promise<boolean>;
-  handleDeleteSelected: () => void;
-  // Unticks every song (#351: the bar's ✕ Clear selection).
-  clearSelection: () => void;
   clearAllFilters: () => void;
   /** #198: the sidebar sections shown, in order, and the controls to change them. */
   filterSections: readonly FilterSectionId[];
@@ -181,125 +159,11 @@ export interface SongsListProps {
 
 export default function SongsList(props: SongsListProps) {
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const markButton = useRef<HTMLButtonElement>(null);
   // #195: when the last chip goes, focus returns to the search field.
   const focusSearch = useCallback(() => searchInputRef.current?.focus(), []);
   // #187: / puts the cursor in the search.
   useKeyboardShortcut('/', focusSearch);
   const trimmedSearch = props.searchQuery.trim(); // #191 / #192: what an empty search offers to find or create
-  // The selection bar (#351): one line stuck at the bottom of the list's column, placed after the
-  // list so it rests under it. #224: no bulk action on songs that didn't load (a selection kept
-  // from a visit). Mark as played is the one blue button, and only with a real instrument (#98:
-  // a play with no instrument feeds no session); Delete selected lives in the Actions menu.
-  const selectionBar = (
-    <BulkActionBar
-      count={props.loadFailed ? 0 : props.selectedSongs.size}
-      noun="song"
-      onClear={props.clearSelection}
-      busy={props.loading}
-      secondary={[
-        // Most important first: the last one leaves for the Actions menu first (#362).
-        {
-          key: 'playlist',
-          label: 'Add to playlist',
-          open: props.bulkPlaylistOpen,
-          onSelect: props.openBulkPlaylistPicker,
-          disabled: props.loading,
-          // The bulk Add to playlist menu closes like its ✕ on an outside press or Escape, and
-          // like its ✕ not while the page is loading (#38): the Panel brick (Radix Popover,
-          // #315) gives the behaviour.
-          render: anchor => (
-            <Panel
-              open={props.bulkPlaylistOpen}
-              onOpenChange={next => (next ? props.openBulkPlaylistPicker() : props.closeBulkPlaylistPicker())}
-              blocked={props.loading}
-              side="top"
-              anchor={anchor}
-              trigger={<button type="button" className="btn-secondary" disabled={props.loading}>Add to playlist</button>}
-              title="Select playlists"
-              onClose={props.closeBulkPlaylistPicker}
-              closeDisabled={props.loading}
-            >
-              {props.playlists.length === 0 && props.playlistsLoadStatus !== 'loaded' ? (
-                <p className="text-sm text-text-subtle">
-                  <PlaylistsLoadMessage status={props.playlistsLoadStatus} onRetry={props.onRetryPlaylists} />
-                </p>
-              ) : props.playlists.length === 0 ? (
-                <p className="text-sm text-text-subtle">
-                  No playlists yet.{' '}
-                  <Link to="/my-playlists" className="text-accent-text hover:underline">Create one</Link>
-                </p>
-              ) : (
-                <>
-                  <div className="max-h-48 overflow-y-auto space-y-between-xs mb-between-md">
-                    {props.playlists.map(pl => (
-                      <label
-                        key={pl.uid}
-                        className="flex items-center gap-between-md cursor-pointer hover:bg-surface-hover p-inside-xs rounded-sm"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={props.bulkPlaylistSelection.has(pl.uid)}
-                          onChange={() => props.toggleBulkPlaylistSelection(pl.uid)}
-                          className="cursor-pointer"
-                        />
-                        <span className="text-sm text-text">{pl.name}</span>
-                        <span className="text-xs text-text-subtle">{(pl.songUids || []).length}</span>
-                      </label>
-                    ))}
-                  </div>
-                  <div className="flex justify-end gap-between-sm">
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={props.closeBulkPlaylistPicker}
-                      disabled={props.loading}
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      onClick={props.handleApplySelectedToPlaylists}
-                      disabled={props.bulkPlaylistSelection.size === 0 || props.loading}
-                    >
-                      Add
-                    </button>
-                  </div>
-                </>
-              )}
-            </Panel>
-          ),
-        },
-        {
-          key: 'instrument',
-          label: 'Set instrument',
-          open: props.bulkInstrumentOpen,
-          onSelect: props.openBulkSetInstrument,
-          disabled: props.loading,
-          render: props.bulkSetInstrument,
-        },
-      ]}
-      primary={isRealInstrument(props.instrumentFilter) ? (
-        <button
-          ref={markButton}
-          type="button"
-          className="btn-primary whitespace-nowrap"
-          // #350: one celebration per click, however many songs were marked.
-          onClick={() => { void props.handleMarkSelectedAsPlayedNow().then(ok => { if (ok) celebratePlayed(markButton.current); }); }}
-          disabled={props.loading}
-          // #362: in a narrow bar (below --container-bar-wide: a phone, or a column narrowed by
-          // the sidebar) it reads "Played on Guitar"; its name stays whole.
-          aria-label={`Mark as played on ${props.instrumentFilter}`}
-        >
-          <span className="@bar-wide:hidden">{`Played on ${props.instrumentFilter}`}</span>
-          <span className="hidden @bar-wide:inline">{`Mark as played on ${props.instrumentFilter}`}</span>
-        </button>
-      ) : undefined}
-      destructive={{ label: 'Delete selected', onSelect: props.handleDeleteSelected, disabled: props.loading }}
-    />
-  );
-
   return (
     <Page
       width="wide"
@@ -502,7 +366,7 @@ export default function SongsList(props: SongsListProps) {
               </div>
             </Card>
           )}
-          {selectionBar}
+          {props.selectionBar}
         </div>
       </div>
     </Page>

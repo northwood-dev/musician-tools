@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BulkSetInstrument, type InstrumentAdded } from '../components/BulkSetInstrument';
+import { BulkAddToPlaylist } from '../components/BulkAddToPlaylist';
+import { BulkActionBar } from '../components/BulkActionBar';
+import { MarkSelectedPlayedButton } from '../components/MarkSelectedPlayedButton';
 import { PlaylistsLoadMessage, type PlaylistsLoadStatus } from '../components/PlaylistsLoadMessage';
 import { usePlaylistMembership, withMember } from '../hooks/usePlaylistMembership';
 import { useArtistAliases } from '../hooks/useArtistAliases';
@@ -148,17 +151,14 @@ function Songs() {
   // Persistent row selection (survives refresh via localStorage) — shared hook (19.9).
   const songSelection = useRowSelection({ persistKey: 'songsSelectedUids' });
   const selectedSongs = songSelection.selected; // the live Set — .size / .has / Array.from stay as-is
+  // The selection bar's two panels (#71: one open at a time). The playlists ticked in Add to
+  // playlist live in its panel, gone whenever it closes (#364).
   const [bulkPlaylistOpen, setBulkPlaylistOpen] = useState(false);
-  const [bulkPlaylistSelection, setBulkPlaylistSelection] = useState<Set<string>>(new Set());
-  const closeBulkPlaylistPicker = () => {
-    setBulkPlaylistOpen(false);
-    setBulkPlaylistSelection(new Set());
-  };
-  // #71: one bulk panel open at a time.
   const [bulkInstrumentOpen, setBulkInstrumentOpen] = useState(false);
-  const openBulkPlaylistPicker = () => {
-    setBulkInstrumentOpen(false);
-    setBulkPlaylistOpen(true);
+  const closeBulkPlaylistPicker = () => setBulkPlaylistOpen(false);
+  const setBulkPlaylistPanel = (open: boolean) => {
+    if (open) setBulkInstrumentOpen(false);
+    setBulkPlaylistOpen(open);
   };
   const setBulkInstrumentPanel = (open: boolean) => {
     if (open) closeBulkPlaylistPicker();
@@ -1579,15 +1579,6 @@ function Songs() {
     }
   };
 
-  const toggleBulkPlaylistSelection = (playlistUid: string) => {
-    setBulkPlaylistSelection(prev => {
-      const next = new Set(prev);
-      if (next.has(playlistUid)) next.delete(playlistUid);
-      else next.add(playlistUid);
-      return next;
-    });
-  };
-
   // #71: the songs come back from the server with their new instruments.
   const handleInstrumentAdded = ({ instrument, added, alreadyHad, songs: updated }: InstrumentAdded) => {
     const byUid = new Map(updated.map(song => [song.uid, song]));
@@ -1602,8 +1593,8 @@ function Songs() {
     showToast(alreadyHad > 0 ? `${message} ${alreadyHad} already had it.` : message);
   };
 
-  const handleApplySelectedToPlaylists = async () => {
-    if (bulkPlaylistSelection.size === 0 || selectedSongs.size === 0) {
+  const handleApplySelectedToPlaylists = async (playlistUids: string[]) => {
+    if (playlistUids.length === 0 || selectedSongs.size === 0) {
       closeBulkPlaylistPicker();
       return;
     }
@@ -1616,7 +1607,7 @@ function Songs() {
 
       // Use addSongToPlaylist to reuse server logic and avoid partial updates
       await Promise.all(
-        Array.from(bulkPlaylistSelection).flatMap(playlistUid =>
+        playlistUids.flatMap(playlistUid =>
           selectedSongArray.map(songUid => playlistService.addSongToPlaylist(playlistUid, songUid))
         )
       );
@@ -2123,6 +2114,65 @@ function Songs() {
   // The selection, counted for the delete dialog: "3 songs", "1 song" (#353).
   const selectedCount = `${selectedSongs.size} ${plural(selectedSongs.size, 'song')}`;
 
+  // The selection bar (#351), placed by SongsList after the list: one line stuck at the bottom of
+  // the list's column. #224: no bulk action on songs that didn't load (a selection kept from a
+  // visit). Mark as played is the one blue button, and only with a real instrument (#98: a play
+  // with no instrument feeds no session); Delete selected lives in the Actions menu.
+  const selectionBar = (
+    <BulkActionBar
+      count={loadFailed ? 0 : selectedSongs.size}
+      noun="song"
+      onClear={songSelection.clear}
+      busy={loading}
+      secondary={[
+        // Most important first: the last one leaves for the Actions menu first (#362).
+        {
+          key: 'playlist',
+          label: 'Add to playlist',
+          open: bulkPlaylistOpen,
+          onSelect: () => setBulkPlaylistPanel(true),
+          disabled: loading,
+          render: anchor => (
+            <BulkAddToPlaylist
+              anchor={anchor}
+              open={bulkPlaylistOpen}
+              onOpenChange={setBulkPlaylistPanel}
+              playlists={playlists}
+              playlistsLoadStatus={playlistsLoadStatus}
+              onRetryPlaylists={() => { void loadPlaylists(); }}
+              busy={loading}
+              onAdd={uids => { void handleApplySelectedToPlaylists(uids); }}
+            />
+          ),
+        },
+        {
+          key: 'instrument',
+          label: 'Set instrument',
+          open: bulkInstrumentOpen,
+          onSelect: () => setBulkInstrumentPanel(true),
+          disabled: loading,
+          render: anchor => (
+            <BulkSetInstrument
+              anchor={anchor}
+              open={bulkInstrumentOpen}
+              onOpenChange={setBulkInstrumentPanel}
+              selectedSongUids={Array.from(selectedSongs)}
+              disabled={loading}
+              onAdded={handleInstrumentAdded}
+              onFailed={error => showToast(error instanceof SongsGoneError
+                ? 'Some selected songs no longer exist. Reload the songlist.'
+                : 'Could not set the instrument')}
+            />
+          ),
+        },
+      ]}
+      primary={isRealInstrument(instrumentFilter) ? (
+        <MarkSelectedPlayedButton instrument={instrumentFilter} onMark={handleMarkSelectedAsPlayedNow} disabled={loading} />
+      ) : undefined}
+      destructive={{ label: 'Delete selected', onSelect: () => { void handleDeleteSelected(); }, disabled: loading }}
+    />
+  );
+
   return (
     <div className="min-h-screen text-text">
       <ConfirmDialog
@@ -2277,27 +2327,8 @@ function Songs() {
           languageAccordionOpen={languageAccordionOpen}
           setLanguageAccordionOpen={setLanguageAccordionOpen}
           languageFilterOptions={languageFilterOptions}
-          bulkPlaylistOpen={bulkPlaylistOpen}
-          openBulkPlaylistPicker={openBulkPlaylistPicker}
-          openBulkSetInstrument={() => setBulkInstrumentPanel(true)}
-          bulkInstrumentOpen={bulkInstrumentOpen}
-          closeBulkPlaylistPicker={closeBulkPlaylistPicker}
           playlists={playlists}
-          playlistsLoadStatus={playlistsLoadStatus}
-          bulkSetInstrument={anchor => (
-            <BulkSetInstrument
-              anchor={anchor}
-              open={bulkInstrumentOpen}
-              onOpenChange={setBulkInstrumentPanel}
-              selectedSongUids={Array.from(selectedSongs)}
-              disabled={loading}
-              onAdded={handleInstrumentAdded}
-              onFailed={error => showToast(error instanceof SongsGoneError
-                ? 'Some selected songs no longer exist. Reload the songlist.'
-                : 'Could not set the instrument')}
-            />
-          )}
-          onRetryPlaylists={() => { void loadPlaylists(); }}
+          selectionBar={selectionBar}
           myInstruments={myInstruments}
           instrumentTypeOptions={instrumentTypeOptions}
           tuningFilterOptions={tuningFilterOptions}
@@ -2311,14 +2342,8 @@ function Songs() {
           mobileFiltersOpen={mobileFiltersOpen}
           setMobileFiltersOpen={setMobileFiltersOpen}
           showTuningFilters={showTuningFilters}
-          bulkPlaylistSelection={bulkPlaylistSelection}
           toggleSelectSong={toggleSelectSong}
           toggleSelectAll={toggleSelectAll}
-          toggleBulkPlaylistSelection={toggleBulkPlaylistSelection}
-          handleApplySelectedToPlaylists={handleApplySelectedToPlaylists}
-          handleMarkSelectedAsPlayedNow={handleMarkSelectedAsPlayedNow}
-          handleDeleteSelected={handleDeleteSelected}
-          clearSelection={songSelection.clear}
           clearAllFilters={clearAllFilters}
           filterSections={filterSections.shown}
           filterSectionsLayout={{
