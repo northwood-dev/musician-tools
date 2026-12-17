@@ -2105,9 +2105,8 @@ function Songs() {
       onDismiss={() => setNoDurationNotice(null)}
     >
       <p>
-        {noDurationNotice.songs.length === 1
-          ? 'No duration for this song: its session entry has no minutes.'
-          : 'No duration for these songs: their session entries have no minutes.'}
+        {`No duration for ${plural(noDurationNotice.songs.length, 'this song', 'these songs')}: ${
+          plural(noDurationNotice.songs.length, 'its session entry has', 'their session entries have')} no minutes.`}
       </p>
       <ul className="list-disc pl-inside-lg">
         {noDurationNotice.songs.map(song => (
