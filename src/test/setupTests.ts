@@ -38,4 +38,14 @@ if (typeof Element !== 'undefined') {
   if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = function scrollIntoView() {};
   if (!Element.prototype.hasPointerCapture) Element.prototype.hasPointerCapture = () => false;
   if (!Element.prototype.releasePointerCapture) Element.prototype.releasePointerCapture = function releasePointerCapture() {};
+  // #351: jsdom has no ResizeObserver (utils/stickyBottom.ts, the selection bar). It lays nothing
+  // out either, so there is nothing to observe: a stand-in that never calls back. A test that
+  // needs a size stubs its own (stickyBottom.test.ts).
+  if (!('ResizeObserver' in globalThis)) {
+    globalThis.ResizeObserver = class ResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  }
 }

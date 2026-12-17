@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Panel } from './Panel';
 import { Select } from './Select';
@@ -138,5 +138,49 @@ describe('on Radix Popover', () => {
     await screen.findByText('Panel body');
     expect(trigger()).not.toHaveAttribute('aria-haspopup');
     expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+  });
+});
+
+// #362: a panel opened from the selection bar's Actions menu opens at another element (the
+// Actions button), its own button not shown. Focus goes back to that element as it would to the
+// button: after Escape, not after a press outside (the press placed the focus where it wanted).
+describe('anchored to another element (#362)', () => {
+  function AnchoredDemo() {
+    const [open, setOpen] = useState(false);
+    const anchor = useRef<HTMLButtonElement>(null);
+    return (
+      <>
+        <button ref={anchor} type="button" onClick={() => setOpen(true)}>Actions</button>
+        <input aria-label="Search" />
+        <Panel open={open} onOpenChange={setOpen} anchor={anchor} trigger={<button type="button">Set instrument</button>}>
+          <p>Panel body</p>
+        </Panel>
+      </>
+    );
+  }
+
+  test('its own button is not shown', () => {
+    render(<AnchoredDemo />);
+    expect(screen.queryByRole('button', { name: 'Set instrument' })).toBeNull();
+  });
+
+  test('Escape closes it and gives focus to the anchor', async () => {
+    render(<AnchoredDemo />);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions' }));
+    await screen.findByText('Panel body');
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    expect(screen.queryByText('Panel body')).toBeNull();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Actions' })).toHaveFocus());
+  });
+
+  test('a press outside closes it and leaves focus alone', async () => {
+    render(<AnchoredDemo />);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions' }));
+    await screen.findByText('Panel body');
+    const search = screen.getByRole('textbox', { name: 'Search' });
+    await pressOutside(search);
+    search.focus();
+    await waitFor(() => expect(screen.queryByText('Panel body')).toBeNull());
+    expect(search).toHaveFocus();
   });
 });

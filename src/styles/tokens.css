@@ -361,6 +361,11 @@
    `static`: Tailwind declares every one as a custom property (--spacing-inside-md…), used or
    not by a class, so plain CSS and the Storybook Tokens page can always read them. */
 @theme static {
+  /* #351: the width from which the selection bar is wide ("2 songs selected ✕", "Actions ⋯",
+     "Mark as played on…"); below it, narrow. A container size: the @bar-wide: variant reads it
+     on the bar's card, and the bar's script reads the same property, so the two never drift. */
+  --container-bar-wide: 32rem;
+
   /* Spacing by intent: inside a component (padding), between its elements (gap) */
   --spacing-inside-xs: 0.25rem;
   --spacing-inside-sm: 0.5rem;
@@ -386,6 +391,10 @@
   /* The sticky header's height, and the gap under it */
   --spacing-header: 4rem;
   --spacing-header-offset: 1rem;
+
+  /* Clear of what is stuck at the bottom (#351): its height, published by utils/stickyBottom.ts as
+     --sticky-bottom (0px when nothing is), plus the toast's usual 1.5rem from the edge. */
+  --spacing-above-sticky: calc(var(--sticky-bottom, 0px) + 1.5rem);
 
   /* Named sizes and layouts, where a one-off value used to be arbitrary (#278). Other sizes use
      Tailwind's default spacing base (w-4, h-10) and containers (max-w-xs). */

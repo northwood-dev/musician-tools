@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { Card } from './Card';
 
 // #271 — the card brick: a raised surface with the card edge, radius and shadow from the
-// tokens, and one of three paddings. It replaces the hand-rolled card recipes, including
+// tokens, and one of four paddings. It replaces the hand-rolled card recipes, including
 // `card-base glass-effect`, whose opaque card background always won over the glass.
 
 test('renders its content in a div by default, or in the element asked for', () => {
@@ -26,6 +26,7 @@ test('is a raised surface with the card edge, md padding by default', () => {
 
 test.each([
   ['none', []],
+  ['sm', ['py-inside-sm', 'px-inside-md']],
   ['md', ['p-inside-lg']],
   ['lg', ['p-inside-xl']],
 ] as const)('padding %s', (padding, classes) => {

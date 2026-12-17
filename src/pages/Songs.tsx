@@ -2198,6 +2198,7 @@ function Songs() {
           filteredSongs={filteredSongs}
           displayedSongs={displayedSongs}
           loading={loading}
+          songsLoaded={songsLoaded}
           loadFailed={loadFailed}
           onRetryLoad={() => { void loadSongs(); }}
           searchQuery={searchQuery}
@@ -2278,11 +2279,14 @@ function Songs() {
           languageFilterOptions={languageFilterOptions}
           bulkPlaylistOpen={bulkPlaylistOpen}
           openBulkPlaylistPicker={openBulkPlaylistPicker}
+          openBulkSetInstrument={() => setBulkInstrumentPanel(true)}
+          bulkInstrumentOpen={bulkInstrumentOpen}
           closeBulkPlaylistPicker={closeBulkPlaylistPicker}
           playlists={playlists}
           playlistsLoadStatus={playlistsLoadStatus}
-          bulkSetInstrument={(
+          bulkSetInstrument={anchor => (
             <BulkSetInstrument
+              anchor={anchor}
               open={bulkInstrumentOpen}
               onOpenChange={setBulkInstrumentPanel}
               selectedSongUids={Array.from(selectedSongs)}
@@ -2314,6 +2318,7 @@ function Songs() {
           handleApplySelectedToPlaylists={handleApplySelectedToPlaylists}
           handleMarkSelectedAsPlayedNow={handleMarkSelectedAsPlayedNow}
           handleDeleteSelected={handleDeleteSelected}
+          clearSelection={songSelection.clear}
           clearAllFilters={clearAllFilters}
           filterSections={filterSections.shown}
           filterSectionsLayout={{

@@ -1,4 +1,4 @@
-import { useRef, type ReactElement, type ReactNode } from 'react';
+import { useRef, type ReactElement, type ReactNode, type RefObject } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { CloseButton } from './CloseButton';
 import { cn } from '../utils/cn';
@@ -23,7 +23,7 @@ const PADDING = { md: 'p-inside-md', sm: 'p-inside-xs' } as const;
 
 // The gap between a button and its panel, and the margin a panel keeps from the screen's edge:
 // between-sm (0.5rem). Radix takes them in pixels.
-const BETWEEN_SM_PX = 8;
+export const BETWEEN_SM_PX = 8;
 
 // A choice in a panel's list ("Mark as played"'s instruments): one recipe.
 // A pill, like a <Select>'s options, so its hover follows the panel's rounded corners.
@@ -56,6 +56,13 @@ type PanelProps = {
   trigger: ReactElement;
   blocked?: boolean;
   size?: 'md' | 'sm';
+  // Where it opens: under its button (default), or above it when the button sits at the bottom
+  // of the screen (#351: the selection bar).
+  side?: 'bottom' | 'top';
+  // Another element to open against, its button not shown (#351: an action moved into the
+  // selection bar's Actions menu opens its panel at the Actions button). Focus goes back to it
+  // as it would to the button: on Escape or a ✕, not after a press outside (that press placed it).
+  anchor?: RefObject<HTMLElement | null>;
   children: ReactNode;
 } & TitleRow;
 
@@ -74,21 +81,31 @@ function useFocusSelfOnOpen() {
   return { ref, onOpenAutoFocus };
 }
 
-export function Panel({ open, onOpenChange, trigger, blocked = false, size = 'md', children, ...titleRow }: PanelProps) {
+export function Panel({ open, onOpenChange, trigger, blocked = false, size = 'md', side = 'bottom', anchor, children, ...titleRow }: PanelProps) {
   const keepOpen = (event: Event) => { if (blocked) event.preventDefault(); };
   const focusSelf = useFocusSelfOnOpen();
+  const closedOutside = useRef(false);
+  const onInteractOutside = (event: Event) => { keepOpen(event); if (!event.defaultPrevented) closedOutside.current = true; };
+  const onCloseAutoFocus = (event: Event) => {
+    event.preventDefault();
+    if (!closedOutside.current) anchor?.current?.focus();
+    closedOutside.current = false;
+  };
   return (
     <Popover.Root open={open} onOpenChange={next => { if (next || !blocked) onOpenChange(next); }}>
-      <DisclosureTrigger>{trigger}</DisclosureTrigger>
+      {anchor
+        ? <Popover.Anchor virtualRef={anchor as RefObject<HTMLElement>} />
+        : <DisclosureTrigger>{trigger}</DisclosureTrigger>}
       <Popover.Portal>
         <Popover.Content
-          side="bottom"
+          side={side}
           align="end"
           sideOffset={BETWEEN_SM_PX}
           collisionPadding={BETWEEN_SM_PX}
           {...focusSelf}
           onEscapeKeyDown={keepOpen}
-          onInteractOutside={keepOpen}
+          onInteractOutside={anchor ? onInteractOutside : keepOpen}
+          onCloseAutoFocus={anchor ? onCloseAutoFocus : undefined}
           className={cn('shadow-overlay rounded-lg border border-border bg-surface-overlay outline-hidden z-50', WIDTH[size], PADDING[size])}
         >
           <Frame {...titleRow}>{children}</Frame>

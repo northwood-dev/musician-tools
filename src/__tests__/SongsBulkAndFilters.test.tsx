@@ -32,6 +32,7 @@ jest.mock('../services/playlistService', () => ({
 
 import { songService, SongsGoneError } from '../services/songService';
 import { pressOutside } from '../test/pressOutside';
+import { bulkAction } from '../test/bulkAction';
 
 const mockedSongs = songService as jest.Mocked<typeof songService>;
 
@@ -408,7 +409,7 @@ describe('#350: Delete selected still clears the selection', () => {
     await selectSong('Alpha');
     await selectSong('Beta');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+    await bulkAction('Delete selected');
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => expect(mockedSongs.deleteSong).toHaveBeenCalledTimes(2));
@@ -425,7 +426,7 @@ describe('#353: the selection\'s delete dialog counts the songs', () => {
     await selectSong('Beta');
     expect(screen.getByText('2 songs selected')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+    await bulkAction('Delete selected');
     const dialog = await screen.findByRole('dialog', { name: 'Delete 2 songs' });
     expect(within(dialog).getByText('Are you sure you want to delete 2 songs?')).toBeInTheDocument();
   });
@@ -434,8 +435,67 @@ describe('#353: the selection\'s delete dialog counts the songs', () => {
     renderSongs();
     await selectSong('Alpha');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+    await bulkAction('Delete selected');
     const dialog = await screen.findByRole('dialog', { name: 'Delete 1 song' });
     expect(within(dialog).getByText('Are you sure you want to delete 1 song?')).toBeInTheDocument();
+  });
+});
+
+// #351: an action's request keeps the table on screen (it used to flash into the "Loading…"
+// skeleton on every bulk action, and the selection bar under it jumped).
+describe('#351: a bulk action keeps the list on screen', () => {
+  test('while the delete runs, the songs stay listed and no skeleton shows', async () => {
+    let finish: () => void = () => {};
+    mockedSongs.deleteSong.mockImplementation(() => new Promise<void>(resolve => { finish = resolve; }));
+    renderSongs();
+    await selectSong('Alpha');
+
+    await bulkAction('Delete selected');
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
+
+    await waitFor(() => expect(mockedSongs.deleteSong).toHaveBeenCalled());
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: 'Loading…' })).toBeNull();
+    expect(screen.queryByText('Loading…')).toBeNull();
+    finish();
+    await waitFor(() => expect(screen.queryByText('Alpha')).not.toBeInTheDocument());
+  });
+});
+
+// #361: the bar's ✕ Clear selection unticks every row.
+describe('#361: Clear selection', () => {
+  test('the rows are unticked and the bar goes', async () => {
+    renderSongs();
+    await selectSong('Alpha');
+    await selectSong('Beta');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+    expect(screen.queryByText(/songs? selected/)).toBeNull();
+    expect(screen.getByRole('checkbox', { name: /Alpha/ })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /Beta/ })).not.toBeChecked();
+  });
+});
+
+// #362: with little room, Set instrument leaves for the Actions menu, and its item opens the
+// real panel. jsdom lays nothing out: the bar's area is given 250 px, a button 100 px.
+describe('#362: an action moved into the Actions menu', () => {
+  const realRect = HTMLElement.prototype.getBoundingClientRect;
+  beforeEach(() => {
+    HTMLElement.prototype.getBoundingClientRect = function rect(this: HTMLElement) {
+      const width = this.classList.contains('flex-1') ? 250 : this.tagName === 'BUTTON' ? 100 : 0;
+      return { width, height: 0 } as DOMRect;
+    };
+  });
+  afterEach(() => { HTMLElement.prototype.getBoundingClientRect = realRect; });
+
+  test('Set instrument from the menu opens its panel', async () => {
+    renderSongs();
+    await selectSong('Alpha');
+    // Add to playlist 100 + Actions 100 fit in 250, not Set instrument too
+    expect(screen.getByRole('button', { name: 'Add to playlist' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Set instrument' })).toBeNull();
+
+    await bulkAction('Set instrument');
+    expect(await screen.findByText('Add an instrument')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Instrument to add' })).toBeInTheDocument();
   });
 });
