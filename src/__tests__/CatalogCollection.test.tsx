@@ -306,6 +306,6 @@ test('#367: "Add as" and Add collection to my songlist share a wrapping row, not
   const button = await screen.findByRole('button', { name: 'Add collection to my songlist' });
   const row = button.parentElement!;
   expect(row).toContainElement(screen.getByLabelText('Add as'));
-  expect(row).toHaveClass('flex', 'flex-wrap', 'items-center');
+  expect(row).toHaveClass('flex', 'flex-wrap', 'items-end');
   expect(row).not.toHaveClass('flex-col');
 });

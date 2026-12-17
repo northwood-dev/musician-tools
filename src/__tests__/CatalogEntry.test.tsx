@@ -176,6 +176,6 @@ test('#367: "Add as" and Add to my songlist share a wrapping row, not a stretchi
   const select = screen.getByLabelText('Add as');
   let row = button.parentElement!;
   while (!row.contains(select)) row = row.parentElement!;
-  expect(row).toHaveClass('flex', 'flex-wrap', 'items-center');
+  expect(row).toHaveClass('flex', 'flex-wrap', 'items-end');
   expect(row).not.toHaveClass('flex-col');
 });

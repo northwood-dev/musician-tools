@@ -91,8 +91,10 @@ export default function CatalogEntry() {
       <PageTitle className="mb-between-lg">{entry.title}</PageTitle>
 
       {/* #367: "Add as" and the button it sets, on one line (the button below on a narrow
-          screen), each at its own width: a column flex stretched the button across the page. */}
-      <div className="mb-between-xl flex flex-wrap items-center gap-between-md">
+          screen), each at its own width: a column flex stretched the button across the page.
+          Aligned on their bottom: on a phone "Add as" goes above its field, and the button
+          then sits beside the field, not beside the label. */}
+      <div className="mb-between-xl flex flex-wrap items-end gap-between-md">
         <AddAsInstrumentSelect addAs={addAs} />
         <CatalogAddButton entry={entry} existingSong={findExisting(entry)} addAs={addAs} onAdded={addToCache} />
       </div>
