@@ -7,6 +7,8 @@ import { cn } from '../utils/cn';
 // hand, 16 to 24 px, and `card-base glass-effect`, whose opaque card background always won
 // over the glass). It is a container, so what it holds can follow its width (@sm:, @md:…).
 //   padding  none  a table or list that runs edge to edge
+//            sm    a toolbar, one line of controls (the selection bar, #351): inside-sm by
+//                  inside-md
 //            md    the usual card (inside-lg)
 //            lg    a roomy one: a form, a recap (inside-xl)
 //   tone     raised  the usual card, resting on the page
@@ -21,6 +23,7 @@ const card = cva('@container rounded-lg border', {
     },
     padding: {
       none: '',
+      sm: 'py-inside-sm px-inside-md',
       md: 'p-inside-lg',
       lg: 'p-inside-xl',
     },

@@ -59,6 +59,13 @@ test('applies the shared Songlist shell, and appends an optional className witho
 // #351: the bar by roles — one line stuck at the bottom, an Actions menu for the destructive action.
 describe('the bar by roles (#351)', () => {
   const noop = () => {};
+  // A secondary action as the pages give it: its button, or only its panel at an anchor.
+  const action = (label: string, onSelect = noop) => ({
+    key: label,
+    label,
+    onSelect,
+    render: (anchor?: unknown) => (anchor ? <p>{label} panel</p> : <button type="button" className="btn-secondary">{label}</button>),
+  });
 
   test('the count, a ✕ that clears the selection, and the actions', () => {
     const onClear = jest.fn();
@@ -68,7 +75,7 @@ describe('the bar by roles (#351)', () => {
         noun="song"
         onClear={onClear}
         primary={<button type="button" className="btn-primary">Mark as played on Guitar</button>}
-        secondary={[<button key="a" type="button" className="btn-secondary">Set instrument</button>]}
+        secondary={[action('Set instrument')]}
       />,
     );
     expect(screen.getByText('2 songs selected')).toHaveClass('whitespace-nowrap');
@@ -113,7 +120,7 @@ describe('the bar by roles (#351)', () => {
 
   test('no primary: no blue button; no destructive action: no Actions button', () => {
     const { container } = renderBar(
-      <BulkActionBar count={1} noun="song" onClear={noop} secondary={[<button key="a" type="button" className="btn-secondary">Set instrument</button>]} />,
+      <BulkActionBar count={1} noun="song" onClear={noop} secondary={[action('Set instrument')]} />,
     );
     expect(container.querySelector('.btn-primary')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Actions' })).toBeNull();
@@ -125,5 +132,83 @@ describe('the bar by roles (#351)', () => {
     unmount();
     const empty = renderBar(<BulkActionBar count={0} noun="song" onClear={noop} />);
     expect(empty.container).toBeEmptyDOMElement();
+  });
+
+  // #362, priority+: jsdom lays nothing out, so sizes are given — the actions' area 250 px, every
+  // button 100 px (the copies measured), no gap. Two secondaries and Actions need 300: the last
+  // secondary leaves for the menu.
+  describe('what does not fit goes into the Actions menu (#362)', () => {
+    const realRect = HTMLElement.prototype.getBoundingClientRect;
+    beforeEach(() => {
+      HTMLElement.prototype.getBoundingClientRect = function rect(this: HTMLElement) {
+        const width = this.classList.contains('flex-1') ? 250 : this.tagName === 'BUTTON' ? 100 : 0;
+        return { width, height: 0 } as DOMRect;
+      };
+    });
+    afterEach(() => { HTMLElement.prototype.getBoundingClientRect = realRect; });
+
+    test('the least important leaves first; its item opens its panel', async () => {
+      const openInstrument = jest.fn();
+      renderBar(
+        <BulkActionBar
+          count={2}
+          noun="song"
+          onClear={noop}
+          secondary={[action('Add to playlist'), action('Set instrument', openInstrument)]}
+          destructive={{ label: 'Delete selected', onSelect: noop }}
+        />,
+      );
+      expect(screen.getByRole('button', { name: 'Add to playlist' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Set instrument' })).toBeNull();
+      // its panel stays mounted, opening at the Actions button
+      expect(screen.getByText('Set instrument panel')).toBeInTheDocument();
+
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Actions' }), { key: 'Enter' });
+      const items = await screen.findAllByRole('menuitem');
+      // moved actions first, the destructive one last, after a separator
+      expect(items.map(item => item.textContent)).toEqual(['Set instrument', 'Delete selected']);
+      expect(screen.getByRole('separator')).toBeInTheDocument();
+      fireEvent.click(items[0]);
+      expect(openInstrument).toHaveBeenCalledTimes(1);
+    });
+
+    test('without a destructive action, Actions only shows for what left', () => {
+      renderBar(<BulkActionBar count={2} noun="song" onClear={noop} secondary={[action('Add to playlist'), action('Set instrument')]} />);
+      // 100 + 100 = 200 fits in 250 without Actions
+      expect(screen.getByRole('button', { name: 'Set instrument' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Actions' })).toBeNull();
+    });
+  });
+
+  // #351, Q21: a narrow bar (a phone: below 32rem) keeps the count short and moves the ✕ into
+  // the menu, first, so "Played on Guitar" and ⋯ fit. The bar's row is 400 px here.
+  describe('a narrow bar (#351)', () => {
+    const realRect = HTMLElement.prototype.getBoundingClientRect;
+    beforeEach(() => {
+      HTMLElement.prototype.getBoundingClientRect = function rect(this: HTMLElement) {
+        const width = this.classList.contains('relative') ? 400 : this.classList.contains('flex-1') ? 250 : this.tagName === 'BUTTON' ? 100 : 0;
+        return { width, height: 0 } as DOMRect;
+      };
+    });
+    afterEach(() => { HTMLElement.prototype.getBoundingClientRect = realRect; });
+
+    test('"2 selected", and Clear selection is the menu\'s first item', async () => {
+      const onClear = jest.fn();
+      renderBar(<BulkActionBar count={2} noun="song" onClear={onClear} destructive={{ label: 'Delete selected', onSelect: noop }} />);
+      expect(screen.getByText('2 selected')).toBeInTheDocument();
+      expect(screen.queryByText('2 songs selected')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Clear selection' })).toBeNull();
+
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Actions' }), { key: 'Enter' });
+      const items = await screen.findAllByRole('menuitem');
+      expect(items.map(item => item.textContent)).toEqual(['Clear selection', 'Delete selected']);
+      fireEvent.click(items[0]);
+      expect(onClear).toHaveBeenCalledTimes(1);
+    });
+
+    test('Actions shows even without a destructive action: it holds Clear selection', () => {
+      renderBar(<BulkActionBar count={1} noun="song" onClear={noop} />);
+      expect(screen.getByRole('button', { name: 'Actions' })).toBeInTheDocument();
+    });
   });
 });

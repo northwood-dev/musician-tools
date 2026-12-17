@@ -440,3 +440,24 @@ describe('#353: the selection\'s delete dialog counts the songs', () => {
     expect(within(dialog).getByText('Are you sure you want to delete 1 song?')).toBeInTheDocument();
   });
 });
+
+// #351: an action's request keeps the table on screen (it used to flash into the "Loading…"
+// skeleton on every bulk action, and the selection bar under it jumped).
+describe('#351: a bulk action keeps the list on screen', () => {
+  test('while the delete runs, the songs stay listed and no skeleton shows', async () => {
+    let finish: () => void = () => {};
+    mockedSongs.deleteSong.mockImplementation(() => new Promise<void>(resolve => { finish = resolve; }));
+    renderSongs();
+    await selectSong('Alpha');
+
+    await bulkAction('Delete selected');
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
+
+    await waitFor(() => expect(mockedSongs.deleteSong).toHaveBeenCalled());
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: 'Loading…' })).toBeNull();
+    expect(screen.queryByText('Loading…')).toBeNull();
+    finish();
+    await waitFor(() => expect(screen.queryByText('Alpha')).not.toBeInTheDocument());
+  });
+});

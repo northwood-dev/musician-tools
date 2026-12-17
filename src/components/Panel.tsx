@@ -1,4 +1,4 @@
-import { useRef, type ReactElement, type ReactNode } from 'react';
+import { useRef, type ReactElement, type ReactNode, type RefObject } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { CloseButton } from './CloseButton';
 import { cn } from '../utils/cn';
@@ -59,6 +59,9 @@ type PanelProps = {
   // Where it opens: under its button (default), or above it when the button sits at the bottom
   // of the screen (#351: the selection bar).
   side?: 'bottom' | 'top';
+  // Another element to open against, its button not shown (#351: an action moved into the
+  // selection bar's Actions menu opens its panel at the Actions button). Focus goes back to it.
+  anchor?: RefObject<HTMLElement | null>;
   children: ReactNode;
 } & TitleRow;
 
@@ -77,12 +80,14 @@ function useFocusSelfOnOpen() {
   return { ref, onOpenAutoFocus };
 }
 
-export function Panel({ open, onOpenChange, trigger, blocked = false, size = 'md', side = 'bottom', children, ...titleRow }: PanelProps) {
+export function Panel({ open, onOpenChange, trigger, blocked = false, size = 'md', side = 'bottom', anchor, children, ...titleRow }: PanelProps) {
   const keepOpen = (event: Event) => { if (blocked) event.preventDefault(); };
   const focusSelf = useFocusSelfOnOpen();
   return (
     <Popover.Root open={open} onOpenChange={next => { if (next || !blocked) onOpenChange(next); }}>
-      <DisclosureTrigger>{trigger}</DisclosureTrigger>
+      {anchor
+        ? <Popover.Anchor virtualRef={anchor as RefObject<HTMLElement>} />
+        : <DisclosureTrigger>{trigger}</DisclosureTrigger>}
       <Popover.Portal>
         <Popover.Content
           side={side}
@@ -92,6 +97,7 @@ export function Panel({ open, onOpenChange, trigger, blocked = false, size = 'md
           {...focusSelf}
           onEscapeKeyDown={keepOpen}
           onInteractOutside={keepOpen}
+          onCloseAutoFocus={anchor ? (event) => { event.preventDefault(); anchor.current?.focus(); } : undefined}
           className={cn('shadow-overlay rounded-lg border border-border bg-surface-overlay outline-hidden z-50', WIDTH[size], PADDING[size])}
         >
           <Frame {...titleRow}>{children}</Frame>

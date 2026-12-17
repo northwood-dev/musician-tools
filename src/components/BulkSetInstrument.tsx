@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
 import { instrumentTypeOptions } from '../constants/instrumentTypes';
 import { songService, type AddInstrumentResult } from '../services/songService';
 import { Panel } from './Panel';
@@ -19,6 +19,7 @@ export function BulkSetInstrument({
   disabled,
   onAdded,
   onFailed,
+  anchor,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -27,6 +28,8 @@ export function BulkSetInstrument({
   onAdded: (result: InstrumentAdded) => void;
   /** Nothing was changed (all or none): the panel stays open to try again. */
   onFailed: (error: unknown) => void;
+  /** #362: moved into the selection bar's Actions menu, it opens at the Actions button. */
+  anchor?: RefObject<HTMLElement | null>;
 }) {
   const [instrument, setInstrument] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -61,6 +64,7 @@ export function BulkSetInstrument({
       blocked={submitting}
       // #351: a secondary action of the selection bar, stuck at the bottom: it opens upward.
       side="top"
+      anchor={anchor}
       trigger={<button type="button" className="btn-secondary" disabled={disabled}>Set instrument</button>}
       title="Add an instrument"
       onClose={close}

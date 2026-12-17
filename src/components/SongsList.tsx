@@ -4,7 +4,7 @@ import { ActiveFilterChips } from './ActiveFilterChips';
 import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 import type { Song } from '../services/songService';
 import { PlaylistsLoadMessage, type PlaylistsLoadStatus } from './PlaylistsLoadMessage';
-import { Fragment, useCallback, useRef, type ReactNode } from 'react';
+import { useCallback, useRef, type ReactNode, type RefObject } from 'react';
 import SongsSidebar, { type SongsSidebarProps } from './SongsSidebar';
 import type { FilterSectionId } from '../utils/filterSections';
 import { BulkActionBar } from './BulkActionBar';
@@ -31,6 +31,10 @@ export interface SongsListProps {
   filteredSongs: Song[];
   displayedSongs: Song[];
   loading: boolean;
+  /** The songs have loaded once: from then on an action's request (loading) keeps the table on
+   *  screen, its controls disabled; the skeleton only stands for a list not loaded yet (#351:
+   *  the table used to flash into the skeleton on every bulk action, and the bar under it jumped). */
+  songsLoaded: boolean;
   /** #224: the songs didn't load — said in place of the list, with Retry. */
   loadFailed: boolean;
   onRetryLoad: () => void;
@@ -84,7 +88,9 @@ export interface SongsListProps {
   playlists: Array<{ uid: string; name: string; songUids?: string[] }>;
   playlistsLoadStatus: PlaylistsLoadStatus;
   /** #71: the bulk Set instrument action, owned by the page. */
-  bulkSetInstrument?: ReactNode;
+  /** The Set instrument button and its panel; given an anchor (#362: the action moved into the
+   *  bar's Actions menu), only the panel, opening there. */
+  bulkSetInstrument: (anchor?: RefObject<HTMLElement | null>) => ReactNode;
   onRetryPlaylists: () => void;
   myInstruments: Array<{ uid: string; type?: string; name: string }>;
   instrumentTypeOptions: string[];
@@ -139,6 +145,8 @@ export interface SongsListProps {
   setTimeSignatureAccordionOpen: (o: boolean) => void;
   setModeAccordionOpen: (o: boolean) => void;
   openBulkPlaylistPicker: () => void;
+  /** Opens the Set instrument panel (#362: from the Actions menu). */
+  openBulkSetInstrument: () => void;
   closeBulkPlaylistPicker: () => void;
   toggleSelectSong: (uid: string) => void;
   toggleSelectAll: () => void;
@@ -187,81 +195,100 @@ export default function SongsList(props: SongsListProps) {
       noun="song"
       onClear={props.clearSelection}
       secondary={[
-        <Fragment key="instrument">{props.bulkSetInstrument}</Fragment>,
-        // The bulk Add to playlist menu closes like its ✕ on an outside press or Escape, and
-        // like its ✕ not while the page is loading (#38): the Panel brick (Radix Popover,
-        // #315) gives the behaviour.
-        <Panel
-          key="playlist"
-          open={props.bulkPlaylistOpen}
-          onOpenChange={next => (next ? props.openBulkPlaylistPicker() : props.closeBulkPlaylistPicker())}
-          blocked={props.loading}
-          side="top"
-          trigger={<button type="button" className="btn-secondary" disabled={props.loading}>Add to playlist</button>}
-          title="Select playlists"
-          onClose={props.closeBulkPlaylistPicker}
-          closeDisabled={props.loading}
-        >
-          {props.playlists.length === 0 && props.playlistsLoadStatus !== 'loaded' ? (
-            <p className="text-sm text-text-subtle">
-              <PlaylistsLoadMessage status={props.playlistsLoadStatus} onRetry={props.onRetryPlaylists} />
-            </p>
-          ) : props.playlists.length === 0 ? (
-            <p className="text-sm text-text-subtle">
-              No playlists yet.{' '}
-              <Link to="/my-playlists" className="text-accent-text hover:underline">Create one</Link>
-            </p>
-          ) : (
-            <>
-              <div className="max-h-48 overflow-y-auto space-y-between-xs mb-between-md">
-                {props.playlists.map(pl => (
-                  <label
-                    key={pl.uid}
-                    className="flex items-center gap-between-md cursor-pointer hover:bg-surface-hover p-inside-xs rounded-sm"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={props.bulkPlaylistSelection.has(pl.uid)}
-                      onChange={() => props.toggleBulkPlaylistSelection(pl.uid)}
-                      className="cursor-pointer"
-                    />
-                    <span className="text-sm text-text">{pl.name}</span>
-                    <span className="text-xs text-text-subtle">{(pl.songUids || []).length}</span>
-                  </label>
-                ))}
-              </div>
-              <div className="flex justify-end gap-between-sm">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={props.closeBulkPlaylistPicker}
-                  disabled={props.loading}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={props.handleApplySelectedToPlaylists}
-                  disabled={props.bulkPlaylistSelection.size === 0 || props.loading}
-                >
-                  Add
-                </button>
-              </div>
-            </>
-          )}
-        </Panel>
+        // Most important first: the last one leaves for the Actions menu first (#362).
+        {
+          key: 'playlist',
+          label: 'Add to playlist',
+          onSelect: props.openBulkPlaylistPicker,
+          disabled: props.loading,
+          // The bulk Add to playlist menu closes like its ✕ on an outside press or Escape, and
+          // like its ✕ not while the page is loading (#38): the Panel brick (Radix Popover,
+          // #315) gives the behaviour.
+          render: anchor => (
+            <Panel
+              open={props.bulkPlaylistOpen}
+              onOpenChange={next => (next ? props.openBulkPlaylistPicker() : props.closeBulkPlaylistPicker())}
+              blocked={props.loading}
+              side="top"
+              anchor={anchor}
+              trigger={<button type="button" className="btn-secondary" disabled={props.loading}>Add to playlist</button>}
+              title="Select playlists"
+              onClose={props.closeBulkPlaylistPicker}
+              closeDisabled={props.loading}
+            >
+              {props.playlists.length === 0 && props.playlistsLoadStatus !== 'loaded' ? (
+                <p className="text-sm text-text-subtle">
+                  <PlaylistsLoadMessage status={props.playlistsLoadStatus} onRetry={props.onRetryPlaylists} />
+                </p>
+              ) : props.playlists.length === 0 ? (
+                <p className="text-sm text-text-subtle">
+                  No playlists yet.{' '}
+                  <Link to="/my-playlists" className="text-accent-text hover:underline">Create one</Link>
+                </p>
+              ) : (
+                <>
+                  <div className="max-h-48 overflow-y-auto space-y-between-xs mb-between-md">
+                    {props.playlists.map(pl => (
+                      <label
+                        key={pl.uid}
+                        className="flex items-center gap-between-md cursor-pointer hover:bg-surface-hover p-inside-xs rounded-sm"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={props.bulkPlaylistSelection.has(pl.uid)}
+                          onChange={() => props.toggleBulkPlaylistSelection(pl.uid)}
+                          className="cursor-pointer"
+                        />
+                        <span className="text-sm text-text">{pl.name}</span>
+                        <span className="text-xs text-text-subtle">{(pl.songUids || []).length}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <div className="flex justify-end gap-between-sm">
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={props.closeBulkPlaylistPicker}
+                      disabled={props.loading}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={props.handleApplySelectedToPlaylists}
+                      disabled={props.bulkPlaylistSelection.size === 0 || props.loading}
+                    >
+                      Add
+                    </button>
+                  </div>
+                </>
+              )}
+            </Panel>
+          ),
+        },
+        {
+          key: 'instrument',
+          label: 'Set instrument',
+          onSelect: props.openBulkSetInstrument,
+          disabled: props.loading,
+          render: props.bulkSetInstrument,
+        },
       ]}
       primary={isRealInstrument(props.instrumentFilter) ? (
         <button
           ref={markButton}
           type="button"
-          className="btn-primary"
+          className="btn-primary whitespace-nowrap"
           // #350: one celebration per click, however many songs were marked.
           onClick={() => { void props.handleMarkSelectedAsPlayedNow().then(ok => { if (ok) celebratePlayed(markButton.current); }); }}
           disabled={props.loading}
+          // #362: in a narrow bar (the bar's card is a container, below 32rem: a phone, or a
+          // column narrowed by the sidebar) it reads "Played on Guitar"; its name stays whole.
+          aria-label={`Mark as played on ${props.instrumentFilter}`}
         >
-          {`Mark as played on ${props.instrumentFilter}`}
+          <span className="@lg:hidden">{`Played on ${props.instrumentFilter}`}</span>
+          <span className="hidden @lg:inline">{`Mark as played on ${props.instrumentFilter}`}</span>
         </button>
       ) : undefined}
       destructive={{ label: 'Delete selected', onSelect: props.handleDeleteSelected, disabled: props.loading }}
@@ -396,7 +423,7 @@ export default function SongsList(props: SongsListProps) {
           </Card>
           {props.partialLoadNotice}
           <LoadFailed failed={props.loadFailed} onRetry={props.onRetryLoad}>Couldn't load your songlist.</LoadFailed>
-          {props.loading ? (
+          {props.loading && !props.songsLoaded ? (
             <ListSkeleton rows={6} label="Loading…" />
           ) : props.loadFailed ? null : props.filteredSongs.length === 0 ? (
             <Card padding="none">
