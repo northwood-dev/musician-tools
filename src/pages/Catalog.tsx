@@ -12,6 +12,7 @@ import { useSonglistMatcher } from '../hooks/useSonglistMatcher';
 import { useRowSelection } from '../hooks/useRowSelection';
 import { useBulkAddToSonglist, describeAddRecap, isAddRecapNegative } from '../hooks/useBulkAddToSonglist';
 import { BulkRecap } from '../components/BulkRecap';
+import { AddSelectedButton } from '../components/AddSelectedButton';
 import { BulkActionBar } from '../components/BulkActionBar';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import AddAsInstrumentSelect from '../components/AddAsInstrumentSelect';
@@ -195,14 +196,7 @@ export default function Catalog() {
       onClear={clearSelection}
       busy={bulkAdd.running}
       primary={
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={() => { if (addAs.requireChoice()) setConfirmAddOpen(true); }}
-          disabled={bulkAdd.running}
-        >
-          Add selected to my songlist
-        </button>
+        <AddSelectedButton onClick={() => { if (addAs.requireChoice()) setConfirmAddOpen(true); }} disabled={bulkAdd.running} />
       }
     />
   );

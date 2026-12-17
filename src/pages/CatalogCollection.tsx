@@ -4,6 +4,7 @@ import { catalogService, CollectionNotFoundError } from '../services/catalogServ
 import type { CatalogCollectionDetail } from '../services/catalogService';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DetailPageSkeleton } from '../components/ListSkeleton';
+import { AddSelectedButton } from '../components/AddSelectedButton';
 import { BulkActionBar } from '../components/BulkActionBar';
 import { RowSelectionCheckbox, SelectAllCheckbox } from '../components/SelectionCheckbox';
 import { selectionCell } from '../utils/selectionCell';
@@ -250,14 +251,7 @@ export default function CatalogCollection() {
         onClear={() => { bulkAdd.setRecap(null); selection.clear(); }}
         busy={bulkAdd.running}
         primary={
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={() => { if (addAs.requireChoice()) setConfirmAddOpen(true); }}
-            disabled={bulkAdd.running || importing}
-          >
-            Add selected to my songlist
-          </button>
+          <AddSelectedButton onClick={() => { if (addAs.requireChoice()) setConfirmAddOpen(true); }} disabled={bulkAdd.running || importing} />
         }
       />
 
