@@ -7,6 +7,7 @@ import { GlobalToastProvider } from '../contexts/GlobalToastProvider';
 import { useAuth } from '../contexts/AuthContext';
 import { catalogService, CollectionNotFoundError } from '../services/catalogService';
 import { ROUTER_FUTURE } from '../routerFuture';
+import { bulkAction } from '../test/bulkAction';
 
 // Story 20.2 — the curator Collection composer (/catalog/manage/collections/:uid).
 jest.mock('../contexts/AuthContext', () => ({ useAuth: jest.fn() }));
@@ -138,7 +139,7 @@ const twoMembers = {
 
 const removeBoth = async () => {
   fireEvent.click(screen.getByLabelText('Select all'));
-  fireEvent.click(screen.getByRole('button', { name: 'Remove selected' }));
+  await bulkAction('Remove selected');
   fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
 };
 
@@ -160,7 +161,8 @@ test('the bulk bar shows up on selection and removes the selected members', asyn
   cat.getCollection.mockResolvedValue(twoMembers);
   renderCompose();
   await screen.findByText('Rock 90s');
-  expect(screen.queryByRole('button', { name: 'Remove selected' })).toBeNull();
+  // #363: no bar
+  expect(screen.queryByText(/(entry|entries) selected/)).toBeNull();
 
   await removeBoth();
 
@@ -198,7 +200,7 @@ test('cancelling the confirmation removes nothing', async () => {
   await screen.findByText('Rock 90s');
 
   fireEvent.click(screen.getByLabelText('Select all'));
-  fireEvent.click(screen.getByRole('button', { name: 'Remove selected' }));
+  await bulkAction('Remove selected');
   fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
 
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -230,7 +232,9 @@ test('a removed member becomes searchable again in the typeahead', async () => {
   expect(screen.queryByRole('option', { name: /^The Cranberries — Zombie$/ })).toBeNull();
 
   await user.click(screen.getByLabelText('Select The Cranberries — Zombie'));
-  await user.click(screen.getByRole('button', { name: 'Remove selected' }));
+  // through user-event like the rest of this test (fireEvent here leaves Radix updates outside act)
+  await user.click(screen.getByRole('button', { name: 'Actions' }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Remove selected' }));
   await user.click(await screen.findByRole('button', { name: 'Remove' }));
   await waitFor(() => expect(cat.removeSongFromCollection).toHaveBeenCalledWith('col1', 's1'));
 
@@ -246,7 +250,7 @@ test('the recap survives its own batch and closes at the next selection gesture'
   await screen.findByText('Rock 90s');
 
   fireEvent.click(screen.getByLabelText('Select The Cranberries — Zombie'));
-  fireEvent.click(screen.getByRole('button', { name: 'Remove selected' }));
+  await bulkAction('Remove selected');
   fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
 
   // It must NOT be wiped by the batch's own deselection...
@@ -264,7 +268,7 @@ test('Delete collection is unreachable while the removal dialog is open', async 
   await screen.findByText('Rock 90s');
 
   fireEvent.click(screen.getByLabelText('Select all'));
-  fireEvent.click(screen.getByRole('button', { name: 'Remove selected' }));
+  await bulkAction('Remove selected');
   await screen.findByRole('dialog');
 
   // Two stacked modals would put two "Cancel" buttons in the tree with no focus trap.
@@ -277,7 +281,7 @@ test('emptying the selection while the dialog is open closes it instead of no-op
   await screen.findByText('Rock 90s');
 
   fireEvent.click(screen.getByLabelText('Select The Cranberries — Zombie'));
-  fireEvent.click(screen.getByRole('button', { name: 'Remove selected' }));
+  await bulkAction('Remove selected');
   await screen.findByRole('dialog');
   // The boxes are only frozen once the batch starts — untick before confirming.
   fireEvent.click(screen.getByLabelText('Select The Cranberries — Zombie'));
@@ -340,4 +344,40 @@ test('the entry search asks for the artist, then the title', async () => {
   renderCompose();
   await screen.findByText('Rock 90s');
   expect(screen.getByPlaceholderText('Search by artist or title…')).toBeInTheDocument();
+});
+
+// #363: the compose page's selection bar (#351): no blue action, Remove selected in red in the
+// Actions menu, after the list.
+test('#363: no blue action; Actions holds Remove selected, in red', async () => {
+  cat.getCollection.mockResolvedValue(twoMembers);
+  renderCompose();
+  await screen.findByText('Rock 90s');
+  fireEvent.click(screen.getByLabelText('Select all'));
+
+  const actions = screen.getByRole('button', { name: 'Actions' });
+  const bar = actions.closest('.sticky')!;
+  expect(bar.querySelector('.btn-primary')).toBeNull();
+  expect(screen.getByRole('table').compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  fireEvent.keyDown(actions, { key: 'Enter' });
+  expect(await screen.findByRole('menuitem', { name: 'Remove selected' })).toHaveClass('text-danger');
+  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+});
+
+// #363 review: the bar's ✕ is a selection gesture like the others here: it closes the recap.
+test('#363: the ✕ Clear selection unticks the failed member and closes the recap', async () => {
+  cat.getCollection.mockResolvedValue(twoMembers);
+  cat.removeSongFromCollection.mockImplementation(async (_c: string, uid: string) => {
+    if (uid === 's2') throw new Error('boom');
+  });
+  renderCompose();
+  await screen.findByText('Rock 90s');
+  await removeBoth();
+  await screen.findByRole('alert', { name: 'Bulk action result' });
+  expect(screen.getByText('1 entry selected')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+  expect(screen.queryByText(/selected$/)).toBeNull();
+  expect(screen.getByLabelText('Select Radiohead — Creep')).not.toBeChecked();
+  await waitFor(() => expect(screen.queryByRole('alert', { name: 'Bulk action result' })).toBeNull());
 });

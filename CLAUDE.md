@@ -16,6 +16,9 @@ Rules:
   shared Catalog and confuse the two notions.
 - Use **Catalog** for the shared pool; it intrinsically reads as "a source you pull from".
 - The copy action from Catalog → Songlist is phrased **"Add to my songlist"**.
+  A selection bar's action for the ticked rows says **"Add selected to my songlist"** (each row
+  already has its own "Add to my songlist"; two buttons of the same name would blur, #363); in a
+  narrow bar (a phone) it reads **"Add selected"**, its accessible name unchanged.
 - Keep these exact words in user-facing strings, comments, and identifiers.
 
 ## Artist before title

@@ -5,6 +5,7 @@ import CatalogCollection from '../pages/CatalogCollection';
 import { catalogService, CatalogNotFoundError, CollectionNotFoundError } from '../services/catalogService';
 import type { Song } from '../services/songService';
 import { ROUTER_FUTURE } from '../routerFuture';
+import { bulkAction } from '../test/bulkAction';
 
 // Story 20.4 — user-facing Collection detail + whole-collection import.
 jest.mock('../services/catalogService', () => {
@@ -94,7 +95,7 @@ test('#34: adding a selection sends the chosen instrument, and the confirmation 
   await screen.findByText('Rock 90s');
 
   fireEvent.click(screen.getByLabelText('Select all'));
-  fireEvent.click(screen.getByRole('button', { name: 'Add selected to my songlist' }));
+  await bulkAction('Add selected to my songlist');
   const dialog = await screen.findByRole('dialog');
   expect(dialog).toHaveTextContent('Added as Bass. Songs already in your songlist keep their instrument.');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Add to my songlist' }));
@@ -109,7 +110,7 @@ test('#34: adding a selection with nothing chosen keeps the confirmation closed 
   await screen.findByText('Rock 90s');
 
   fireEvent.click(screen.getByLabelText('Select all'));
-  fireEvent.click(screen.getByRole('button', { name: 'Add selected to my songlist' }));
+  await bulkAction('Add selected to my songlist');
 
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(cat.addToSonglist).not.toHaveBeenCalled();
@@ -183,7 +184,7 @@ test('22.4: the subset dialog says no playlist is created, unlike the whole-coll
   await screen.findByText('Rock 90s');
 
   fireEvent.click(screen.getByLabelText('Select all'));
-  fireEvent.click(screen.getByRole('button', { name: 'Add selected to my songlist' }));
+  await bulkAction('Add selected to my songlist');
 
   const dialog = await screen.findByRole('dialog');
   expect(dialog).toHaveTextContent(/No playlist is created/i);
@@ -196,7 +197,7 @@ test('22.4: the whole-collection import stays frozen while a selection batch run
   await screen.findByText('Rock 90s');
 
   fireEvent.click(screen.getByLabelText('Select all'));
-  fireEvent.click(screen.getByRole('button', { name: 'Add selected to my songlist' }));
+  await bulkAction('Add selected to my songlist');
   fireEvent.click(await screen.findByRole('button', { name: 'Add to my songlist' }));
 
   // The dialog closes only AFTER the batch settles, so asserting on the button alone
@@ -215,7 +216,7 @@ describe('#50: entries found to be gone are marked on their row', () => {
 
   const addAll = async () => {
     fireEvent.click(await screen.findByLabelText('Select all'));
-    fireEvent.click(screen.getByRole('button', { name: 'Add selected to my songlist' }));
+    await bulkAction('Add selected to my songlist');
     fireEvent.click(await screen.findByRole('button', { name: 'Add to my songlist' }));
   };
 
@@ -280,4 +281,20 @@ describe('#50: entries found to be gone are marked on their row', () => {
     await screen.findByText('Creep');
     expect(screen.queryByText(GONE_MESSAGE)).not.toBeInTheDocument();
   });
+});
+
+// #363: the collection page's selection bar is the Songlist's (#351), after the list.
+test('#363: the bar follows the list; Add selected is the blue action, no Actions menu, a ✕ clears', async () => {
+  renderDetail();
+  await screen.findByText('Rock 90s');
+  fireEvent.click(screen.getByLabelText('Select all'));
+
+  const add = screen.getByRole('button', { name: 'Add selected to my songlist' });
+  expect(add).toHaveClass('btn-primary');
+  const bar = add.closest('.sticky')!;
+  expect(screen.getByRole('table').compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Actions' })).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+  expect(screen.queryByText(/songs? selected/)).toBeNull();
 });
