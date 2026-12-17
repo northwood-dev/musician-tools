@@ -164,18 +164,17 @@ describe('#71 review: Set instrument panel', () => {
     expect(screen.getByRole('combobox', { name: 'Instrument to add' })).toBeDisabled();
   });
 
-  test('opening one bulk panel closes the other', async () => {
+  // #360: Add to playlist is a modal window — nothing else on the page can be used while it is
+  // open; opening it closes Set instrument.
+  test('opening Add to playlist closes the Set instrument panel', async () => {
     renderSongs();
     await selectSong('Alpha');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add to playlist' }));
-    expect(await screen.findByText('Select playlists')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Set instrument' }));
-    expect(screen.queryByText('Select playlists')).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Instrument to add' })).toBeInTheDocument();
-
     fireEvent.click(screen.getByRole('button', { name: 'Add to playlist' }));
     expect(screen.queryByRole('combobox', { name: 'Instrument to add' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Add 1 song to playlists' })).toBeInTheDocument();
   });
 
   test('songs gone meanwhile (deleted in another tab) get their own message', async () => {
@@ -352,7 +351,7 @@ describe('#134: the Set instrument menu closes like its ✕ on an outside click 
   });
 });
 
-test('#38: pressing another bulk button closes the open menu, and the click opens the other', async () => {
+test('#38: pressing Add to playlist with Set instrument open closes it, and the click opens the window', async () => {
   renderSongs();
   await selectSong('Alpha');
   fireEvent.click(screen.getByRole('button', { name: 'Set instrument' }));
@@ -361,13 +360,7 @@ test('#38: pressing another bulk button closes the open menu, and the click open
   fireEvent.mouseDown(addToPlaylist); // a real click starts with a press outside Set instrument
   fireEvent.click(addToPlaylist);
   expect(screen.queryByRole('combobox', { name: 'Instrument to add' })).not.toBeInTheDocument();
-  expect(await screen.findByText('Select playlists')).toBeInTheDocument();
-
-  const setInstrumentButton = screen.getByRole('button', { name: 'Set instrument' });
-  fireEvent.mouseDown(setInstrumentButton);
-  fireEvent.click(setInstrumentButton);
-  expect(screen.queryByText('Select playlists')).not.toBeInTheDocument();
-  expect(screen.getByRole('combobox', { name: 'Instrument to add' })).toBeInTheDocument();
+  expect(await screen.findByRole('dialog', { name: 'Add 1 song to playlists' })).toBeInTheDocument();
 });
 
 describe('#149: the bulk panels are disclosures', () => {
@@ -390,14 +383,15 @@ describe('#149: the bulk panels are disclosures', () => {
       screen.getByRole('combobox', { name: 'Instrument to add' }));
   });
 
-  test('Add to playlist points to its open panel', async () => {
+  // #360: Add to playlist opens a window instead (a button that says so, aria-haspopup).
+  test('Add to playlist opens its window, holding the filter', async () => {
     renderSongs();
     await selectSong('Alpha');
     const button = screen.getByRole('button', { name: 'Add to playlist' });
+    expect(button).toHaveAttribute('aria-haspopup', 'dialog');
     fireEvent.click(button);
-    await screen.findByText('Select playlists');
-    pointsToItsPanel(button);
-    expect(within(document.getElementById(button.getAttribute('aria-controls')!)!).getByRole('link', { name: 'Create one' })).toBeInTheDocument();
+    const window = await screen.findByRole('dialog', { name: 'Add 1 song to playlists' });
+    expect(within(window).getByRole('textbox', { name: 'Filter or create a playlist' })).toBeInTheDocument();
   });
 });
 
@@ -497,5 +491,21 @@ describe('#362: an action moved into the Actions menu', () => {
     await bulkAction('Set instrument');
     expect(await screen.findByText('Add an instrument')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Instrument to add' })).toBeInTheDocument();
+  });
+
+  // #360: Add to playlist from the menu opens the same window as its button.
+  test('Add to playlist from the menu opens its window', async () => {
+    HTMLElement.prototype.getBoundingClientRect = function rect(this: HTMLElement) {
+      const width = this.classList.contains('flex-1') ? 150 : this.tagName === 'BUTTON' ? 100 : 0;
+      return { width, height: 0 } as DOMRect;
+    };
+    renderSongs();
+    await selectSong('Alpha');
+    // Only Actions fits in 150
+    expect(screen.queryByRole('button', { name: 'Add to playlist' })).toBeNull();
+
+    await bulkAction('Add to playlist');
+    const window = await screen.findByRole('dialog', { name: 'Add 1 song to playlists' });
+    expect(within(window).getByRole('textbox', { name: 'Filter or create a playlist' })).toHaveFocus();
   });
 });

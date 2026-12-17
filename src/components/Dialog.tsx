@@ -26,6 +26,9 @@ type DialogProps = {
   /** Where focus starts (a confirmation passes its Cancel). Pass a stable useRef: a new
    *  object on every render would close and reopen the window each time. */
   initialFocus?: RefObject<HTMLElement | null>;
+  /** A request runs (#360): the window can't be closed — ✕ disabled, Escape and the backdrop
+   *  ignored — until it ends. */
+  closeDisabled?: boolean;
   children: ReactNode;
 };
 
@@ -34,7 +37,8 @@ export function Dialog({ open, ...props }: DialogProps & { open: boolean }) {
   return open ? <OpenDialog {...props} /> : null;
 }
 
-function OpenDialog({ onClose, title, size = 'sm', initialFocus, children }: DialogProps) {
+function OpenDialog({ onClose, title, size = 'sm', initialFocus, closeDisabled = false, children }: DialogProps) {
+  const requestClose = () => { if (!closeDisabled) onClose(); };
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pressedOnBackdrop = useRef(false);
   const releasedOnBackdrop = useRef(false);
@@ -66,14 +70,14 @@ function OpenDialog({ onClose, title, size = 'sm', initialFocus, children }: Dia
       onMouseDown={e => { pressedOnBackdrop.current = e.target === e.currentTarget; }}
       onMouseUp={e => { releasedOnBackdrop.current = e.target === e.currentTarget; }}
       onClick={e => {
-        if (e.target === e.currentTarget && pressedOnBackdrop.current && releasedOnBackdrop.current) onClose();
+        if (e.target === e.currentTarget && pressedOnBackdrop.current && releasedOnBackdrop.current) requestClose();
       }}
       onKeyDown={e => {
         if (e.key !== 'Escape') return;
         e.preventDefault(); // used up: one Escape closes one thing
-        onClose();
+        requestClose();
       }}
-      onCancel={e => { e.preventDefault(); onClose(); }}
+      onCancel={e => { e.preventDefault(); requestClose(); }}
       // m-auto: the browser centres a modal <dialog> with margin: auto, which Tailwind 4's preflight
       // resets to 0 (every dialog sat in the top-left corner, found in #289).
       className={cn(WIDTH[size], 'm-auto rounded-lg bg-surface-overlay p-0 text-text shadow-overlay backdrop:bg-scrim-modal')}
@@ -81,7 +85,7 @@ function OpenDialog({ onClose, title, size = 'sm', initialFocus, children }: Dia
       <div className="p-inside-xl">
         <div className="mb-between-md flex items-center justify-between gap-between-md">
           <h2 id={titleId} className="text-lg font-semibold text-text">{title}</h2>
-          <CloseButton label="Close" onClick={onClose} className="-my-between-xs -mr-between-sm" />
+          <CloseButton label="Close" onClick={requestClose} disabled={closeDisabled} className="-my-between-xs -mr-between-sm" />
         </div>
         {children}
       </div>
