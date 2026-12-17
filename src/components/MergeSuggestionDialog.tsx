@@ -5,6 +5,7 @@ import { Notice } from './Notice';
 import type { CatalogSuggestionLine, MergeDecision, MergeDecisions, SuggestionDifference } from '../services/catalogService';
 import { formatSecondsToMmss } from '../utils/duration';
 import { Card } from './Card';
+import { plural } from '../utils/plural';
 
 // #237: "Merge into the Catalog entry" — the song is already published, and some suggested values
 // differ from the entry. Each differing field is decided: accept ONE suggested value (it corrects
@@ -34,7 +35,7 @@ function show(field: SuggestionDifference['field'], value: SuggestionDifference[
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-const usersLabel = (users: number) => `${users} ${users === 1 ? 'user' : 'users'}`;
+const usersLabel = (users: number) => `${users} ${plural(users, 'user')}`;
 
 export function MergeSuggestionDialog({
   line,

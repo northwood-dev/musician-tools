@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { plural } from '../utils/plural';
 
 // Story 20.4: a brand-gradient tile for a curated Collection. Presentational only
 // (no fetch) — reused by the /catalog rail and the empty-Songlist preview. The whole
@@ -18,7 +19,7 @@ export default function CollectionCard({ collection }: { collection: CollectionC
       <div className="relative p-inside-lg flex h-full flex-col justify-between">
         <h3 className="font-semibold text-text-on-accent leading-tight line-clamp-2">{collection.name}</h3>
         <p className="mt-between-sm text-xs text-text-on-accent/80">
-          {collection.songCount} {collection.songCount === 1 ? 'song' : 'songs'}
+          {collection.songCount} {plural(collection.songCount, 'song')}
         </p>
       </div>
       {/* Stretched-link: covers the whole tile. */}

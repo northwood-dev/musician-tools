@@ -25,6 +25,7 @@ import { songLabel } from '../utils/songLabel';
 import { cn } from '../utils/cn';
 import { SectionTitle } from '../components/Section';
 import { Card } from '../components/Card';
+import { plural } from '../utils/plural';
 
 // Curator hub to MANAGE the shared Catalog (story 19.5). Songlist-style table:
 // per-row checkboxes + a "Delete selected" bar on top (bulk delete), and a row click
@@ -361,8 +362,8 @@ export default function CatalogManage() {
       return;
     }
     showToast(failedCount
-      ? `${failedCount} entr${failedCount > 1 ? 'ies' : 'y'} could not be deleted.`
-      : `${removed.length} entr${removed.length > 1 ? 'ies' : 'y'} deleted`);
+      ? `${failedCount} ${plural(failedCount, 'entry', 'entries')} could not be deleted.`
+      : `${removed.length} ${plural(removed.length, 'entry', 'entries')} deleted`);
 
     const removedSet = new Set(removed);
     const remainingOnPage = data?.items.filter(i => !removedSet.has(i.uid)).length ?? 0;
@@ -447,7 +448,7 @@ export default function CatalogManage() {
                       onClick={() => navigate(`/catalog/manage/collections/${c.uid}`)}
                     >
                       <span className="font-medium text-text truncate">{c.name}</span>
-                      <span className="shrink-0 text-sm text-text-subtle">{c.songCount} {c.songCount === 1 ? 'entry' : 'entries'}</span>
+                      <span className="shrink-0 text-sm text-text-subtle">{c.songCount} {plural(c.songCount, 'entry', 'entries')}</span>
                     </button>
                   </li>
                 ))}
@@ -570,7 +571,7 @@ export default function CatalogManage() {
                 ? `"${addRecap.collectionName}" no longer exists — nothing was added. Pick another collection.`
                 : addRecap.added === 0 && addRecap.failed === 0 && addRecap.unknown === 0
                   // A no-op batch says so plainly instead of a degraded "0 added".
-                  ? `All ${addRecap.alreadyIn} ${addRecap.alreadyIn === 1 ? 'entry was' : 'entries were'} already in "${addRecap.collectionName}".`
+                  ? `All ${addRecap.alreadyIn} ${plural(addRecap.alreadyIn, 'entry was', 'entries were')} already in "${addRecap.collectionName}".`
                   : [
                       `${addRecap.added} added`,
                       addRecap.alreadyIn > 0 ? `${addRecap.alreadyIn} already in` : null,
@@ -671,8 +672,8 @@ export default function CatalogManage() {
 
       <ConfirmDialog
         isOpen={confirmOpen}
-        title={`Delete ${selected.size} catalog entr${selected.size > 1 ? 'ies' : 'y'}`}
-        message={`Delete ${selected.size} selected entr${selected.size > 1 ? 'ies' : 'y'} from the Catalog? Users who already added ${selected.size > 1 ? 'these songs' : 'this song'} keep their own copy.`}
+        title={`Delete ${selected.size} catalog ${plural(selected.size, 'entry', 'entries')}`}
+        message={`Delete ${selected.size} selected ${plural(selected.size, 'entry', 'entries')} from the Catalog? Users who already added ${plural(selected.size, 'this song', 'these songs')} keep their own copy.`}
         confirmText={deleting ? 'Deleting…' : 'Delete'}
         cancelText="Cancel"
         isDangerous
