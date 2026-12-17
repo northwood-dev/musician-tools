@@ -404,7 +404,9 @@ describe('Songs — a failed load (#224)', () => {
     getAllSongs.mockRejectedValue(new Error('network'));
     renderSongs();
     await screen.findByText("Couldn't load your songlist.");
-    expect(screen.queryByRole('button', { name: 'Delete selected' })).toBeNull();
+    // #351: Delete selected sits in the bar's Actions menu; the bar itself must be gone.
+    expect(screen.queryByRole('button', { name: 'Actions' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Clear selection' })).toBeNull();
     expect(screen.queryByText(/songs? selected/)).toBeNull();
   });
 

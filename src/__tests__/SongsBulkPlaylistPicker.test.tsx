@@ -36,6 +36,7 @@ jest.mock('../services/playlistService', () => ({
 
 import { playlistService } from '../services/playlistService';
 import { songService } from '../services/songService';
+import { bulkAction } from '../test/bulkAction';
 
 const mockedPlaylists = playlistService as jest.Mocked<typeof playlistService>;
 const mockedSongs = songService as jest.Mocked<typeof songService>;
@@ -107,7 +108,7 @@ describe('#46: the picker resets when the selection becomes empty', () => {
   test('deleting the selected songs does the same', async () => {
     await pickWarmups();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+    await bulkAction('Delete selected');
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(screen.queryByText('Alpha')).not.toBeInTheDocument());
     await selectSong('Beta');

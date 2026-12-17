@@ -59,7 +59,9 @@ export function BulkSetInstrument({
       open={open}
       onOpenChange={next => (next ? onOpenChange(true) : close())}
       blocked={submitting}
-      trigger={<button type="button" className="btn-primary" disabled={disabled}>Set instrument</button>}
+      // #351: a secondary action of the selection bar, stuck at the bottom: it opens upward.
+      side="top"
+      trigger={<button type="button" className="btn-secondary" disabled={disabled}>Set instrument</button>}
       title="Add an instrument"
       onClose={close}
       closeDisabled={submitting}

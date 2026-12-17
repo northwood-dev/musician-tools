@@ -32,6 +32,7 @@ jest.mock('../services/playlistService', () => ({
 
 import { songService, SongsGoneError } from '../services/songService';
 import { pressOutside } from '../test/pressOutside';
+import { bulkAction } from '../test/bulkAction';
 
 const mockedSongs = songService as jest.Mocked<typeof songService>;
 
@@ -408,7 +409,7 @@ describe('#350: Delete selected still clears the selection', () => {
     await selectSong('Alpha');
     await selectSong('Beta');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+    await bulkAction('Delete selected');
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => expect(mockedSongs.deleteSong).toHaveBeenCalledTimes(2));
@@ -425,7 +426,7 @@ describe('#353: the selection\'s delete dialog counts the songs', () => {
     await selectSong('Beta');
     expect(screen.getByText('2 songs selected')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+    await bulkAction('Delete selected');
     const dialog = await screen.findByRole('dialog', { name: 'Delete 2 songs' });
     expect(within(dialog).getByText('Are you sure you want to delete 2 songs?')).toBeInTheDocument();
   });
@@ -434,7 +435,7 @@ describe('#353: the selection\'s delete dialog counts the songs', () => {
     renderSongs();
     await selectSong('Alpha');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }));
+    await bulkAction('Delete selected');
     const dialog = await screen.findByRole('dialog', { name: 'Delete 1 song' });
     expect(within(dialog).getByText('Are you sure you want to delete 1 song?')).toBeInTheDocument();
   });

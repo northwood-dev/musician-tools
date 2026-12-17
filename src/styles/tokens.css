@@ -387,6 +387,10 @@
   --spacing-header: 4rem;
   --spacing-header-offset: 1rem;
 
+  /* Clear of what is stuck at the bottom (#351): its height, published by utils/stickyBottom.ts as
+     --sticky-bottom (0px when nothing is), plus the toast's usual 1.5rem from the edge. */
+  --spacing-above-sticky: calc(var(--sticky-bottom, 0px) + 1.5rem);
+
   /* Named sizes and layouts, where a one-off value used to be arbitrary (#278). Other sizes use
      Tailwind's default spacing base (w-4, h-10) and containers (max-w-xs). */
   --max-height-table-pane: 65vh; /* a table scrolling inside the page */

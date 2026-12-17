@@ -8,13 +8,15 @@
 // status of MySessionsPage: mounting a `role="status"` at the same moment as its text
 // is unreliably announced by assistive tech (the region must pre-exist the mutation).
 // The visible bubble itself is still conditional, so nothing is painted when idle.
+// It sits above whatever is stuck at the bottom (#351: the selection bar), through
+// `bottom-above-sticky` (utils/stickyBottom.ts publishes the height).
 // `aria-label` gives the region a stable accessible name to target in tests.
 //
 // Callers keep their own `const [toastMessage, setToastMessage] = useState<string | null>(null)`
 // + `setTimeout(2500)` — the project convention — and just hand the value over: no
 // `{toastMessage && ...}` guard per page, and deliberately NO global toast provider.
 const SHELL =
-  'fixed bottom-6 left-1/2 -translate-x-1/2 bg-inverse text-text-on-inverse text-sm px-inside-lg py-inside-sm rounded-lg shadow-overlay z-50';
+  'fixed bottom-above-sticky left-1/2 -translate-x-1/2 bg-inverse text-text-on-inverse text-sm px-inside-lg py-inside-sm rounded-lg shadow-overlay z-50';
 
 export function Toast({ message }: { message?: string | null }) {
   return (

@@ -2314,6 +2314,7 @@ function Songs() {
           handleApplySelectedToPlaylists={handleApplySelectedToPlaylists}
           handleMarkSelectedAsPlayedNow={handleMarkSelectedAsPlayedNow}
           handleDeleteSelected={handleDeleteSelected}
+          clearSelection={songSelection.clear}
           clearAllFilters={clearAllFilters}
           filterSections={filterSections.shown}
           filterSectionsLayout={{

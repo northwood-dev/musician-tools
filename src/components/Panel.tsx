@@ -56,6 +56,9 @@ type PanelProps = {
   trigger: ReactElement;
   blocked?: boolean;
   size?: 'md' | 'sm';
+  // Where it opens: under its button (default), or above it when the button sits at the bottom
+  // of the screen (#351: the selection bar).
+  side?: 'bottom' | 'top';
   children: ReactNode;
 } & TitleRow;
 
@@ -74,7 +77,7 @@ function useFocusSelfOnOpen() {
   return { ref, onOpenAutoFocus };
 }
 
-export function Panel({ open, onOpenChange, trigger, blocked = false, size = 'md', children, ...titleRow }: PanelProps) {
+export function Panel({ open, onOpenChange, trigger, blocked = false, size = 'md', side = 'bottom', children, ...titleRow }: PanelProps) {
   const keepOpen = (event: Event) => { if (blocked) event.preventDefault(); };
   const focusSelf = useFocusSelfOnOpen();
   return (
@@ -82,7 +85,7 @@ export function Panel({ open, onOpenChange, trigger, blocked = false, size = 'md
       <DisclosureTrigger>{trigger}</DisclosureTrigger>
       <Popover.Portal>
         <Popover.Content
-          side="bottom"
+          side={side}
           align="end"
           sideOffset={BETWEEN_SM_PX}
           collisionPadding={BETWEEN_SM_PX}
