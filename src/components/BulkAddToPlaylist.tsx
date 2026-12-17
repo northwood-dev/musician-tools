@@ -140,9 +140,10 @@ function PlaylistPicks({ playlists, playlistsLoadStatus, onRetryPlaylists, disab
       />
       {/* A fixed height: the window keeps its size while the filter narrows the list. */}
       <Card tone="nested" padding="none" className="mt-between-sm h-56 overflow-y-auto overflow-x-hidden">
-        <div className="p-inside-xs">
+        {/* Room around the rows: the first checkbox clear of the frame's rounded corner. */}
+        <div className="py-inside-sm px-inside-md">
           {notLoaded ? (
-            <p className="p-inside-xs text-sm text-text-subtle">
+            <p className="py-inside-xs px-inside-sm text-sm text-text-subtle">
               <PlaylistsLoadMessage status={playlistsLoadStatus} onRetry={onRetryPlaylists} />
             </p>
           ) : (
@@ -150,7 +151,7 @@ function PlaylistPicks({ playlists, playlistsLoadStatus, onRetryPlaylists, disab
               {shown.map(pl => (
                 <label
                   key={pl.uid}
-                  className="flex items-center gap-between-md cursor-pointer hover:bg-surface-hover p-inside-xs rounded-sm"
+                  className="flex items-center gap-between-md cursor-pointer hover:bg-surface-hover py-inside-xs px-inside-sm rounded-md"
                 >
                   <input
                     type="checkbox"
@@ -163,7 +164,7 @@ function PlaylistPicks({ playlists, playlistsLoadStatus, onRetryPlaylists, disab
                 </label>
               ))}
               {canCreate && (
-                <div className="p-inside-xs text-sm">
+                <div className="py-inside-xs px-inside-sm text-sm">
                   <button type="button" className="btn-link" onClick={() => { void create(); }} disabled={disabled || creating}>
                     + Create playlist "{typed}"
                   </button>
@@ -171,14 +172,14 @@ function PlaylistPicks({ playlists, playlistsLoadStatus, onRetryPlaylists, disab
               )}
               {/* A filter matching no playlist always offers Create: empty is only "none yet". */}
               {playlists.length === 0 && !canCreate && (
-                <p className="p-inside-xs text-sm text-text-subtle">Type a name to create your first playlist</p>
+                <p className="py-inside-xs px-inside-sm text-sm text-text-subtle">Type a name to create your first playlist</p>
               )}
             </>
           )}
         </div>
       </Card>
       <div className="mt-between-xl flex items-center justify-between gap-between-md">
-        <span className="text-sm text-text-subtle" aria-live="polite">
+        <span className="whitespace-nowrap text-sm text-text-subtle" aria-live="polite">
           {ticked.length > 0 ? `${ticked.length} selected` : ''}
         </span>
         <div className="flex gap-between-sm">
@@ -190,8 +191,11 @@ function PlaylistPicks({ playlists, playlistsLoadStatus, onRetryPlaylists, disab
             className="btn-primary"
             onClick={() => onAdd(ticked)}
             disabled={ticked.length === 0 || disabled || creating}
+            aria-label="Add to playlist"
           >
-            Add to playlist
+            {/* On a phone the footer can't hold "Add to playlist" beside Cancel and the count. */}
+            <span className="sm:hidden">Add</span>
+            <span className="hidden sm:inline">Add to playlist</span>
           </button>
         </div>
       </div>
