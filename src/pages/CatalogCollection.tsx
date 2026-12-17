@@ -160,17 +160,21 @@ export default function CatalogCollection() {
         </>
       )}
     >
-      <div className="mb-between-md flex flex-col gap-between-md">
-        <AddAsInstrumentSelect addAs={addAs} disabled={bulkAdd.running || importing} />
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={() => { if (addAs.requireChoice()) setConfirmOpen(true); }}
-          disabled={importing || count === 0 || bulkAdd.running || confirmAddOpen}
-        >
-          {importing ? 'Adding…' : 'Add collection to my songlist'}
-        </button>
-      </div>
+      <AddAsInstrumentSelect
+        addAs={addAs}
+        disabled={bulkAdd.running || importing}
+        className="mb-between-md"
+        action={(
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => { if (addAs.requireChoice()) setConfirmOpen(true); }}
+            disabled={importing || count === 0 || bulkAdd.running || confirmAddOpen}
+          >
+            {importing ? 'Adding…' : 'Add collection to my songlist'}
+          </button>
+        )}
+      />
 
       {/* Persistent inline result — stays visible after the import (not a fleeting toast). */}
       {result && (

@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
+import { addAsRow } from '../test/addAsRow';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import CatalogCollection from '../pages/CatalogCollection';
 import { catalogService, CatalogNotFoundError, CollectionNotFoundError } from '../services/catalogService';
@@ -297,4 +298,14 @@ test('#363: the bar follows the list; Add selected is the blue action, no Action
 
   fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
   expect(screen.queryByText(/songs? selected/)).toBeNull();
+});
+
+// #367: "Add as" and the button it sets sit on one line, each at its own width (a column flex
+// stretched the button across the page).
+test('#367: "Add as" and Add collection to my songlist share a wrapping row, not a stretching column', async () => {
+  renderDetail();
+  const button = await screen.findByRole('button', { name: 'Add collection to my songlist' });
+  const row = addAsRow(screen.getByLabelText('Add as'), button);
+  expect(row).toHaveClass('flex', 'flex-wrap', 'items-end');
+  expect(row).not.toHaveClass('flex-col');
 });

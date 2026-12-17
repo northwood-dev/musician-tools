@@ -90,10 +90,11 @@ export default function CatalogEntry() {
       <p className="text-sm text-text-subtle">{entry.artist || '—'}</p>
       <PageTitle className="mb-between-lg">{entry.title}</PageTitle>
 
-      <div className="mb-between-xl flex flex-col gap-between-md">
-        <AddAsInstrumentSelect addAs={addAs} />
-        <CatalogAddButton entry={entry} existingSong={findExisting(entry)} addAs={addAs} onAdded={addToCache} />
-      </div>
+      <AddAsInstrumentSelect
+        addAs={addAs}
+        className="mb-between-xl"
+        action={<CatalogAddButton entry={entry} existingSong={findExisting(entry)} addAs={addAs} onAdded={addToCache} />}
+      />
 
       <Card className="sm:p-inside-xl grid grid-cols-2 sm:grid-cols-3 gap-between-lg">
         <Field label="Key" value={entry.key} />
