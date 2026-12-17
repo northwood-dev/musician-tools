@@ -21,8 +21,8 @@ import { sectionOfFilter, type FilterSectionId } from '../utils/filterSections';
 import { useFilterSectionsLayout } from '../hooks/useFilterSectionsLayout';
 import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 import { applySongFilters, describeActiveFilters, isRealInstrument, tuningFilterOptionsFor, type ActiveFilterChip } from '../utils/songFilters';
-import { Combobox } from '../components/Combobox';
-import { playlistPickerOptions } from '../utils/comboboxOptions';
+import { Combobox, type ComboboxOption } from '../components/Combobox';
+import { matchesTyped } from '../utils/comboboxOptions';
 import { useAutosave } from '../hooks/useAutosave';
 import { useRowSelection } from '../hooks/useRowSelection';
 import { Toast } from '../components/Toast';
@@ -376,10 +376,23 @@ function Songs() {
   // the user's unsaved toggles. See the editing-data effect.
   const seededPlaylistsForEditRef = useRef<string | null>(null);
   const clearedPlaylistsForEditRef = useRef<string | null>(null);
-  // The picker's rows (#313): the matching playlists, then the Create row (Story 10.2) last
-  // when the typed name matches no playlist.
+  // Trim the query so a trailing space can't desync this from the create-detection.
+  const filteredPlaylists = playlists.filter(
+    p => !selectedPlaylistUids.has(p.uid) && matchesTyped(p.name, playlistSearchQuery.trim()),
+  );
+  // Story 10.2: offer "Create playlist" when the typed name matches NO existing
+  // playlist (case-insensitive, same folding as the server's lower(name) index).
+  // Compare against ALL playlists, not filteredPlaylists (which hides selected ones).
   const rawCreatePlaylistText = playlistSearchQuery.trim();
-  const songPlaylistOptions = playlistPickerOptions(playlists, selectedPlaylistUids, playlistSearchQuery);
+  const hasExactPlaylist = playlists.some(
+    p => p.name.trim().toLowerCase() === rawCreatePlaylistText.toLowerCase(),
+  );
+  const showCreatePlaylist = rawCreatePlaylistText !== '' && !hasExactPlaylist;
+  // The picker's rows (#313): the matching playlists, then the Create row last when shown.
+  const playlistPickerOptions: ComboboxOption[] = [
+    ...filteredPlaylists.map(p => ({ value: p.uid, label: p.name })),
+    ...(showCreatePlaylist ? [{ value: rawCreatePlaylistText, label: `Create playlist "${rawCreatePlaylistText}"`, create: true }] : []),
+  ];
   const [suggestedAlbums, setSuggestedAlbums] = useState<string[]>([]);
   const [suggestedArtists, setSuggestedArtists] = useState<string[]>([]);
   const [languageFilterOptions, setLanguageFilterOptions] = useState<string[]>([]);
@@ -2472,7 +2485,7 @@ function Songs() {
                       placeholder="Search, select or create a playlist"
                       value={playlistSearchQuery}
                       onValueChange={setPlaylistSearchQuery}
-                      options={songPlaylistOptions}
+                      options={playlistPickerOptions}
                       onPick={option => {
                         if (option.create) {
                           void handleCreatePlaylist(rawCreatePlaylistText);

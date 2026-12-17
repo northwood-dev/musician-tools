@@ -119,11 +119,3 @@ test('closeDisabled: ✕ disabled, Escape and a backdrop click leave it open', (
   fireEvent.mouseDown(dialog); fireEvent.mouseUp(dialog); fireEvent.click(dialog);
   expect(onClose).not.toHaveBeenCalled();
 });
-
-// #360: an Escape already used inside (a field's list closing) is not the window's.
-test('an Escape already used inside leaves the window open', () => {
-  const onClose = jest.fn();
-  render(<Dialog open onClose={onClose} title="Pick"><input aria-label="Field" onKeyDown={e => { if (e.key === 'Escape') e.preventDefault(); }} /></Dialog>);
-  fireEvent.keyDown(screen.getByRole('textbox', { name: 'Field' }), { key: 'Escape' });
-  expect(onClose).not.toHaveBeenCalled();
-});

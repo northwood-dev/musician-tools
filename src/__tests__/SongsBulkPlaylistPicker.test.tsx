@@ -1,4 +1,4 @@
-import { act, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderSongs } from '../test/renderSongs';
 
@@ -57,15 +57,15 @@ const openPicker = async () => {
   await screen.findByRole('dialog', { name: /to playlists$/ });
 };
 
-// #360: playlists are picked by typing in the panel's <Combobox> (driven like a user, with
-// user-event); a pick shows as a pill, "Remove {name}".
-const playlistField = () => screen.getByRole('combobox', { name: 'Playlists to add to' });
+// #360: a filter over a list of checkboxes, each named for its playlist.
+const playlistField = () => screen.getByRole('textbox', { name: 'Filter or create a playlist' });
+const playlistBox = (name: string) => within(playlistWindow()!).getByRole('checkbox', { name: new RegExp(`^${name}`) });
 const pickPlaylist = async (name: string) => {
-  const user = userEvent.setup();
-  await user.click(playlistField());
-  await user.click(await screen.findByRole('option', { name }));
+  await userEvent.setup().click(playlistBox(name));
 };
-const isPicked = (name: string) => screen.queryByRole('button', { name: `Remove ${name}` }) !== null;
+// The window's own Add to playlist (the button behind it, of the same name, opened it).
+const addButton = () => within(playlistWindow()!).getByRole('button', { name: 'Add to playlist' });
+const isPicked = (name: string) => (playlistBox(name) as HTMLInputElement).checked;
 
 const pickWarmups = async () => {
   renderSongs();
@@ -114,7 +114,7 @@ describe('#47: closing the picker without adding clears its checkmarks', () => {
   test('a successful Add closes the picker, clears its checkmarks and keeps the songs selected', async () => {
     await pickWarmups();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(addButton());
 
     await waitFor(() => expect(playlistWindow()).not.toBeInTheDocument());
     expect(screen.getByRole('checkbox', { name: /Alpha/ })).toBeChecked();
@@ -125,7 +125,7 @@ describe('#47: closing the picker without adding clears its checkmarks', () => {
     mockedPlaylists.addSongToPlaylist.mockRejectedValue(new Error('boom'));
     await pickWarmups();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(addButton());
 
     expect(await screen.findByText('Error while adding to playlists')).toBeInTheDocument();
     expect(playlistWindow()).toBeInTheDocument();
@@ -151,7 +151,7 @@ describe('#33: a selection restored by the browser', () => {
     expect(await screen.findByText('1 song selected')).toBeInTheDocument();
     await openPicker();
     await pickPlaylist('Warmups');
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(addButton());
 
     await waitFor(() => expect(mockedPlaylists.addSongToPlaylist).toHaveBeenCalled());
     expect(mockedPlaylists.addSongToPlaylist).toHaveBeenCalledTimes(1);
@@ -175,14 +175,14 @@ test('Cancel and ✕ are disabled while Add is running', async () => {
   mockedPlaylists.addSongToPlaylist.mockReturnValue(new Promise<never>(resolve => { finishAdd = resolve as never; }));
   await pickWarmups();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+  fireEvent.click(addButton());
 
   await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled());
   expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
   await act(async () => { finishAdd(); });
 });
 
-describe('#90: the panel says when playlists are loading, failed or empty', () => {
+describe('#90: the window says when playlists are loading, failed or empty', () => {
   const selectAlphaAndOpen = async () => {
     renderSongs();
     await selectSong('Alpha');
@@ -201,7 +201,7 @@ describe('#90: the panel says when playlists are loading, failed or empty', () =
     expect(screen.getByText('Loading playlists…')).toBeInTheDocument();
   });
 
-  test('when they fail to load, the panel says so, and Retry shows them', async () => {
+  test('when they fail to load, the window says so, and Retry shows them', async () => {
     mockedPlaylists.getAllPlaylists.mockRejectedValue(new Error('network'));
 
     await selectAlphaAndOpen();
@@ -211,6 +211,7 @@ describe('#90: the panel says when playlists are loading, failed or empty', () =
     mockedPlaylists.getAllPlaylists.mockResolvedValue([{ uid: 'p1', name: 'Warmups', songUids: [] }] as never);
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
+    expect(await within(playlistWindow()!).findByRole('checkbox', { name: /^Warmups/ })).toBeInTheDocument();
     expect(screen.queryByText("Couldn't load your playlists")).not.toBeInTheDocument();
     await pickPlaylist('Warmups');
     expect(isPicked('Warmups')).toBe(true);
@@ -285,7 +286,7 @@ describe('#135: the Add to playlist window closes like its ✕ on a click outsid
   test('while the add runs, an outside click and Escape leave it open', async () => {
     mockedPlaylists.addSongToPlaylist.mockReturnValue(new Promise(() => {}) as never);
     await pickWarmups();
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(addButton());
 
     clickBackdrop();
     fireEvent.keyDown(playlistWindow()!, { key: 'Escape' });
@@ -303,14 +304,14 @@ describe('#135: the Add to playlist window closes like its ✕ on a click outsid
   });
 });
 
-describe('#360: a playlist created from the panel', () => {
+describe('#360: a playlist created from the window', () => {
   const typeName = async (name: string) => {
     renderSongs();
     await selectSong('Alpha');
     await openPicker();
     const user = userEvent.setup();
     await user.type(playlistField(), name);
-    await user.click(await screen.findByRole('option', { name: `Create playlist "${name}"` }));
+    await user.click(await screen.findByRole('button', { name: `+ Create playlist "${name}"` }));
   };
 
   test('is created empty, picked, and Add puts the selection in it', async () => {
@@ -319,7 +320,7 @@ describe('#360: a playlist created from the panel', () => {
 
     expect(mockedPlaylists.createPlaylist).toHaveBeenCalledWith({ name: 'Jazz night', songUids: [] });
     await waitFor(() => expect(isPicked('Jazz night')).toBe(true));
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(addButton());
     await waitFor(() => expect(mockedPlaylists.addSongToPlaylist).toHaveBeenCalledWith('p9', 'song-a'));
   });
 
@@ -328,7 +329,7 @@ describe('#360: a playlist created from the panel', () => {
     await typeName('Jazz night');
 
     await waitFor(() => expect(isPicked('Jazz night')).toBe(true));
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(addButton());
     await waitFor(() => expect(mockedPlaylists.addSongToPlaylist).toHaveBeenCalledWith('p7', 'song-a'));
   });
 
@@ -337,6 +338,6 @@ describe('#360: a playlist created from the panel', () => {
     await typeName('Jazz night');
 
     expect(await screen.findByText('Could not create playlist')).toBeInTheDocument();
-    expect(isPicked('Jazz night')).toBe(false);
+    expect(within(playlistWindow()!).queryByRole('checkbox', { name: /^Jazz night/ })).toBeNull();
   });
 });

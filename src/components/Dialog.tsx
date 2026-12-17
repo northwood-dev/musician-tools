@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 import { CloseButton } from './CloseButton';
-import { ComboboxListHost } from './Combobox';
 import { cn } from '../utils/cn';
 
 // The dialog block (#203): every modal window of the app (the confirmations, the
@@ -74,8 +73,7 @@ function OpenDialog({ onClose: close, title, size = 'sm', initialFocus, closeDis
         if (e.target === e.currentTarget && pressedOnBackdrop.current && releasedOnBackdrop.current) onClose();
       }}
       onKeyDown={e => {
-        // An Escape already used (a field's list closing, #360) is not this window's.
-        if (e.key !== 'Escape' || e.defaultPrevented) return;
+        if (e.key !== 'Escape') return;
         e.preventDefault(); // used up: one Escape closes one thing
         onClose();
       }}
@@ -89,8 +87,7 @@ function OpenDialog({ onClose: close, title, size = 'sm', initialFocus, closeDis
           <h2 id={titleId} className="text-lg font-semibold text-text">{title}</h2>
           <CloseButton label="Close" onClick={onClose} disabled={closeDisabled} className="-my-between-xs -mr-between-sm" />
         </div>
-        {/* #360: a type-to-filter field's list is drawn here, above the page like the window. */}
-        <ComboboxListHost>{children}</ComboboxListHost>
+        {children}
       </div>
     </dialog>
   );

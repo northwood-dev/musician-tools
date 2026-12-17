@@ -384,14 +384,14 @@ describe('#149: the bulk panels are disclosures', () => {
   });
 
   // #360: Add to playlist opens a window instead (a button that says so, aria-haspopup).
-  test('Add to playlist opens its window, holding the field', async () => {
+  test('Add to playlist opens its window, holding the filter', async () => {
     renderSongs();
     await selectSong('Alpha');
     const button = screen.getByRole('button', { name: 'Add to playlist' });
     expect(button).toHaveAttribute('aria-haspopup', 'dialog');
     fireEvent.click(button);
     const window = await screen.findByRole('dialog', { name: 'Add 1 song to playlists' });
-    expect(within(window).getByRole('combobox', { name: 'Playlists to add to' })).toBeInTheDocument();
+    expect(within(window).getByRole('textbox', { name: 'Filter or create a playlist' })).toBeInTheDocument();
   });
 });
 
