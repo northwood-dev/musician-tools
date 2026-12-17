@@ -108,3 +108,22 @@ test('the window is centred on the screen (its margin is auto again)', () => {
   open();
   expect(screen.getByRole('dialog', { name: 'Delete 2 songs' })).toHaveClass('m-auto');
 });
+
+// #360: while a request runs, the window can't be closed: ✕ disabled, Escape and the backdrop ignored.
+test('closeDisabled: ✕ disabled, Escape and a backdrop click leave it open', () => {
+  const onClose = jest.fn();
+  render(<Dialog open onClose={onClose} title="Add 2 songs to playlists" closeDisabled><p>Body</p></Dialog>);
+  const dialog = screen.getByRole('dialog', { name: 'Add 2 songs to playlists' });
+  expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
+  fireEvent.keyDown(dialog, { key: 'Escape' });
+  fireEvent.mouseDown(dialog); fireEvent.mouseUp(dialog); fireEvent.click(dialog);
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+// #360: an Escape already used inside (a field's list closing) is not the window's.
+test('an Escape already used inside leaves the window open', () => {
+  const onClose = jest.fn();
+  render(<Dialog open onClose={onClose} title="Pick"><input aria-label="Field" onKeyDown={e => { if (e.key === 'Escape') e.preventDefault(); }} /></Dialog>);
+  fireEvent.keyDown(screen.getByRole('textbox', { name: 'Field' }), { key: 'Escape' });
+  expect(onClose).not.toHaveBeenCalled();
+});

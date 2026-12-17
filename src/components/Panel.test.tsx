@@ -184,23 +184,3 @@ describe('anchored to another element (#362)', () => {
     expect(search).toHaveFocus();
   });
 });
-
-// #360: Escape closes the innermost first — in a field whose list is open, the list, not the panel.
-test('Escape in a combobox with its list open leaves the panel open; list closed, it closes it', async () => {
-  function WithField({ expanded }: { expanded: boolean }) {
-    const [open, setOpen] = useState(true);
-    return (
-      <Panel open={open} onOpenChange={setOpen} trigger={<button type="button">Open</button>}>
-        <input role="combobox" aria-label="Playlists" aria-expanded={expanded} aria-controls="list" />
-      </Panel>
-    );
-  }
-  const { unmount } = render(<WithField expanded />);
-  fireEvent.keyDown(await screen.findByRole('combobox', { name: 'Playlists' }), { key: 'Escape' });
-  expect(screen.getByRole('combobox', { name: 'Playlists' })).toBeInTheDocument();
-  unmount();
-
-  render(<WithField expanded={false} />);
-  fireEvent.keyDown(await screen.findByRole('combobox', { name: 'Playlists' }), { key: 'Escape' });
-  await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Playlists' })).toBeNull());
-});

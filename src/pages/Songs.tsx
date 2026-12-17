@@ -2139,10 +2139,12 @@ function Songs() {
           open: bulkPlaylistOpen,
           onSelect: () => setBulkPlaylistPanel(true),
           disabled: loading,
+          // #360: a window, not a panel: from the Actions menu (an anchor given), only the window.
           render: anchor => (
             <BulkAddToPlaylist
-              anchor={anchor}
+              buttonless={anchor !== undefined}
               open={bulkPlaylistOpen}
+              songCount={selectedSongs.size}
               onOpenChange={setBulkPlaylistPanel}
               playlists={playlists}
               playlistsLoadStatus={playlistsLoadStatus}

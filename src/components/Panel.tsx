@@ -85,14 +85,6 @@ export function Panel({ open, onOpenChange, trigger, blocked = false, size = 'md
   const keepOpen = (event: Event) => { if (blocked) event.preventDefault(); };
   const focusSelf = useFocusSelfOnOpen();
   const closedOutside = useRef(false);
-  // #360: Escape closes the innermost first. In a field whose list is open (a <Combobox> in the
-  // panel), it closes that list and leaves the panel, with what was picked in it, open: Radix
-  // hears the key on the document before the field does, while the list still reads as open.
-  const onEscapeKeyDown = (event: KeyboardEvent) => {
-    keepOpen(event);
-    const target = event.target instanceof HTMLElement ? event.target : null;
-    if (target?.getAttribute('role') === 'combobox' && target.getAttribute('aria-expanded') === 'true') event.preventDefault();
-  };
   const onInteractOutside = (event: Event) => { keepOpen(event); if (!event.defaultPrevented) closedOutside.current = true; };
   const onCloseAutoFocus = (event: Event) => {
     event.preventDefault();
@@ -111,7 +103,7 @@ export function Panel({ open, onOpenChange, trigger, blocked = false, size = 'md
           sideOffset={BETWEEN_SM_PX}
           collisionPadding={BETWEEN_SM_PX}
           {...focusSelf}
-          onEscapeKeyDown={onEscapeKeyDown}
+          onEscapeKeyDown={keepOpen}
           onInteractOutside={anchor ? onInteractOutside : keepOpen}
           onCloseAutoFocus={anchor ? onCloseAutoFocus : undefined}
           className={cn('shadow-overlay rounded-lg border border-border bg-surface-overlay outline-hidden z-50', WIDTH[size], PADDING[size])}

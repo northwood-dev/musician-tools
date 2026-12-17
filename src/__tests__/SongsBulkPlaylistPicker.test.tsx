@@ -1,7 +1,6 @@
-import { act, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderSongs } from '../test/renderSongs';
-import { pressOutside } from '../test/pressOutside';
 
 jest.mock('../services/songService', () => ({
   songService: {
@@ -39,7 +38,6 @@ jest.mock('../services/playlistService', () => ({
 
 import { playlistService, PlaylistConflictError } from '../services/playlistService';
 import { songService } from '../services/songService';
-import { bulkAction } from '../test/bulkAction';
 
 const mockedPlaylists = playlistService as jest.Mocked<typeof playlistService>;
 const mockedSongs = songService as jest.Mocked<typeof songService>;
@@ -52,9 +50,11 @@ const selectSong = async (label: string) => {
   fireEvent.click(await screen.findByRole('checkbox', { name: new RegExp(label) }));
 };
 
+// #360: Add to playlist opens a window, named for the songs it adds ("Add 1 song to playlists").
+const playlistWindow = () => screen.queryByRole('dialog', { name: /to playlists$/ });
 const openPicker = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: 'Add to playlist' }));
-  await screen.findByText('Select playlists');
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Add to playlist' }));
+  await screen.findByRole('dialog', { name: /to playlists$/ });
 };
 
 // #360: playlists are picked by typing in the panel's <Combobox> (driven like a user, with
@@ -75,7 +75,7 @@ const pickWarmups = async () => {
 };
 
 const expectPickerClosedAndBlank = async () => {
-  expect(screen.queryByText('Select playlists')).not.toBeInTheDocument();
+  expect(playlistWindow()).not.toBeInTheDocument();
   await openPicker();
   expect(isPicked('Warmups')).toBe(false);
 };
@@ -91,58 +91,8 @@ beforeEach(() => {
   mockedSongs.getAllSongs.mockResolvedValue(songs as never);
 });
 
-describe('#46: the picker resets when the selection becomes empty', () => {
-  test('deselecting every song closes the picker and clears its checkmarks', async () => {
-    await pickWarmups();
-
-    await selectSong('Alpha');
-    await selectSong('Beta');
-
-    await screen.findByRole('button', { name: 'Add to playlist' });
-    await expectPickerClosedAndBlank();
-  });
-
-  test('clearing the selection with select-all does the same', async () => {
-    renderSongs();
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Select all' }));
-    await openPicker();
-    await pickPlaylist('Warmups');
-
-    expect(screen.getByRole('checkbox', { name: 'Select all' })).toBeChecked();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Select all' }));
-    await selectSong('Beta');
-
-    await screen.findByRole('button', { name: 'Add to playlist' });
-    await expectPickerClosedAndBlank();
-  });
-
-  test('deleting the selected songs does the same', async () => {
-    await pickWarmups();
-
-    // A click on Actions is first a press outside the panel (focus sits in its field since #360).
-    await pressOutside(screen.getByRole('button', { name: 'Actions' }));
-    await bulkAction('Delete selected');
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(screen.queryByText('Alpha')).not.toBeInTheDocument());
-    await selectSong('Beta');
-
-    await screen.findByRole('button', { name: 'Add to playlist' });
-    await expectPickerClosedAndBlank();
-  });
-
-  test('deleting the only selected song from its form does the same', async () => {
-    await pickWarmups();
-
-    fireEvent.click(screen.getByText('Alpha'));
-    fireEvent.click(await screen.findByRole('button', { name: /^Delete/ }));
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(screen.queryByText('Alpha')).not.toBeInTheDocument());
-    await selectSong('Beta');
-
-    await screen.findByRole('button', { name: 'Add to playlist' });
-    await expectPickerClosedAndBlank();
-  });
-});
+// #46's cases (the selection emptied while the picker is open: deselected, select-all, deleted)
+// went with #360: the window is modal, the page behind it can't be used while it is open.
 
 describe('#47: closing the picker without adding clears its checkmarks', () => {
   test('Cancel clears the checkmarks', async () => {
@@ -161,32 +111,12 @@ describe('#47: closing the picker without adding clears its checkmarks', () => {
     await expectPickerClosedAndBlank();
   });
 
-  test('a second click on Add to playlist clears the checkmarks', async () => {
-    await pickWarmups();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Add to playlist' }));
-
-    await expectPickerClosedAndBlank();
-  });
-
-  test('changing the selection keeps the picker and Add applies to the current songs', async () => {
-    await pickWarmups();
-
-    await selectSong('Beta');
-
-    expect(isPicked('Warmups')).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-    await waitFor(() => expect(mockedPlaylists.addSongToPlaylist).toHaveBeenCalledTimes(2));
-    expect(mockedPlaylists.addSongToPlaylist).toHaveBeenCalledWith('p1', 'song-a');
-    expect(mockedPlaylists.addSongToPlaylist).toHaveBeenCalledWith('p1', 'song-b');
-  });
-
   test('a successful Add closes the picker, clears its checkmarks and keeps the songs selected', async () => {
     await pickWarmups();
 
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
-    await waitFor(() => expect(screen.queryByText('Select playlists')).not.toBeInTheDocument());
+    await waitFor(() => expect(playlistWindow()).not.toBeInTheDocument());
     expect(screen.getByRole('checkbox', { name: /Alpha/ })).toBeChecked();
     await expectPickerClosedAndBlank();
   });
@@ -198,7 +128,7 @@ describe('#47: closing the picker without adding clears its checkmarks', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
     expect(await screen.findByText('Error while adding to playlists')).toBeInTheDocument();
-    expect(screen.getByText('Select playlists')).toBeInTheDocument();
+    expect(playlistWindow()).toBeInTheDocument();
     expect(isPicked('Warmups')).toBe(true);
   });
 });
@@ -226,19 +156,6 @@ describe('#33: a selection restored by the browser', () => {
     await waitFor(() => expect(mockedPlaylists.addSongToPlaylist).toHaveBeenCalled());
     expect(mockedPlaylists.addSongToPlaylist).toHaveBeenCalledTimes(1);
     expect(mockedPlaylists.addSongToPlaylist).toHaveBeenCalledWith('p1', 'song-a');
-  });
-
-  test('deselecting the last real song resets the picker even with a stale uid restored', async () => {
-    restoreSelection(['song-a', 'ghost']);
-    renderSongs();
-    await openPicker();
-    await pickPlaylist('Warmups');
-
-    await selectSong('Alpha');
-    await selectSong('Beta');
-
-    await screen.findByRole('button', { name: 'Add to playlist' });
-    await expectPickerClosedAndBlank();
   });
 
   test('a failed load of the songlist keeps the restored selection', async () => {
@@ -337,24 +254,30 @@ describe('#90: the panel says when playlists are loading, failed or empty', () =
   });
 });
 
-describe('#135: the Add to playlist menu closes like its ✕ on an outside click and on Escape', () => {
-  test('an outside click closes it and drops the ticked playlists', async () => {
+// A click on the window's backdrop: the <dialog> element itself, pressed and released there.
+const clickBackdrop = () => {
+  const dialog = playlistWindow()!;
+  fireEvent.mouseDown(dialog); fireEvent.mouseUp(dialog); fireEvent.click(dialog);
+};
+
+describe('#135: the Add to playlist window closes like its ✕ on a click outside it and on Escape', () => {
+  test('a click on the backdrop closes it and drops the picked playlists', async () => {
     await pickWarmups();
-    await pressOutside(screen.getByText('Beta'));
+    clickBackdrop();
     await expectPickerClosedAndBlank();
   });
 
-  test('picking a playlist in its list leaves it open (#360: the list is drawn outside the panel)', async () => {
+  test('picking a playlist in its list leaves it open (#360: the list is drawn in the window)', async () => {
     renderSongs();
     await selectSong('Alpha');
     await openPicker();
     await pickPlaylist('Warmups');
-    expect(screen.getByText('Select playlists')).toBeInTheDocument();
+    expect(playlistWindow()).toBeInTheDocument();
   });
 
   test('Escape closes it and puts focus back on the Add to playlist button', async () => {
     await pickWarmups();
-    fireEvent.keyDown(document.body, { key: 'Escape' });
+    fireEvent.keyDown(playlistWindow()!, { key: 'Escape' });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add to playlist' })).toHaveFocus());
     await expectPickerClosedAndBlank();
   });
@@ -364,18 +287,19 @@ describe('#135: the Add to playlist menu closes like its ✕ on an outside click
     await pickWarmups();
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
-    await pressOutside(document.body);
-    fireEvent.keyDown(document.body, { key: 'Escape' });
-    expect(screen.getByText('Select playlists')).toBeInTheDocument();
+    clickBackdrop();
+    fireEvent.keyDown(playlistWindow()!, { key: 'Escape' });
+    expect(playlistWindow()).toBeInTheDocument();
   });
 
-  test('the button says whether its menu is open', async () => {
+  test('the button says it opens a window, named for the songs it adds', async () => {
     renderSongs();
     await selectSong('Alpha');
-    const button = await screen.findByRole('button', { name: 'Add to playlist' });
-    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await selectSong('Beta');
+    expect(await screen.findByRole('button', { name: 'Add to playlist' })).toHaveAttribute('aria-haspopup', 'dialog');
     await openPicker();
-    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('dialog', { name: 'Add 2 songs to playlists' })).toBeInTheDocument();
+    expect(playlistField()).toHaveFocus();
   });
 });
 

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 import { CloseButton } from './CloseButton';
+import { ComboboxListHost } from './Combobox';
 import { cn } from '../utils/cn';
 
 // The dialog block (#203): every modal window of the app (the confirmations, the
@@ -26,6 +27,9 @@ type DialogProps = {
   /** Where focus starts (a confirmation passes its Cancel). Pass a stable useRef: a new
    *  object on every render would close and reopen the window each time. */
   initialFocus?: RefObject<HTMLElement | null>;
+  /** A request runs (#360): the window can't be closed — ✕ disabled, Escape and the backdrop
+   *  ignored — until it ends. */
+  closeDisabled?: boolean;
   children: ReactNode;
 };
 
@@ -34,7 +38,8 @@ export function Dialog({ open, ...props }: DialogProps & { open: boolean }) {
   return open ? <OpenDialog {...props} /> : null;
 }
 
-function OpenDialog({ onClose, title, size = 'sm', initialFocus, children }: DialogProps) {
+function OpenDialog({ onClose: close, title, size = 'sm', initialFocus, closeDisabled = false, children }: DialogProps) {
+  const onClose = () => { if (!closeDisabled) close(); };
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pressedOnBackdrop = useRef(false);
   const releasedOnBackdrop = useRef(false);
@@ -69,7 +74,8 @@ function OpenDialog({ onClose, title, size = 'sm', initialFocus, children }: Dia
         if (e.target === e.currentTarget && pressedOnBackdrop.current && releasedOnBackdrop.current) onClose();
       }}
       onKeyDown={e => {
-        if (e.key !== 'Escape') return;
+        // An Escape already used (a field's list closing, #360) is not this window's.
+        if (e.key !== 'Escape' || e.defaultPrevented) return;
         e.preventDefault(); // used up: one Escape closes one thing
         onClose();
       }}
@@ -81,9 +87,10 @@ function OpenDialog({ onClose, title, size = 'sm', initialFocus, children }: Dia
       <div className="p-inside-xl">
         <div className="mb-between-md flex items-center justify-between gap-between-md">
           <h2 id={titleId} className="text-lg font-semibold text-text">{title}</h2>
-          <CloseButton label="Close" onClick={onClose} className="-my-between-xs -mr-between-sm" />
+          <CloseButton label="Close" onClick={onClose} disabled={closeDisabled} className="-my-between-xs -mr-between-sm" />
         </div>
-        {children}
+        {/* #360: a type-to-filter field's list is drawn here, above the page like the window. */}
+        <ComboboxListHost>{children}</ComboboxListHost>
       </div>
     </dialog>
   );

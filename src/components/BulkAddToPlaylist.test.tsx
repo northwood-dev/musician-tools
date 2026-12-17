@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { BulkAddToPlaylist } from './BulkAddToPlaylist';
 import type { PlaylistsLoadStatus } from './PlaylistsLoadMessage';
 
-// #364 / #360: the Songlist's bulk Add to playlist — playlists picked by typing, as pills. The
+// #364 / #360: the Songlist's bulk Add to playlist — a window where playlists are picked by
+// typing, as pills. The
 // page tests (SongsBulkPlaylistPicker) cover it in place; these pin the component's own contract.
 type P = { uid: string; name: string; songUids: string[] };
 const PLAYLISTS: P[] = [
@@ -21,6 +22,7 @@ function Harness({ onAdd = () => {}, onCreate = async () => null, disabled = fal
     <BulkAddToPlaylist
       open={open}
       onOpenChange={setOpen}
+      songCount={2}
       playlists={playlists}
       playlistsLoadStatus={status}
       onRetryPlaylists={() => {}}
@@ -32,6 +34,7 @@ function Harness({ onAdd = () => {}, onCreate = async () => null, disabled = fal
 }
 
 const field = () => screen.getByRole('combobox', { name: 'Playlists to add to' });
+const theWindow = () => screen.queryByRole('dialog', { name: 'Add 2 songs to playlists' });
 const pill = (name: string) => screen.queryByRole('button', { name: `Remove ${name}` });
 const setup = async (ui: React.ReactElement) => {
   const user = userEvent.setup();
@@ -95,27 +98,27 @@ test('a create that failed adds no pill and keeps the text to try again', async 
   expect(field()).toHaveValue('Jazz');
 });
 
-test('picks go with the panel: reopened, it is blank (#33)', async () => {
+test('picks go with the window: reopened, it is blank (#33)', async () => {
   const { user } = await setup(<Harness />);
   await user.click(field());
   await user.click(screen.getByRole('option', { name: 'Warmups' }));
   await user.click(screen.getByRole('button', { name: 'Cancel' }));
-  expect(screen.queryByText('Select playlists')).not.toBeInTheDocument();
+  expect(theWindow()).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Add to playlist' }));
   expect(pill('Warmups')).not.toBeInTheDocument();
 });
 
-test('Escape in the field closes its list first, then the panel; the picks stay meanwhile', async () => {
+test('Escape in the field closes its list first, then the window; the picks stay meanwhile', async () => {
   const { user } = await setup(<Harness />);
   await user.click(field());
   await user.click(screen.getByRole('option', { name: 'Warmups' }));
   await user.type(field(), 'gig');
   expect(field()).toHaveAttribute('aria-expanded', 'true');
   await user.keyboard('{Escape}');
-  expect(screen.getByText('Select playlists')).toBeInTheDocument();
+  expect(theWindow()).toBeInTheDocument();
   expect(pill('Warmups')).toBeInTheDocument();
   await user.keyboard('{Escape}');
-  expect(screen.queryByText('Select playlists')).not.toBeInTheDocument();
+  expect(theWindow()).not.toBeInTheDocument();
 });
 
 test('the page busy: nothing can be sent, cancelled or unpicked (#38)', async () => {
@@ -126,9 +129,9 @@ test('the page busy: nothing can be sent, cancelled or unpicked (#38)', async ()
   const { user } = await setup(<Toggle />);
   await user.click(field());
   await user.click(screen.getByRole('option', { name: 'Warmups' }));
-  // The page turns busy (a click outside would close the panel: set it as the page does).
+  // The page turns busy (the window is modal: a test button stands for the page's request).
   await user.click(screen.getByRole('button', { name: 'busy' }));
-  expect(screen.getByText('Select playlists')).toBeInTheDocument();
+  expect(theWindow()).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
@@ -140,4 +143,21 @@ test('no playlists yet: the list invites to type a name', async () => {
   const { user } = await setup(<Harness playlists={[]} />);
   await user.click(field());
   expect(screen.getByText('Type a name to create your first playlist')).toBeInTheDocument();
+});
+
+test('opens a window named for the songs, focus in the field, its list drawn inside the window', async () => {
+  const { user } = await setup(<Harness />);
+  expect(theWindow()).toBeInTheDocument();
+  expect(field()).toHaveFocus();
+  const list = await screen.findByRole('listbox');
+  // Drawn on the body, the list would sit under the modal window, inert (#360).
+  expect(theWindow()).toContainElement(list);
+  await user.click(screen.getByRole('option', { name: 'Warmups' }));
+  expect(pill('Warmups')).toBeInTheDocument();
+});
+
+test('from the Actions menu (buttonless): no button of its own', () => {
+  render(<BulkAddToPlaylist open={false} onOpenChange={() => {}} songCount={1} playlists={PLAYLISTS} playlistsLoadStatus="loaded"
+    onRetryPlaylists={() => {}} disabled={false} onAdd={() => {}} onCreate={async () => null} buttonless />);
+  expect(screen.queryByRole('button', { name: 'Add to playlist' })).toBeNull();
 });

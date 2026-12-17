@@ -1,79 +1,89 @@
-import { useRef, useState, type RefObject } from 'react';
-import { Panel } from './Panel';
+import { useRef, useState } from 'react';
+import { Dialog } from './Dialog';
 import { Combobox } from './Combobox';
 import { RemovableChip } from './Chip';
 import { PlaylistsLoadMessage, type PlaylistsLoadStatus } from './PlaylistsLoadMessage';
 import { playlistPickerOptions } from '../utils/comboboxOptions';
+import { plural } from '../utils/plural';
 import type { Playlist as SavedPlaylist } from '../services/playlistService';
 
 type Playlist = Pick<SavedPlaylist, 'uid' | 'name' | 'songUids'>;
 
 /**
- * The Songlist's bulk "Add to playlist" action (#364): the button, its panel and the playlists
- * picked in it. #360: picked by typing — the song form's field: the list filters as you type, a
- * pick becomes a pill under the field, a name matching no playlist offers to create it. The page
- * opens and closes it (one bulk panel at a time), creates a playlist, and runs the add — the page
- * is busy meanwhile, like every Songlist request; it closes the panel once added, and leaves it
- * open with its picks on a failure.
+ * The Songlist's bulk "Add to playlist" action (#364): the button and the window it opens.
+ * #360: a window in the middle of the screen, with room for the song form's field — the list
+ * filters as you type, a pick becomes a pill under the field, a name matching no playlist offers
+ * to create it. (A panel above the selection bar was tried: its list, floating over the panel,
+ * hid the panel's title and was cramped.) The page opens and closes it (one bulk action at a
+ * time), creates a playlist, and runs the add — the page is busy meanwhile, like every Songlist
+ * request; it closes the window once added, and leaves it open with its picks on a failure.
  */
 export function BulkAddToPlaylist({
   open,
   onOpenChange,
+  songCount,
   playlists,
   playlistsLoadStatus,
   onRetryPlaylists,
   disabled,
   onAdd,
   onCreate,
-  anchor,
+  buttonless = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The songs selected: the window's title counts them. */
+  songCount: number;
   playlists: Playlist[];
   playlistsLoadStatus: PlaylistsLoadStatus;
   onRetryPlaylists: () => void;
-  /** The page is loading or saving: nothing can be sent, and the panel stays put (#38). */
+  /** The page is loading or saving: nothing can be sent, and the window stays put (#38). */
   disabled: boolean;
   onAdd: (playlistUids: string[]) => void;
   /** Creates an empty playlist of that name: the one created (or the one already named so), or
    *  null when it failed (the page says so). */
   onCreate: (name: string) => Promise<Playlist | null>;
-  /** #362: moved into the selection bar's Actions menu, it opens at the Actions button. */
-  anchor?: RefObject<HTMLElement | null>;
+  /** #362: moved into the selection bar's Actions menu: no button of its own, the menu opens it. */
+  buttonless?: boolean;
 }) {
   const close = () => onOpenChange(false);
-  // Closes like its ✕ on an outside press or Escape, and like its ✕ not while the page is busy
-  // (#38): the Panel brick (Radix Popover, #315) gives the behaviour.
+  const field = useRef<HTMLInputElement>(null);
   return (
-    <Panel
-      open={open}
-      onOpenChange={onOpenChange}
-      blocked={disabled}
-      // #351: a secondary action of the selection bar, stuck at the bottom: it opens upward.
-      side="top"
-      anchor={anchor}
-      trigger={<button type="button" className="btn-secondary" disabled={disabled}>Add to playlist</button>}
-      title="Select playlists"
-      onClose={close}
-      closeDisabled={disabled}
-    >
-      <PlaylistPicks
-        playlists={playlists}
-        playlistsLoadStatus={playlistsLoadStatus}
-        onRetryPlaylists={onRetryPlaylists}
-        disabled={disabled}
-        onCancel={close}
-        onAdd={onAdd}
-        onCreate={onCreate}
-      />
-    </Panel>
+    <>
+      {!buttonless && (
+        <button type="button" className="btn-secondary" onClick={() => onOpenChange(true)} disabled={disabled} aria-haspopup="dialog">
+          Add to playlist
+        </button>
+      )}
+      {/* Escape and a click on the backdrop close it like its ✕, and like its ✕ not while the
+          page is busy (#38). Focus starts in the field: its list opens on the playlists. */}
+      <Dialog
+        open={open}
+        onClose={close}
+        title={`Add ${songCount} ${plural(songCount, 'song')} to playlists`}
+        size="md"
+        initialFocus={field}
+        closeDisabled={disabled}
+      >
+        <PlaylistPicks
+          playlists={playlists}
+          playlistsLoadStatus={playlistsLoadStatus}
+          onRetryPlaylists={onRetryPlaylists}
+          disabled={disabled}
+          onCancel={close}
+          onAdd={onAdd}
+          onCreate={onCreate}
+          fieldRef={field}
+        />
+      </Dialog>
+    </>
   );
 }
 
-// The picks live here, inside the panel's content: it unmounts whenever the panel closes, however
-// it closes (✕, Cancel, the other bulk panel opening, the selection emptied), so playlists left
+// The picks live here, inside the window: it unmounts whenever the window closes, however
+// it closes (✕, Cancel, Escape, the selection emptied), so playlists left
 // picked never apply to a later, unrelated selection (#33).
-function PlaylistPicks({ playlists, playlistsLoadStatus, onRetryPlaylists, disabled, onCancel, onAdd, onCreate }: {
+function PlaylistPicks({ playlists, playlistsLoadStatus, onRetryPlaylists, disabled, onCancel, onAdd, onCreate, fieldRef }: {
   playlists: Playlist[];
   playlistsLoadStatus: PlaylistsLoadStatus;
   onRetryPlaylists: () => void;
@@ -81,6 +91,7 @@ function PlaylistPicks({ playlists, playlistsLoadStatus, onRetryPlaylists, disab
   onCancel: () => void;
   onAdd: (playlistUids: string[]) => void;
   onCreate: (name: string) => Promise<Playlist | null>;
+  fieldRef: React.Ref<HTMLInputElement>;
 }) {
   const [text, setText] = useState('');
   // In the order picked.
@@ -108,8 +119,8 @@ function PlaylistPicks({ playlists, playlistsLoadStatus, onRetryPlaylists, disab
     <>
       <Combobox
         aria-label="Playlists to add to"
-        // Shorter than the song form's: the panel is 18rem wide.
-        placeholder="Search or create a playlist"
+        placeholder="Search, select or create a playlist"
+        inputRef={fieldRef}
         value={text}
         onValueChange={setText}
         options={playlistPickerOptions(playlists, new Set(picked), text)}
@@ -134,7 +145,7 @@ function PlaylistPicks({ playlists, playlistsLoadStatus, onRetryPlaylists, disab
           ))}
         </div>
       )}
-      <div className="mt-between-md flex justify-end gap-between-sm">
+      <div className="mt-between-xl flex justify-end gap-between-sm">
         <button type="button" className="btn-secondary" onClick={onCancel} disabled={disabled}>
           Cancel
         </button>

@@ -1,5 +1,5 @@
 import * as Ariakit from '@ariakit/react';
-import { Fragment, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { cn } from '../utils/cn';
 
 // The type-to-filter brick (#313): a field you type in, with a list of options under it.
@@ -55,10 +55,33 @@ interface ComboboxProps {
   listLabel?: string;
   onFocus?: (event: FocusEvent<HTMLInputElement>) => void;
   onBlur?: (event: FocusEvent<HTMLInputElement>) => void;
+  // The field itself (a window putting its focus there on open).
+  inputRef?: Ref<HTMLInputElement>;
 }
 
-export function Combobox({ value, onValueChange, options, onPick, openOnFocus = false, emptyMessage, className, listLabel, onFocus, ...field }: ComboboxProps) {
+// #360: a list drawn on the body would sit under a modal window (the browser's top layer) and be
+// inert there. Inside a <Dialog>, the lists are drawn in the window itself, fixed to the screen
+// (the window scrolls its own content: an absolute list would be clipped by it).
+const InListHost = createContext(false);
+export function ComboboxListHost({ children }: { children: ReactNode }) {
+  const [root] = useState(() => document.createElement('div'));
+  const host = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const parent = host.current;
+    parent?.appendChild(root);
+    return () => { root.remove(); };
+  }, [root]);
+  return (
+    <InListHost.Provider value>
+      <Ariakit.PortalContext.Provider value={root}>{children}</Ariakit.PortalContext.Provider>
+      <div ref={host} />
+    </InListHost.Provider>
+  );
+}
+
+export function Combobox({ value, onValueChange, options, onPick, openOnFocus = false, emptyMessage, className, listLabel, onFocus, inputRef, ...field }: ComboboxProps) {
   const [open, setOpen] = useState(false);
+  const inListHost = useContext(InListHost);
   // Open with nothing to show is closed: no empty list, aria-expanded false, Escape free.
   const hasContent = options.length > 0 || emptyMessage !== undefined;
   const shown = open && hasContent;
@@ -78,6 +101,7 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
     <Ariakit.ComboboxProvider store={store}>
       <Ariakit.Combobox
         {...field}
+        ref={inputRef}
         className={cn('input-base', className)}
         autoComplete="off"
         onFocus={(e: FocusEvent<HTMLInputElement>) => { onFocus?.(e); if (openOnFocus) setOpen(true); }}
@@ -104,7 +128,7 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
       />
       {/* A list with nothing to show is never drawn. */}
       {hasContent && (
-      <Ariakit.ComboboxPopover aria-label={listLabel} gutter={4} sameWidth portal unmountOnHide className="z-50 max-h-96 overflow-y-auto p-inside-sm listbox-surface">
+      <Ariakit.ComboboxPopover aria-label={listLabel} gutter={4} sameWidth portal fixed={inListHost} unmountOnHide className="z-50 max-h-96 overflow-y-auto p-inside-sm listbox-surface">
         {runsOf(options).map((run, r) => {
           const items = run.options.map((option, i) => (
             <Ariakit.ComboboxItem
