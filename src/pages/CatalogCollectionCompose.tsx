@@ -444,7 +444,8 @@ export default function CatalogCollectionCompose() {
             count={selection.size}
             noun="entry"
             nounPlural="entries"
-            onClear={() => selection.clear()}
+            // like every selection gesture here, the ✕ closes the last removal's recap
+            onClear={() => { setRemoveRecap(null); selection.clear(); }}
             busy={removing || deleting}
             destructive={{ label: 'Remove selected', onSelect: () => setConfirmRemoveOpen(true), disabled: removing || deleting || confirmOpen }}
           />

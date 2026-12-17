@@ -74,7 +74,6 @@ export interface BulkActionBarProps extends Common {
   busy?: boolean;
 }
 
-
 const ACTIONS_LABEL = 'Actions';
 
 function Dots() {

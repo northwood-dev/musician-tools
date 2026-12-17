@@ -40,7 +40,7 @@ const ADD_CONCURRENCY = 4;
 
 // Outcome of a bulk "Add to collection", kept OUTSIDE <BulkActionBar>: the bar unmounts
 // itself at zero selection and a fully successful batch empties the selection, so a
-// recap living in its children would vanish exactly when it must be read.
+// recap living inside it would vanish exactly when it must be read.
 interface AddRecap {
   collectionName: string;
   added: number;
@@ -387,11 +387,10 @@ export default function CatalogManage() {
     setConfirmOpen(false);
   };
 
-  // #363: the selection bar (#351), stuck at the bottom of the list. Placed between the list and
-  // the pagination; with no rows to show under the results, so the ✕ Clear selection stays within
-  // reach of a selection that survives pagination and a search change (an entry left ticked by a
-  // failed batch can scroll out of reach).
-  const listShown = !error && !!data && data.items.length > 0;
+  // #363: the selection bar (#351), stuck at the bottom of the list. One place, under the results
+  // and before the pagination, rows or not: the ✕ Clear selection stays within reach of a
+  // selection that survives pagination and a search change (an entry left ticked by a failed
+  // batch can scroll out of reach), and the bar is never remounted.
   const selectionBar = (
     <BulkActionBar
       count={selected.size}
@@ -404,64 +403,64 @@ export default function CatalogManage() {
       // close the panel like its ✕ (#38): the Panel brick (Radix Popover, #315) gives the
       // behaviour; it opens above the bar (#351).
       primary={
-            <Panel
-              open={addMenuOpen}
-              side="top"
-              onOpenChange={next => (next ? openAddMenu() : setAddMenuOpen(false))}
-              trigger={<button type="button" className="btn-primary" disabled={adding || deleting}>Add to collection</button>}
-              title="Select a collection"
-              onClose={() => setAddMenuOpen(false)}
-            >
-              {menuError ? (
-                <div className="text-sm text-text-muted">
-                  Couldn't load the collections.{' '}
-                  <button type="button" className="btn-link" onClick={loadMenuCollections}>Retry</button>
-                </div>
-              ) : menuCollections === null ? (
-                <p className="text-sm text-text-subtle">Loading…</p>
-              ) : menuCollections.length === 0 ? (
-                <p className="text-sm text-text-subtle">
-                  No collections yet.{' '}
-                  <button type="button" className="btn-link" onClick={() => patchParams({ tab: 'collections' })}>
-                    Create one
+        <Panel
+          open={addMenuOpen}
+          side="top"
+          onOpenChange={next => (next ? openAddMenu() : setAddMenuOpen(false))}
+          trigger={<button type="button" className="btn-primary" disabled={adding || deleting}>Add to collection</button>}
+          title="Select a collection"
+          onClose={() => setAddMenuOpen(false)}
+        >
+          {menuError ? (
+            <div className="text-sm text-text-muted">
+              Couldn't load the collections.{' '}
+              <button type="button" className="btn-link" onClick={loadMenuCollections}>Retry</button>
+            </div>
+          ) : menuCollections === null ? (
+            <p className="text-sm text-text-subtle">Loading…</p>
+          ) : menuCollections.length === 0 ? (
+            <p className="text-sm text-text-subtle">
+              No collections yet.{' '}
+              <button type="button" className="btn-link" onClick={() => patchParams({ tab: 'collections' })}>
+                Create one
+              </button>
+            </p>
+          ) : (
+            <>
+              <div className="max-h-48 overflow-y-auto flex flex-col gap-between-xs mb-between-md">
+                {menuCollections.map(c => (
+                  <button
+                    key={c.uid}
+                    type="button"
+                    aria-pressed={pickedCollection === c.uid}
+                    className={cn('w-full flex items-center justify-between gap-between-sm text-left p-inside-sm rounded-sm min-h-tap-target', pickedCollection === c.uid ? 'bg-accent-soft' : 'hover:bg-surface-hover')}
+                    onClick={() => setPickedCollection(c.uid)}
+                  >
+                    <span className="text-sm text-text truncate">{c.name}</span>
+                    <span className="shrink-0 text-xs text-text-subtle">{c.songCount}</span>
                   </button>
-                </p>
-              ) : (
-                <>
-                  <div className="max-h-48 overflow-y-auto flex flex-col gap-between-xs mb-between-md">
-                    {menuCollections.map(c => (
-                      <button
-                        key={c.uid}
-                        type="button"
-                        aria-pressed={pickedCollection === c.uid}
-                        className={cn('w-full flex items-center justify-between gap-between-sm text-left p-inside-sm rounded-sm min-h-tap-target', pickedCollection === c.uid ? 'bg-accent-soft' : 'hover:bg-surface-hover')}
-                        onClick={() => setPickedCollection(c.uid)}
-                      >
-                        <span className="text-sm text-text truncate">{c.name}</span>
-                        <span className="shrink-0 text-xs text-text-subtle">{c.songCount}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex justify-end gap-between-sm">
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={() => setAddMenuOpen(false)}
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      onClick={handleAddSelectedToCollection}
-                      disabled={!pickedCollection || adding}
-                    >
-                      {adding ? 'Adding…' : 'Add'}
-                    </button>
-                  </div>
-                </>
-              )}
-            </Panel>
+                ))}
+              </div>
+              <div className="flex justify-end gap-between-sm">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setAddMenuOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={handleAddSelectedToCollection}
+                  disabled={!pickedCollection || adding}
+                >
+                  {adding ? 'Adding…' : 'Add'}
+                </button>
+              </div>
+            </>
+          )}
+        </Panel>
       }
     />
   );
@@ -545,7 +544,6 @@ export default function CatalogManage() {
           value={searchInput}
           onChange={e => setSearchInput(e.target.value)}
         />
-
 
         {/* Recap of the last bulk add. Deliberately a SIBLING of the bar, not a child:
             the bar unmounts at zero selection and a fully successful batch empties the
@@ -658,13 +656,14 @@ export default function CatalogManage() {
                     </tbody>
                   </table>
                 </Card>
-                {listShown && selectionBar}
-                <Pagination page={page} totalPages={totalPages} onPageChange={p => patchParams({ page: String(p) })} />
               </>
             )}
           </div>
         )}
-        {!listShown && selectionBar}
+        {selectionBar}
+        {!error && data && data.items.length > 0 && (
+          <Pagination page={page} totalPages={totalPages} onPageChange={p => patchParams({ page: String(p) })} />
+        )}
         </>)}
       </Tabs>
 

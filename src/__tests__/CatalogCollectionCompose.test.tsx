@@ -161,8 +161,8 @@ test('the bulk bar shows up on selection and removes the selected members', asyn
   cat.getCollection.mockResolvedValue(twoMembers);
   renderCompose();
   await screen.findByText('Rock 90s');
-  // #363: no bar (its Actions menu holds Remove selected)
-  expect(screen.queryByRole('button', { name: 'Actions' })).toBeNull();
+  // #363: no bar
+  expect(screen.queryByText(/(entry|entries) selected/)).toBeNull();
 
   await removeBoth();
 
@@ -362,4 +362,22 @@ test('#363: no blue action; Actions holds Remove selected, in red', async () => 
   expect(await screen.findByRole('menuitem', { name: 'Remove selected' })).toHaveClass('text-danger');
   fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+});
+
+// #363 review: the bar's ✕ is a selection gesture like the others here: it closes the recap.
+test('#363: the ✕ Clear selection unticks the failed member and closes the recap', async () => {
+  cat.getCollection.mockResolvedValue(twoMembers);
+  cat.removeSongFromCollection.mockImplementation(async (_c: string, uid: string) => {
+    if (uid === 's2') throw new Error('boom');
+  });
+  renderCompose();
+  await screen.findByText('Rock 90s');
+  await removeBoth();
+  await screen.findByRole('alert', { name: 'Bulk action result' });
+  expect(screen.getByText('1 entry selected')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+  expect(screen.queryByText(/selected$/)).toBeNull();
+  expect(screen.getByLabelText('Select Radiohead — Creep')).not.toBeChecked();
+  await waitFor(() => expect(screen.queryByRole('alert', { name: 'Bulk action result' })).toBeNull());
 });

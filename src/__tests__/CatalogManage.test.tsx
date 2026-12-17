@@ -101,8 +101,8 @@ test('clicking a row opens that entry for editing', async () => {
 test('the bulk bar appears only when entries are selected', async () => {
   renderManage();
   await screen.findByText('Zombie');
-  // #363: no bar (its Actions menu holds Delete selected)
-  expect(screen.queryByRole('button', { name: 'Actions' })).toBeNull();
+  // #363: no bar
+  expect(screen.queryByText(/(entry|entries) selected/)).toBeNull();
 
   fireEvent.click(screen.getByLabelText('Select The Cranberries — Zombie'));
   expect(screen.getByText('1 entry selected')).toBeInTheDocument();
@@ -225,6 +225,9 @@ test('an out-of-range page offers a way back to the first page', async () => {
 // Story 22.2 — bulk "Add to collection"
 // ---------------------------------------------------------------------------
 
+// Add to collection is the bar's primary action: it never moves into the Actions menu, so it is
+// clicked directly (through bulkAction, the await would let the collections' load settle outside
+// act). Delete selected, always in the menu, goes through bulkAction.
 const twoCollections = [
   { uid: 'col-1', name: 'Beginner classics', songCount: 3 },
   { uid: 'col-2', name: 'Halloween', songCount: 0 },
@@ -296,8 +299,8 @@ test('a successful add reports it and clears the selection', async () => {
   expect(cat.addSongToCollection).toHaveBeenCalledWith('col-1', 'c2');
   expect(await screen.findByText(/2 added/)).toBeInTheDocument();
   // Everything succeeded -> nothing stays selected, and the bar is gone...
-  // #363: no bar (its Actions menu holds Delete selected)
-  expect(screen.queryByRole('button', { name: 'Actions' })).toBeNull();
+  // #363: no bar
+  expect(screen.queryByText(/(entry|entries) selected/)).toBeNull();
   // ...but the recap SURVIVES it (it does not live inside the bar).
   expect(screen.getByRole('status', { name: 'Bulk action result' })).toHaveTextContent(/2 added/);
 });
@@ -578,4 +581,32 @@ test('#363: Add to collection is the blue action opening above; Actions holds De
   fireEvent.click(add);
   await screen.findByRole('button', { name: /Beginner classics/ });
   expect(document.querySelector('[data-radix-popper-content-wrapper] [data-side]')).toHaveAttribute('data-side', 'top');
+});
+
+// #363 review: the bar has one place, under the results and before the pagination, rows or not.
+describe('#363: where the bar sits', () => {
+  test('before the pagination', async () => {
+    cat.listCatalog.mockResolvedValue({ ...twoEntries, total: 26 });
+    renderManage();
+    await screen.findByText('Zombie');
+    fireEvent.click(screen.getByLabelText('Select all'));
+    const bar = screen.getByRole('button', { name: 'Clear selection' }).closest('.sticky')!;
+    expect(bar.compareDocumentPosition(screen.getByRole('button', { name: 'Next' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // A search drops the selection here (QA 2026-08-10); paging keeps it, so a page with no rows
+  // can show under a selection made on another one.
+  test('a page with no rows keeps the bar and its ✕ for the entries still selected', async () => {
+    cat.listCatalog.mockResolvedValue({ ...twoEntries, total: 26 });
+    renderManage();
+    await screen.findByText('Zombie');
+    fireEvent.click(screen.getByLabelText('Select all'));
+
+    cat.listCatalog.mockResolvedValue({ items: [], total: 26, page: 2, limit: 24 });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByText('This page is empty.');
+    expect(screen.getByText('2 entries selected')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+    expect(screen.queryByText(/entries selected/)).toBeNull();
+  });
 });

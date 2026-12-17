@@ -185,9 +185,9 @@ export default function Catalog() {
     else selection.addMany(selectableUids);
   };
 
-  // #363: the selection bar (#351), stuck at the bottom of the list. Placed between the list and
-  // the pagination; with no rows to show (no matches, a failed refetch) under the results, so the
-  // ✕ Clear selection stays within reach of a selection that survives pagination.
+  // #363: the selection bar (#351), stuck at the bottom of the list. One place, under the results
+  // and before the pagination, rows or not (no matches, a failed refetch): the ✕ Clear selection
+  // stays within reach of a selection that survives pagination, and the bar is never remounted.
   const selectionBar = (
     <BulkActionBar
       count={selection.size}
@@ -206,7 +206,6 @@ export default function Catalog() {
       }
     />
   );
-  const listShown = !error && !!data && data.items.length > 0;
 
   return (
     <Page width="wide" title="Catalog">
@@ -305,13 +304,14 @@ export default function Catalog() {
                     onGone={uid => { markGone([uid]); selection.removeMany([uid]); }}
                   />
                 : <EmptyState>This page is empty — go back to a previous page.</EmptyState>}
-              {listShown && selectionBar}
-              <Pagination page={page} totalPages={totalPages} onPageChange={p => patchParams({ page: String(p) })} />
             </>
           )}
         </div>
       )}
-      {!listShown && selectionBar}
+      {selectionBar}
+      {!error && data && data.total > 0 && (
+        <Pagination page={page} totalPages={totalPages} onPageChange={p => patchParams({ page: String(p) })} />
+      )}
 
       <ConfirmDialog
         isOpen={confirmAddOpen}

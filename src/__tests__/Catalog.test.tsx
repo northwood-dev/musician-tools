@@ -6,6 +6,7 @@ import Catalog from '../pages/Catalog';
 import { catalogService } from '../services/catalogService';
 import type { CatalogSong } from '../services/catalogService';
 import type { Song } from '../services/songService';
+import { bulkAction } from '../test/bulkAction';
 
 jest.mock('../services/catalogService', () => {
   const actual = jest.requireActual('../services/catalogService');
@@ -167,7 +168,7 @@ const renderCatalog = () => render(<MemoryRouter future={ROUTER_FUTURE} initialE
 
 const addBoth = async () => {
   fireEvent.click(screen.getByLabelText('Select all'));
-  fireEvent.click(screen.getByRole('button', { name: 'Add selected to my songlist' }));
+  await bulkAction('Add selected to my songlist');
   fireEvent.click(await screen.findByRole('button', { name: 'Add to my songlist' }));
 };
 
@@ -184,9 +185,9 @@ test.each([
 });
 
 describe('#34: bulk add with the chosen instrument', () => {
-  const openBulkAdd = () => {
+  const openBulkAdd = async () => {
     fireEvent.click(screen.getByLabelText('Select all'));
-    fireEvent.click(screen.getByRole('button', { name: 'Add selected to my songlist' }));
+    await bulkAction('Add selected to my songlist');
   };
 
   beforeEach(() => {
@@ -199,7 +200,7 @@ describe('#34: bulk add with the chosen instrument', () => {
     renderCatalog();
     await screen.findByText('Zombie');
 
-    openBulkAdd();
+    await openBulkAdd();
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('Added as Bass. Songs already in your songlist keep their instrument.');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add to my songlist' }));
@@ -213,7 +214,7 @@ describe('#34: bulk add with the chosen instrument', () => {
     renderCatalog();
     await screen.findByText('Zombie');
 
-    openBulkAdd();
+    await openBulkAdd();
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('Added with no instrument. Songs already in your songlist keep their instrument.');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add to my songlist' }));
@@ -228,7 +229,7 @@ describe('#34: bulk add with the chosen instrument', () => {
     renderCatalog();
     await screen.findByText('Zombie');
 
-    openBulkAdd();
+    await openBulkAdd();
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Add to my songlist' }));
 
     await waitFor(() => expect(screen.getByLabelText('Add as')).toBeDisabled());
@@ -240,7 +241,7 @@ describe('#34: bulk add with the chosen instrument', () => {
     renderCatalog();
     await screen.findByText('Zombie');
 
-    openBulkAdd();
+    await openBulkAdd();
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(svc.addToSonglist).not.toHaveBeenCalled();
@@ -255,13 +256,13 @@ describe('#34: bulk add with the chosen instrument', () => {
     renderCatalog();
     await screen.findByText('Zombie');
 
-    openBulkAdd();
+    await openBulkAdd();
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Add to my songlist' }));
     await screen.findByText(/2 failed/);
 
     svc.addToSonglist.mockClear();
     await chooseOption(screen.getByLabelText('Add as'), 'Guitar');
-    fireEvent.click(screen.getByRole('button', { name: 'Add selected to my songlist' }));
+    await bulkAction('Add selected to my songlist');
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('Added as Guitar.');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add to my songlist' }));
@@ -632,4 +633,31 @@ test('#363: the bar follows the list; Add selected is the blue action, no Action
   fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
   expect(screen.queryByText(/songs? selected/)).toBeNull();
   expect(screen.getByLabelText('Select The Cranberries — Zombie')).not.toBeChecked();
+});
+
+// #363 review: the bar has one place, under the results and before the pagination, rows or not.
+describe('#363: where the bar sits', () => {
+  test('before the pagination', async () => {
+    svc.listCatalog.mockResolvedValue({ items: twoRows as never, total: 30, page: 1, limit: 24 });
+    renderCatalog();
+    await screen.findByText('Zombie');
+    fireEvent.click(screen.getByLabelText('Select all'));
+    const bar = screen.getByRole('button', { name: 'Clear selection' }).closest('.sticky')!;
+    const next = screen.getByRole('button', { name: 'Next' });
+    expect(bar.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  test('a page with no rows keeps the bar and its ✕ for a selection made elsewhere', async () => {
+    svc.listCatalog.mockResolvedValue({ items: twoRows as never, total: 30, page: 1, limit: 24 });
+    renderCatalog();
+    await screen.findByText('Zombie');
+    fireEvent.click(screen.getByLabelText('Select all'));
+
+    svc.listCatalog.mockResolvedValue({ items: [] as never, total: 30, page: 2, limit: 24 });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await screen.findByText('This page is empty — go back to a previous page.');
+    expect(screen.getByText('2 songs selected')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+    expect(screen.queryByText(/songs? selected/)).toBeNull();
+  });
 });
