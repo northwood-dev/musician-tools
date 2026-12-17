@@ -155,13 +155,13 @@ function Songs() {
   // playlist live in its panel, gone whenever it closes (#364).
   const [bulkPlaylistOpen, setBulkPlaylistOpen] = useState(false);
   const [bulkInstrumentOpen, setBulkInstrumentOpen] = useState(false);
-  const closeBulkPlaylistPicker = () => setBulkPlaylistOpen(false);
+  const closeBulkPlaylistPanel = () => setBulkPlaylistOpen(false);
   const setBulkPlaylistPanel = (open: boolean) => {
     if (open) setBulkInstrumentOpen(false);
     setBulkPlaylistOpen(open);
   };
   const setBulkInstrumentPanel = (open: boolean) => {
-    if (open) closeBulkPlaylistPicker();
+    if (open) closeBulkPlaylistPanel();
     setBulkInstrumentOpen(open);
   };
   // The selection is restored from the browser, so it can name songs that no longer exist
@@ -177,7 +177,7 @@ function Songs() {
   // One rule for every way of emptying the selection (#33): checkmarks left in the picker
   // must never apply to a later, unrelated selection.
   useEffect(() => {
-    if (selectedSongs.size === 0) closeBulkPlaylistPicker();
+    if (selectedSongs.size === 0) closeBulkPlaylistPanel();
   }, [selectedSongs.size]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   // A message that goes away by itself after 2.5 s.
@@ -1595,7 +1595,7 @@ function Songs() {
 
   const handleApplySelectedToPlaylists = async (playlistUids: string[]) => {
     if (playlistUids.length === 0 || selectedSongs.size === 0) {
-      closeBulkPlaylistPicker();
+      closeBulkPlaylistPanel();
       return;
     }
 
@@ -1615,7 +1615,7 @@ function Songs() {
       // Refresh playlists locally so counts reflect the change
       await loadPlaylists();
 
-      closeBulkPlaylistPicker();
+      closeBulkPlaylistPanel();
       showToast('Added to playlist');
     } catch (err) {
       setError('Error while adding to playlists');
@@ -2140,7 +2140,7 @@ function Songs() {
               playlists={playlists}
               playlistsLoadStatus={playlistsLoadStatus}
               onRetryPlaylists={() => { void loadPlaylists(); }}
-              busy={loading}
+              disabled={loading}
               onAdd={uids => { void handleApplySelectedToPlaylists(uids); }}
             />
           ),

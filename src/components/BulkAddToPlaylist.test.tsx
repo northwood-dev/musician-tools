@@ -12,8 +12,8 @@ const PLAYLISTS = [
   { uid: 'p2', name: 'Gig set', songUids: [] },
 ];
 
-function Harness({ onAdd = () => {}, busy = false, playlists = PLAYLISTS, status = 'loaded' as PlaylistsLoadStatus }: {
-  onAdd?: (uids: string[]) => void; busy?: boolean; playlists?: typeof PLAYLISTS; status?: PlaylistsLoadStatus;
+function Harness({ onAdd = () => {}, disabled = false, playlists = PLAYLISTS, status = 'loaded' as PlaylistsLoadStatus }: {
+  onAdd?: (uids: string[]) => void; disabled?: boolean; playlists?: typeof PLAYLISTS; status?: PlaylistsLoadStatus;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -24,7 +24,7 @@ function Harness({ onAdd = () => {}, busy = false, playlists = PLAYLISTS, status
         playlists={playlists}
         playlistsLoadStatus={status}
         onRetryPlaylists={() => {}}
-        busy={busy}
+        disabled={disabled}
         onAdd={onAdd}
       />
     </MemoryRouter>
@@ -56,9 +56,16 @@ test('ticks go with the panel: reopened, it is blank (#33)', () => {
   expect(box('Warmups')).not.toBeChecked();
 });
 
-test('busy: nothing can be sent or cancelled', () => {
-  render(<Harness busy />);
+test('the page busy: nothing can be opened, sent or cancelled (#38)', () => {
+  const { rerender } = render(<Harness />);
+  openPanel();
+  fireEvent.click(box('Warmups'));
+  rerender(<Harness disabled />);
+  expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Add to playlist' })).toBeDisabled();
+  expect(box('Warmups')).toBeChecked();
 });
 
 test('no playlists yet: a link to create one', () => {
