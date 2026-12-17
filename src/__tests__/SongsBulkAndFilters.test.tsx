@@ -397,7 +397,8 @@ describe('#149: the bulk panels are disclosures', () => {
     fireEvent.click(button);
     await screen.findByText('Select playlists');
     pointsToItsPanel(button);
-    expect(within(document.getElementById(button.getAttribute('aria-controls')!)!).getByRole('link', { name: 'Create one' })).toBeInTheDocument();
+    // #360: the panel's field (the "Create one" link went: a name typed creates the playlist).
+    expect(within(document.getElementById(button.getAttribute('aria-controls')!)!).getByRole('combobox', { name: 'Playlists to add to' })).toBeInTheDocument();
   });
 });
 

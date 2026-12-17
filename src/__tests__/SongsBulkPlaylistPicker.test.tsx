@@ -1,4 +1,5 @@
 import { act, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { renderSongs } from '../test/renderSongs';
 import { pressOutside } from '../test/pressOutside';
 
@@ -28,13 +29,15 @@ jest.mock('../services/songPlayService', () => ({
 }));
 
 jest.mock('../services/playlistService', () => ({
+  ...jest.requireActual('../services/playlistService'),
   playlistService: {
     getAllPlaylists: jest.fn(),
     addSongToPlaylist: jest.fn(),
+    createPlaylist: jest.fn(),
   },
 }));
 
-import { playlistService } from '../services/playlistService';
+import { playlistService, PlaylistConflictError } from '../services/playlistService';
 import { songService } from '../services/songService';
 import { bulkAction } from '../test/bulkAction';
 
@@ -54,19 +57,27 @@ const openPicker = async () => {
   await screen.findByText('Select playlists');
 };
 
-const playlistBox = (name: string) => screen.getByRole('checkbox', { name: new RegExp(name) });
+// #360: playlists are picked by typing in the panel's <Combobox> (driven like a user, with
+// user-event); a pick shows as a pill, "Remove {name}".
+const playlistField = () => screen.getByRole('combobox', { name: 'Playlists to add to' });
+const pickPlaylist = async (name: string) => {
+  const user = userEvent.setup();
+  await user.click(playlistField());
+  await user.click(await screen.findByRole('option', { name }));
+};
+const isPicked = (name: string) => screen.queryByRole('button', { name: `Remove ${name}` }) !== null;
 
 const pickWarmups = async () => {
   renderSongs();
   await selectSong('Alpha');
   await openPicker();
-  fireEvent.click(playlistBox('Warmups'));
+  await pickPlaylist('Warmups');
 };
 
 const expectPickerClosedAndBlank = async () => {
   expect(screen.queryByText('Select playlists')).not.toBeInTheDocument();
   await openPicker();
-  expect(playlistBox('Warmups')).not.toBeChecked();
+  expect(isPicked('Warmups')).toBe(false);
 };
 
 beforeEach(() => {
@@ -95,7 +106,7 @@ describe('#46: the picker resets when the selection becomes empty', () => {
     renderSongs();
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Select all' }));
     await openPicker();
-    fireEvent.click(playlistBox('Warmups'));
+    await pickPlaylist('Warmups');
 
     expect(screen.getByRole('checkbox', { name: 'Select all' })).toBeChecked();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select all' }));
@@ -108,6 +119,8 @@ describe('#46: the picker resets when the selection becomes empty', () => {
   test('deleting the selected songs does the same', async () => {
     await pickWarmups();
 
+    // A click on Actions is first a press outside the panel (focus sits in its field since #360).
+    await pressOutside(screen.getByRole('button', { name: 'Actions' }));
     await bulkAction('Delete selected');
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(screen.queryByText('Alpha')).not.toBeInTheDocument());
@@ -161,7 +174,7 @@ describe('#47: closing the picker without adding clears its checkmarks', () => {
 
     await selectSong('Beta');
 
-    expect(playlistBox('Warmups')).toBeChecked();
+    expect(isPicked('Warmups')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(mockedPlaylists.addSongToPlaylist).toHaveBeenCalledTimes(2));
     expect(mockedPlaylists.addSongToPlaylist).toHaveBeenCalledWith('p1', 'song-a');
@@ -186,7 +199,7 @@ describe('#47: closing the picker without adding clears its checkmarks', () => {
 
     expect(await screen.findByText('Error while adding to playlists')).toBeInTheDocument();
     expect(screen.getByText('Select playlists')).toBeInTheDocument();
-    expect(playlistBox('Warmups')).toBeChecked();
+    expect(isPicked('Warmups')).toBe(true);
   });
 });
 
@@ -207,7 +220,7 @@ describe('#33: a selection restored by the browser', () => {
 
     expect(await screen.findByText('1 song selected')).toBeInTheDocument();
     await openPicker();
-    fireEvent.click(playlistBox('Warmups'));
+    await pickPlaylist('Warmups');
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
     await waitFor(() => expect(mockedPlaylists.addSongToPlaylist).toHaveBeenCalled());
@@ -219,7 +232,7 @@ describe('#33: a selection restored by the browser', () => {
     restoreSelection(['song-a', 'ghost']);
     renderSongs();
     await openPicker();
-    fireEvent.click(playlistBox('Warmups'));
+    await pickPlaylist('Warmups');
 
     await selectSong('Alpha');
     await selectSong('Beta');
@@ -267,6 +280,7 @@ describe('#90: the panel says when playlists are loading, failed or empty', () =
 
     expect(await screen.findByRole('button', { name: 'Add to playlist' })).toBeEnabled();
     await openPicker();
+    await userEvent.setup().click(playlistField());
     expect(screen.getByText('Loading playlists…')).toBeInTheDocument();
   });
 
@@ -274,22 +288,24 @@ describe('#90: the panel says when playlists are loading, failed or empty', () =
     mockedPlaylists.getAllPlaylists.mockRejectedValue(new Error('network'));
 
     await selectAlphaAndOpen();
+    await userEvent.setup().click(playlistField());
     expect(await screen.findByText("Couldn't load your playlists")).toBeInTheDocument();
 
     mockedPlaylists.getAllPlaylists.mockResolvedValue([{ uid: 'p1', name: 'Warmups', songUids: [] }] as never);
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(await screen.findByRole('checkbox', { name: /Warmups/ })).toBeInTheDocument();
     expect(screen.queryByText("Couldn't load your playlists")).not.toBeInTheDocument();
+    await pickPlaylist('Warmups');
+    expect(isPicked('Warmups')).toBe(true);
   });
 
-  test('with no playlist yet, the panel invites to create one in My playlists', async () => {
+  test('with no playlist yet, the list invites to type a name to create the first (#360)', async () => {
     mockedPlaylists.getAllPlaylists.mockResolvedValue([] as never);
 
     await selectAlphaAndOpen();
+    await userEvent.setup().click(playlistField());
 
-    expect(await screen.findByText(/No playlists yet\./)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Create one' })).toHaveAttribute('href', '/my-playlists');
+    expect(await screen.findByText('Type a name to create your first playlist')).toBeInTheDocument();
   });
 
   test('the panel open while they load shows them as soon as they arrive', async () => {
@@ -297,17 +313,20 @@ describe('#90: the panel says when playlists are loading, failed or empty', () =
     mockedPlaylists.getAllPlaylists.mockImplementation(() => new Promise(r => { answers.push(r); }) as never);
 
     await selectAlphaAndOpen();
+    await userEvent.setup().click(playlistField());
     expect(screen.getByText('Loading playlists…')).toBeInTheDocument();
 
     await act(async () => { answers.forEach(answer => answer([{ uid: 'p1', name: 'Warmups', songUids: [] }])); });
 
-    expect(screen.getByRole('checkbox', { name: /Warmups/ })).toBeInTheDocument();
+    await pickPlaylist('Warmups');
+    expect(isPicked('Warmups')).toBe(true);
     expect(screen.queryByText('Loading playlists…')).not.toBeInTheDocument();
   });
 
   test('a Retry that fails again keeps the failure message', async () => {
     mockedPlaylists.getAllPlaylists.mockRejectedValue(new Error('network'));
     await selectAlphaAndOpen();
+    await userEvent.setup().click(playlistField());
     await screen.findByText("Couldn't load your playlists");
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -325,12 +344,11 @@ describe('#135: the Add to playlist menu closes like its ✕ on an outside click
     await expectPickerClosedAndBlank();
   });
 
-  test('ticking a playlist inside leaves it open', async () => {
+  test('picking a playlist in its list leaves it open (#360: the list is drawn outside the panel)', async () => {
     renderSongs();
     await selectSong('Alpha');
     await openPicker();
-    fireEvent.mouseDown(playlistBox('Warmups'));
-    fireEvent.click(playlistBox('Warmups'));
+    await pickPlaylist('Warmups');
     expect(screen.getByText('Select playlists')).toBeInTheDocument();
   });
 
@@ -358,5 +376,43 @@ describe('#135: the Add to playlist menu closes like its ✕ on an outside click
     expect(button).toHaveAttribute('aria-expanded', 'false');
     await openPicker();
     expect(button).toHaveAttribute('aria-expanded', 'true');
+  });
+});
+
+describe('#360: a playlist created from the panel', () => {
+  const typeName = async (name: string) => {
+    renderSongs();
+    await selectSong('Alpha');
+    await openPicker();
+    const user = userEvent.setup();
+    await user.type(playlistField(), name);
+    await user.click(await screen.findByRole('option', { name: `Create playlist "${name}"` }));
+  };
+
+  test('is created empty, picked, and Add puts the selection in it', async () => {
+    mockedPlaylists.createPlaylist.mockResolvedValue({ uid: 'p9', name: 'Jazz night', songUids: [] } as never);
+    await typeName('Jazz night');
+
+    expect(mockedPlaylists.createPlaylist).toHaveBeenCalledWith({ name: 'Jazz night', songUids: [] });
+    await waitFor(() => expect(isPicked('Jazz night')).toBe(true));
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(mockedPlaylists.addSongToPlaylist).toHaveBeenCalledWith('p9', 'song-a'));
+  });
+
+  test('a name the list did not know yet (409) picks the playlist already named so', async () => {
+    mockedPlaylists.createPlaylist.mockRejectedValue(new PlaylistConflictError({ uid: 'p7', name: 'Jazz night', songUids: [] }));
+    await typeName('Jazz night');
+
+    await waitFor(() => expect(isPicked('Jazz night')).toBe(true));
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(mockedPlaylists.addSongToPlaylist).toHaveBeenCalledWith('p7', 'song-a'));
+  });
+
+  test('a failed create says so and picks nothing', async () => {
+    mockedPlaylists.createPlaylist.mockRejectedValue(new Error('boom'));
+    await typeName('Jazz night');
+
+    expect(await screen.findByText('Could not create playlist')).toBeInTheDocument();
+    expect(isPicked('Jazz night')).toBe(false);
   });
 });
