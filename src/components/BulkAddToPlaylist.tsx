@@ -1,12 +1,13 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Card } from './Card';
 import { Dialog } from './Dialog';
+import { FieldError } from './Field';
 import { PlaylistsLoadMessage, type PlaylistsLoadStatus } from './PlaylistsLoadMessage';
 import { matchesTyped } from '../utils/comboboxOptions';
 import { plural } from '../utils/plural';
 import type { Playlist as SavedPlaylist } from '../services/playlistService';
 
-type Playlist = Pick<SavedPlaylist, 'uid' | 'name' | 'songUids'>;
+type Playlist = Pick<SavedPlaylist, 'uid' | 'name'>;
 
 /**
  * The Songlist's bulk "Add to playlist" action (#364): the button and the window it opens.
@@ -17,7 +18,7 @@ type Playlist = Pick<SavedPlaylist, 'uid' | 'name' | 'songUids'>;
  * tried, in a panel then in the window: the list covered the rest.) The page opens and closes it
  * (one bulk action at a time), creates a playlist, and runs the add — the page is busy meanwhile,
  * like every Songlist request; it closes the window once added, and leaves it open with its
- * ticks on a failure.
+ * ticks on a failure. A failure is told inside the window: the page behind it is covered.
  */
 export function BulkAddToPlaylist({
   open,
@@ -40,9 +41,10 @@ export function BulkAddToPlaylist({
   onRetryPlaylists: () => void;
   /** The page is loading or saving: nothing can be sent, and the window stays put (#38). */
   disabled: boolean;
-  onAdd: (playlistUids: string[]) => void;
+  /** Adds the selection to those playlists: false when it failed (the window says so). */
+  onAdd: (playlistUids: string[]) => Promise<boolean>;
   /** Creates an empty playlist of that name: the one created (or the one already named so), or
-   *  null when it failed (the page says so). */
+   *  null when it failed (the window says so). */
   onCreate: (name: string) => Promise<Playlist | null>;
   /** #362: moved into the selection bar's Actions menu: no button of its own, the menu opens it. */
   buttonless?: boolean;
@@ -90,31 +92,45 @@ function PlaylistPicks({ playlists, playlistsLoadStatus, onRetryPlaylists, disab
   onRetryPlaylists: () => void;
   disabled: boolean;
   onCancel: () => void;
-  onAdd: (playlistUids: string[]) => void;
+  onAdd: (playlistUids: string[]) => Promise<boolean>;
   onCreate: (name: string) => Promise<Playlist | null>;
-  fieldRef: React.Ref<HTMLInputElement>;
+  fieldRef: RefObject<HTMLInputElement | null>;
 }) {
   const [filter, setFilter] = useState('');
   // In the order ticked. A ticked playlist the filter hides stays ticked (counted below).
   const [ticked, setTicked] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
   const creatingRef = useRef(false); // a fast double click must not create twice
+  const [failure, setFailure] = useState<string | null>(null);
+  // Back to the filter once a request ends: disabled meanwhile, the field lost the focus, and the
+  // next name is typed there (#360).
+  const busy = disabled || creating;
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    if (wasBusy.current && !busy) fieldRef.current?.focus();
+    wasBusy.current = busy;
+  }, [busy, fieldRef]);
   const toggle = (uid: string) => setTicked(prev => (prev.includes(uid) ? prev.filter(p => p !== uid) : [...prev, uid]));
 
   const typed = filter.trim();
   const shown = playlists.filter(p => matchesTyped(p.name, typed));
   // Create when the name matches no playlist (case aside: the server's lower(name) index).
-  const canCreate = typed !== '' && !playlists.some(p => p.name.trim().toLowerCase() === typed.toLowerCase());
+  const notLoaded = playlists.length === 0 && playlistsLoadStatus !== 'loaded';
+  // Not while the list shows the load message: no Create row is offered then.
+  const canCreate = !notLoaded && typed !== '' && !playlists.some(p => p.name.trim().toLowerCase() === typed.toLowerCase());
 
   const create = async () => {
     if (creatingRef.current) return;
     creatingRef.current = true;
     setCreating(true);
+    setFailure(null);
     try {
       const created = await onCreate(typed);
       if (created) {
         setTicked(prev => (prev.includes(created.uid) ? prev : [...prev, created.uid]));
         setFilter('');
+      } else {
+        setFailure('Could not create playlist');
       }
     } finally {
       creatingRef.current = false;
@@ -122,7 +138,11 @@ function PlaylistPicks({ playlists, playlistsLoadStatus, onRetryPlaylists, disab
     }
   };
 
-  const notLoaded = playlists.length === 0 && playlistsLoadStatus !== 'loaded';
+  const add = async () => {
+    setFailure(null);
+    if (!(await onAdd(ticked))) setFailure('Could not add to playlists. Try again.');
+  };
+
   return (
     <>
       <input
@@ -178,6 +198,7 @@ function PlaylistPicks({ playlists, playlistsLoadStatus, onRetryPlaylists, disab
           )}
         </div>
       </Card>
+      {failure && <FieldError className="mt-between-md">{failure}</FieldError>}
       <div className="mt-between-xl flex items-center justify-between gap-between-md">
         <span className="whitespace-nowrap text-sm text-text-subtle" aria-live="polite">
           {ticked.length > 0 ? `${ticked.length} selected` : ''}
@@ -189,7 +210,7 @@ function PlaylistPicks({ playlists, playlistsLoadStatus, onRetryPlaylists, disab
           <button
             type="button"
             className="btn-primary"
-            onClick={() => onAdd(ticked)}
+            onClick={() => { void add(); }}
             disabled={ticked.length === 0 || disabled || creating}
             aria-label="Add to playlist"
           >

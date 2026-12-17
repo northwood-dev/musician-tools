@@ -492,4 +492,20 @@ describe('#362: an action moved into the Actions menu', () => {
     expect(await screen.findByText('Add an instrument')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Instrument to add' })).toBeInTheDocument();
   });
+
+  // #360: Add to playlist from the menu opens the same window as its button.
+  test('Add to playlist from the menu opens its window', async () => {
+    HTMLElement.prototype.getBoundingClientRect = function rect(this: HTMLElement) {
+      const width = this.classList.contains('flex-1') ? 150 : this.tagName === 'BUTTON' ? 100 : 0;
+      return { width, height: 0 } as DOMRect;
+    };
+    renderSongs();
+    await selectSong('Alpha');
+    // Only Actions fits in 150
+    expect(screen.queryByRole('button', { name: 'Add to playlist' })).toBeNull();
+
+    await bulkAction('Add to playlist');
+    const window = await screen.findByRole('dialog', { name: 'Add 1 song to playlists' });
+    expect(within(window).getByRole('textbox', { name: 'Filter or create a playlist' })).toHaveFocus();
+  });
 });

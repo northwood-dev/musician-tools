@@ -151,17 +151,18 @@ function Songs() {
   // Persistent row selection (survives refresh via localStorage) — shared hook (19.9).
   const songSelection = useRowSelection({ persistKey: 'songsSelectedUids' });
   const selectedSongs = songSelection.selected; // the live Set — .size / .has / Array.from stay as-is
-  // The selection bar's two panels (#71: one open at a time). The playlists ticked in Add to
-  // playlist live in its panel, gone whenever it closes (#364).
+  // The selection bar's Set instrument panel and Add to playlist window (#71: one open at a
+  // time). The playlists ticked in Add to playlist live in its window, gone whenever it closes
+  // (#364).
   const [bulkPlaylistOpen, setBulkPlaylistOpen] = useState(false);
   const [bulkInstrumentOpen, setBulkInstrumentOpen] = useState(false);
-  const closeBulkPlaylistPanel = () => setBulkPlaylistOpen(false);
-  const setBulkPlaylistPanel = (open: boolean) => {
+  const closeBulkPlaylistWindow = () => setBulkPlaylistOpen(false);
+  const setBulkPlaylistWindow = (open: boolean) => {
     if (open) setBulkInstrumentOpen(false);
     setBulkPlaylistOpen(open);
   };
   const setBulkInstrumentPanel = (open: boolean) => {
-    if (open) closeBulkPlaylistPanel();
+    if (open) closeBulkPlaylistWindow();
     setBulkInstrumentOpen(open);
   };
   // The selection is restored from the browser, so it can name songs that no longer exist
@@ -174,10 +175,10 @@ function Songs() {
     if (missingUids.length > 0) songSelection.removeMany(missingUids);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- songSelection is a new object each render
   }, [songsLoaded, songs, selectedSongs]);
-  // One rule for every way of emptying the selection (#33): checkmarks left in the picker
+  // One rule for every way of emptying the selection (#33): checkmarks left in the window
   // must never apply to a later, unrelated selection.
   useEffect(() => {
-    if (selectedSongs.size === 0) closeBulkPlaylistPanel();
+    if (selectedSongs.size === 0) closeBulkPlaylistWindow();
   }, [selectedSongs.size]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   // A message that goes away by itself after 2.5 s.
@@ -1608,20 +1609,20 @@ function Songs() {
         return err.existingPlaylist;
       }
       console.error(err);
-      showToast('Could not create playlist');
-      return null;
+      return null; // the window says so: a toast would sit under it
     }
   };
 
-  const handleApplySelectedToPlaylists = async (playlistUids: string[]) => {
+  // The bulk Add to playlist (#360): false on a failure, which the window tells (the page's
+  // banner would sit under it).
+  const handleApplySelectedToPlaylists = async (playlistUids: string[]): Promise<boolean> => {
     if (playlistUids.length === 0 || selectedSongs.size === 0) {
-      closeBulkPlaylistPanel();
-      return;
+      closeBulkPlaylistWindow();
+      return true;
     }
 
     try {
       setLoading(true);
-      setError(null);
 
       const selectedSongArray = Array.from(selectedSongs);
 
@@ -1635,11 +1636,12 @@ function Songs() {
       // Refresh playlists locally so counts reflect the change
       await loadPlaylists();
 
-      closeBulkPlaylistPanel();
+      closeBulkPlaylistWindow();
       showToast('Added to playlist');
+      return true;
     } catch (err) {
-      setError('Error while adding to playlists');
       console.error(err);
+      return false;
     } finally {
       setLoading(false);
     }
@@ -2150,20 +2152,20 @@ function Songs() {
           key: 'playlist',
           label: 'Add to playlist',
           open: bulkPlaylistOpen,
-          onSelect: () => setBulkPlaylistPanel(true),
+          onSelect: () => setBulkPlaylistWindow(true),
           disabled: loading,
-          // #360: a window, not a panel: from the Actions menu (an anchor given), only the window.
+          // #360: from the Actions menu (an anchor given), the menu opens the window: no button.
           render: anchor => (
             <BulkAddToPlaylist
               buttonless={anchor !== undefined}
               open={bulkPlaylistOpen}
               songCount={selectedSongs.size}
-              onOpenChange={setBulkPlaylistPanel}
+              onOpenChange={setBulkPlaylistWindow}
               playlists={playlists}
               playlistsLoadStatus={playlistsLoadStatus}
               onRetryPlaylists={() => { void loadPlaylists(); }}
               disabled={loading}
-              onAdd={uids => { void handleApplySelectedToPlaylists(uids); }}
+              onAdd={handleApplySelectedToPlaylists}
               onCreate={handleCreatePlaylistForSelection}
             />
           ),

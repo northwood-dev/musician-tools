@@ -121,14 +121,14 @@ describe('#47: closing the picker without adding clears its checkmarks', () => {
     await expectPickerClosedAndBlank();
   });
 
-  test('a failed Add keeps the picker open with its checkmarks and shows the error', async () => {
+  test('a failed Add keeps the window open with its ticks and says so inside it', async () => {
     mockedPlaylists.addSongToPlaylist.mockRejectedValue(new Error('boom'));
     await pickWarmups();
 
     fireEvent.click(addButton());
 
-    expect(await screen.findByText('Error while adding to playlists')).toBeInTheDocument();
-    expect(playlistWindow()).toBeInTheDocument();
+    // In the window: the page's banner would sit under it (#360).
+    expect(await within(playlistWindow()!).findByText('Could not add to playlists. Try again.')).toBeInTheDocument();
     expect(isPicked('Warmups')).toBe(true);
   });
 });
@@ -189,7 +189,7 @@ describe('#90: the window says when playlists are loading, failed or empty', () 
     await openPicker();
   };
 
-  test('while they load, the button works and the panel says so', async () => {
+  test('while they load, the button works and the window says so', async () => {
     mockedPlaylists.getAllPlaylists.mockReturnValue(new Promise(() => {}));
 
     renderSongs();
@@ -226,7 +226,7 @@ describe('#90: the window says when playlists are loading, failed or empty', () 
     expect(await screen.findByText('Type a name to create your first playlist')).toBeInTheDocument();
   });
 
-  test('the panel open while they load shows them as soon as they arrive', async () => {
+  test('the window open while they load shows them as soon as they arrive', async () => {
     const answers: ((l: unknown) => void)[] = [];
     mockedPlaylists.getAllPlaylists.mockImplementation(() => new Promise(r => { answers.push(r); }) as never);
 
@@ -266,14 +266,6 @@ describe('#135: the Add to playlist window closes like its ✕ on a click outsid
     await pickWarmups();
     clickBackdrop();
     await expectPickerClosedAndBlank();
-  });
-
-  test('picking a playlist in its list leaves it open (#360: the list is drawn in the window)', async () => {
-    renderSongs();
-    await selectSong('Alpha');
-    await openPicker();
-    await pickPlaylist('Warmups');
-    expect(playlistWindow()).toBeInTheDocument();
   });
 
   test('Escape closes it and puts focus back on the Add to playlist button', async () => {
@@ -333,11 +325,23 @@ describe('#360: a playlist created from the window', () => {
     await waitFor(() => expect(mockedPlaylists.addSongToPlaylist).toHaveBeenCalledWith('p7', 'song-a'));
   });
 
-  test('a failed create says so and picks nothing', async () => {
+  test('Cancel leaves the created playlist created (decision 2)', async () => {
+    mockedPlaylists.createPlaylist.mockResolvedValue({ uid: 'p9', name: 'Jazz night', songUids: [] } as never);
+    await typeName('Jazz night');
+    await waitFor(() => expect(isPicked('Jazz night')).toBe(true));
+
+    fireEvent.click(within(playlistWindow()!).getByRole('button', { name: 'Cancel' }));
+    expect(playlistWindow()).not.toBeInTheDocument();
+    expect(mockedPlaylists.addSongToPlaylist).not.toHaveBeenCalled();
+    await openPicker();
+    expect(isPicked('Jazz night')).toBe(false); // still listed, not ticked
+  });
+
+  test('a failed create says so inside the window and ticks nothing', async () => {
     mockedPlaylists.createPlaylist.mockRejectedValue(new Error('boom'));
     await typeName('Jazz night');
 
-    expect(await screen.findByText('Could not create playlist')).toBeInTheDocument();
+    expect(await within(playlistWindow()!).findByText('Could not create playlist')).toBeInTheDocument();
     expect(within(playlistWindow()!).queryByRole('checkbox', { name: /^Jazz night/ })).toBeNull();
   });
 });
