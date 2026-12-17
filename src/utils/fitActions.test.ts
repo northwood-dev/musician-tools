@@ -37,3 +37,17 @@ test('no primary', () => {
 test('nothing measured yet (no layout): everything shows', () => {
   expect(fitActions({ ...bar, room: 0 })).toBe(2);
 });
+
+test('the order is the priority, not the size: a smaller action behind a larger one leaves first', () => {
+  // Add to playlist 100 (more important), Set instrument 50. Room for the primary, Actions and
+  // the small one only (150 + 50 + 80 + 2 × 10 = 300), not the large one: the small one still
+  // leaves, the bar never skips over an action.
+  expect(fitActions({ ...bar, secondaries: [100, 50], room: 300 })).toBe(0);
+  // 150 + 100 + 80 + 2 × 10 = 350: the large one fits, alone
+  expect(fitActions({ ...bar, secondaries: [100, 50], room: 350 })).toBe(1);
+});
+
+test('no room at all once laid out (1 px): only the primary and Actions are left', () => {
+  // room 0 means "not measured yet" (above); any measured room, however small, is real
+  expect(fitActions({ ...bar, room: 1 })).toBe(0);
+});

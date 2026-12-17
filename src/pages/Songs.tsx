@@ -2280,6 +2280,7 @@ function Songs() {
           bulkPlaylistOpen={bulkPlaylistOpen}
           openBulkPlaylistPicker={openBulkPlaylistPicker}
           openBulkSetInstrument={() => setBulkInstrumentPanel(true)}
+          bulkInstrumentOpen={bulkInstrumentOpen}
           closeBulkPlaylistPicker={closeBulkPlaylistPicker}
           playlists={playlists}
           playlistsLoadStatus={playlistsLoadStatus}

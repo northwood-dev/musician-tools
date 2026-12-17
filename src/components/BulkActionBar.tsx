@@ -1,11 +1,12 @@
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Card } from './Card';
 import { cn } from '../utils/cn';
 import { plural } from '../utils/plural';
 import { useStickyBottom } from '../utils/stickyBottom';
 import { fitActions } from '../utils/fitActions';
 import { CloseButton } from './CloseButton';
+import { Menu, type MenuItem } from './Menu';
+import { ICON_BUTTON_RAISED_ROUND } from './iconButton';
 
 // The shared bulk-action bar shown above a list once rows are selected (story 22.1).
 // The Songlist bar is the visual reference (epic 22, decision D); the Catalog manage
@@ -47,9 +48,11 @@ export interface MenuAction {
 // A secondary action (#362): shown as its button while it fits, else an item of the Actions
 // menu. `render()` draws the button (and its panel); `render(anchor)` only its panel, opening
 // at the Actions button. `label` names the menu item and is measured; `onSelect` is what the
-// item does (open the panel).
+// item does (open the panel); `open` says its panel is open: the bar then holds its layout, so
+// the panel isn't rebuilt (losing what was chosen in it) by an action moving in or out.
 export interface SecondaryAction extends MenuAction {
   key: string;
+  open: boolean;
   render: (anchor?: RefObject<HTMLElement | null>) => ReactNode;
 }
 
@@ -68,12 +71,16 @@ interface Common {
 //   secondary    quiet buttons, most important first, while they fit (#362: priority+); the
 //                last one leaves for the Actions menu first
 //   destructive  always in the Actions menu, red, after a separator
-// plus the ✕ that clears the selection.
+// plus the ✕ that clears the selection (`busy`: a request runs, it can't).
+// Narrow (below --container-bar-wide: a phone, a column narrowed by the sidebar): the count
+// reads "2 selected", the ✕ becomes the menu's first item, Actions a bare ⋯ (a raised icon
+// round). A page's own label follows with the @bar-wide: variant ("Played on Guitar").
 interface ByRole extends Common {
   primary?: ReactNode;
   secondary?: SecondaryAction[];
   destructive?: MenuAction;
   onClear: () => void;
+  busy?: boolean;
   children?: undefined;
 }
 
@@ -85,109 +92,72 @@ interface WithChildren extends Common {
   secondary?: undefined;
   destructive?: undefined;
   onClear?: undefined;
+  busy?: undefined;
 }
 
 export type BulkActionBarProps = ByRole | WithChildren;
 
-// The Actions menu's look: a panel's surface (Panel.tsx), its items pills like PANEL_ITEM.
-const MENU = 'z-50 min-w-48 shadow-overlay rounded-lg border border-border bg-surface-overlay p-inside-xs outline-hidden';
-const MENU_ITEM = 'block w-full text-left rounded-full px-inside-lg py-inside-sm text-sm outline-hidden cursor-pointer data-highlighted:bg-surface-hover data-disabled:opacity-50 data-disabled:cursor-not-allowed';
-// The gap between the button and its menu, as the panels: between-sm (Radix takes pixels).
-const BETWEEN_SM_PX = 8;
 const ACTIONS_LABEL = 'Actions';
-// The Actions button (#351): "Actions ⋯"; in a narrow bar (the card is a container, below 32rem:
-// a phone, a column narrowed by the sidebar) only the ⋯, a round the height of its neighbours
-// (its block padding on the sides too). Its name stays "Actions".
-const ACTIONS_BUTTON = 'btn-secondary px-field-block @lg:px-inside-lg';
 
-function ActionsFace() {
+function Dots() {
   return (
-    <>
-      <span className="hidden @lg:inline">{ACTIONS_LABEL}</span>
-      <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" className="h-4 w-4">
-        <circle cx="3" cy="8" r="1.5" />
-        <circle cx="8" cy="8" r="1.5" />
-        <circle cx="13" cy="8" r="1.5" />
-      </svg>
-    </>
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" className="h-4 w-4">
+      <circle cx="3" cy="8" r="1.5" />
+      <circle cx="8" cy="8" r="1.5" />
+      <circle cx="13" cy="8" r="1.5" />
+    </svg>
   );
 }
 
-function ActionsMenu({ trigger, items, destructive }: {
-  trigger: RefObject<HTMLButtonElement | null>;
-  items: MenuAction[];
-  destructive?: MenuAction;
-}) {
-  // An item opens something (a panel, a dialog) that takes the focus: the menu must not put it
-  // back on Actions as it closes.
-  const chosen = useRef(false);
-  const choose = (action: MenuAction) => () => { chosen.current = true; action.onSelect(); };
-  return (
-    <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger asChild>
-        <button ref={trigger} type="button" aria-label={ACTIONS_LABEL} className={ACTIONS_BUTTON}>
-          <ActionsFace />
-        </button>
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          side="top"
-          align="end"
-          sideOffset={BETWEEN_SM_PX}
-          collisionPadding={BETWEEN_SM_PX}
-          className={MENU}
-          onCloseAutoFocus={event => { if (chosen.current) event.preventDefault(); chosen.current = false; }}
-        >
-          {items.map(item => (
-            <DropdownMenu.Item key={item.label} className={cn(MENU_ITEM, 'text-text')} disabled={item.disabled} onSelect={choose(item)}>
-              {item.label}
-            </DropdownMenu.Item>
-          ))}
-          {destructive && items.length > 0 && <DropdownMenu.Separator className="my-between-xs border-t border-border" />}
-          {destructive && (
-            <DropdownMenu.Item className={cn(MENU_ITEM, 'text-danger')} disabled={destructive.disabled} onSelect={choose(destructive)}>
-              {destructive.label}
-            </DropdownMenu.Item>
-          )}
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
-  );
+// The Actions button: "Actions ⋯", or in a narrow bar the bare ⋯ (an icon-only button is a
+// raised icon round, iconButton.ts). Its name is "Actions" either way.
+function actionsButton(narrow: boolean, props: { ref?: RefObject<HTMLButtonElement | null>; tabIndex?: number }) {
+  return narrow
+    ? <button type="button" aria-label={ACTIONS_LABEL} title={ACTIONS_LABEL} className={ICON_BUTTON_RAISED_ROUND} {...props}><Dots /></button>
+    : <button type="button" className="btn-secondary" {...props}>{ACTIONS_LABEL}<Dots /></button>;
+}
+
+// The width from which the bar is wide, read from the tokens (--container-bar-wide, the same
+// one the @bar-wide: variant uses). Not there (jsdom): never narrow.
+function wideFrom(): number {
+  const root = getComputedStyle(document.documentElement);
+  const rem = parseFloat(root.fontSize) || 16;
+  const value = root.getPropertyValue('--container-bar-wide').trim();
+  return value.endsWith('rem') ? parseFloat(value) * rem : parseFloat(value) || 0;
 }
 
 // Priority+ (#362): what fits is measured in the page. The secondaries' and Actions' widths come
-// from copies of their buttons (same classes, laid out but hidden, out of the flow); the primary's
-// from itself; the room from the actions' area, which takes what the count and the ✕ leave.
-// A narrow bar (#351, Q21): below the card's @lg (32rem), where the CSS switches to "Played on
-// Guitar" and a bare ⋯, the count reads "2 selected" and the ✕ becomes the menu's first item.
-// Nothing laid out (width 0: jsdom, a first render) is not narrow.
-const NARROW_REM = 32;
-
-function useFit(secondary: SecondaryAction[], destructive: boolean) {
+// from copies of their buttons (same classes, on one line, laid out but hidden, out of the flow);
+// the primary's from itself; the room from the actions' area, which takes what the count and the
+// ✕ leave. Narrow or not, from the card's content width (the row fills it), as the CSS does.
+function useFit(secondary: SecondaryAction[], destructive: boolean, hasPrimary: boolean) {
   const row = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLDivElement>(null);
   const primaryBox = useRef<HTMLSpanElement>(null);
   const copies = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(secondary.length);
+  const [shownCount, setShownCount] = useState(secondary.length);
   const [narrow, setNarrow] = useState(false);
   const labels = secondary.map(action => action.label).join('\n');
+  // A panel open holds the layout (see SecondaryAction.open).
+  const held = secondary.some(action => action.open);
 
   useLayoutEffect(() => {
+    if (held) return undefined;
     const measure = () => {
       if (!row.current || !area.current || !copies.current) return;
       const width = (el: Element | null | undefined) => el?.getBoundingClientRect().width ?? 0;
-      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       const rowWidth = width(row.current);
-      const isNarrow = rowWidth > 0 && rowWidth < NARROW_REM * rem;
+      const wide = wideFrom();
+      const isNarrow = rowWidth > 0 && wide > 0 && rowWidth < wide;
       setNarrow(isNarrow);
       const buttons = [...copies.current.children];
-      const gap = parseFloat(getComputedStyle(area.current).columnGap) || 0;
-      setShown(fitActions({
+      const actions = buttons[isNarrow ? buttons.length - 1 : buttons.length - 2];
+      setShownCount(fitActions({
         room: width(area.current),
-        gap,
+        gap: parseFloat(getComputedStyle(area.current).columnGap) || 0,
         primary: width(primaryBox.current),
-        actions: width(buttons[buttons.length - 1]),
-        secondaries: buttons.slice(0, -1).map(width),
+        actions: width(actions),
+        secondaries: buttons.slice(0, -2).map(width),
         alwaysMenu: destructive || isNarrow,
       }));
     };
@@ -195,40 +165,45 @@ function useFit(secondary: SecondaryAction[], destructive: boolean) {
     const observer = new ResizeObserver(measure);
     for (const el of [row.current, area.current, primaryBox.current, copies.current]) if (el) observer.observe(el);
     return () => observer.disconnect();
-  }, [labels, destructive]);
+  }, [labels, destructive, hasPrimary, held]);
 
-  return { row, area, primaryBox, copies, shown, narrow };
+  return { row, area, primaryBox, copies, shownCount, narrow };
 }
 
-function StuckBar({ label, shortLabel, primary, secondary = [], destructive, onClear, className }: ByRole & { label: string; shortLabel: string }) {
+function StuckBar({ label, shortLabel, primary, secondary = [], destructive, onClear, busy = false, className }: ByRole & { label: string; shortLabel: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useStickyBottom(ref);
-  const actionsButton = useRef<HTMLButtonElement>(null);
-  const { row, area, primaryBox, copies, shown, narrow } = useFit(secondary, !!destructive);
-  const visible = secondary.slice(0, shown);
-  const moved = secondary.slice(shown);
-  const clear: MenuAction = { label: 'Clear selection', onSelect: onClear };
-  const items = narrow ? [clear, ...moved] : moved;
+  const actionsRef = useRef<HTMLButtonElement>(null);
+  const { row, area, primaryBox, copies, shownCount, narrow } = useFit(secondary, !!destructive, !!primary);
+  const visible = secondary.slice(0, shownCount);
+  const moved = secondary.slice(shownCount);
+  const clear: MenuItem = { label: 'Clear selection', onSelect: onClear, disabled: busy };
+  const groups: MenuItem[][] = [
+    [...(narrow ? [clear] : []), ...moved],
+    destructive ? [{ ...destructive, tone: 'danger' }] : [],
+  ];
   return (
     <div ref={ref} className={cn(STUCK, className)}>
       <Card padding="sm">
         <div ref={row} className="relative flex items-center gap-between-sm">
           <span className="shrink-0 text-sm font-semibold text-text whitespace-nowrap">{narrow ? shortLabel : label}</span>
-          {!narrow && <CloseButton label="Clear selection" onClick={onClear} className="shrink-0" />}
-          <div ref={area} className="flex min-w-0 flex-1 items-center justify-end gap-between-sm">
+          {!narrow && <CloseButton label="Clear selection" onClick={onClear} disabled={busy} />}
+          <div ref={area} className="flex min-w-0 flex-1 items-center justify-end gap-between-sm whitespace-nowrap">
             {/* Least important on the left, so the most important sits by the main action. */}
             {[...visible].reverse().map(action => <Fragment key={action.key}>{action.render()}</Fragment>)}
             {primary && <span ref={primaryBox} className="inline-flex">{primary}</span>}
-            {(destructive || items.length > 0) && (
-              <ActionsMenu trigger={actionsButton} items={items} destructive={destructive} />
+            {groups.some(group => group.length > 0) && (
+              <Menu side="top" trigger={actionsButton(narrow, { ref: actionsRef })} groups={groups} />
             )}
           </div>
           {/* A moved action keeps its panel, opening at the Actions button. */}
-          {moved.map(action => <Fragment key={action.key}>{action.render(actionsButton)}</Fragment>)}
-          {/* The copies measured for priority+: laid out, never seen nor reached. */}
-          <div ref={copies} aria-hidden inert className="invisible absolute flex gap-between-sm">
+          {moved.map(action => <Fragment key={action.key}>{action.render(actionsRef)}</Fragment>)}
+          {/* The copies measured for priority+: on one line whatever the room, never seen nor
+              reached. The secondaries, then Actions wide, then Actions narrow. */}
+          <div ref={copies} aria-hidden inert className="invisible absolute flex w-max gap-between-sm whitespace-nowrap">
             {secondary.map(action => <button key={action.key} type="button" tabIndex={-1} className="btn-secondary">{action.label}</button>)}
-            <button type="button" tabIndex={-1} className={ACTIONS_BUTTON}><ActionsFace /></button>
+            {actionsButton(false, { tabIndex: -1 })}
+            {actionsButton(true, { tabIndex: -1 })}
           </div>
         </div>
       </Card>

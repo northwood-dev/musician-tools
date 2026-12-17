@@ -361,6 +361,11 @@
    `static`: Tailwind declares every one as a custom property (--spacing-inside-md…), used or
    not by a class, so plain CSS and the Storybook Tokens page can always read them. */
 @theme static {
+  /* #351: the width from which the selection bar is wide ("2 songs selected ✕", "Actions ⋯",
+     "Mark as played on…"); below it, narrow. A container size: the @bar-wide: variant reads it
+     on the bar's card, and the bar's script reads the same property, so the two never drift. */
+  --container-bar-wide: 32rem;
+
   /* Spacing by intent: inside a component (padding), between its elements (gap) */
   --spacing-inside-xs: 0.25rem;
   --spacing-inside-sm: 0.5rem;

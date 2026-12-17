@@ -147,6 +147,8 @@ export interface SongsListProps {
   openBulkPlaylistPicker: () => void;
   /** Opens the Set instrument panel (#362: from the Actions menu). */
   openBulkSetInstrument: () => void;
+  /** The Set instrument panel is open: the bar holds its layout meanwhile (#362). */
+  bulkInstrumentOpen: boolean;
   closeBulkPlaylistPicker: () => void;
   toggleSelectSong: (uid: string) => void;
   toggleSelectAll: () => void;
@@ -194,11 +196,13 @@ export default function SongsList(props: SongsListProps) {
       count={props.loadFailed ? 0 : props.selectedSongs.size}
       noun="song"
       onClear={props.clearSelection}
+      busy={props.loading}
       secondary={[
         // Most important first: the last one leaves for the Actions menu first (#362).
         {
           key: 'playlist',
           label: 'Add to playlist',
+          open: props.bulkPlaylistOpen,
           onSelect: props.openBulkPlaylistPicker,
           disabled: props.loading,
           // The bulk Add to playlist menu closes like its ✕ on an outside press or Escape, and
@@ -270,6 +274,7 @@ export default function SongsList(props: SongsListProps) {
         {
           key: 'instrument',
           label: 'Set instrument',
+          open: props.bulkInstrumentOpen,
           onSelect: props.openBulkSetInstrument,
           disabled: props.loading,
           render: props.bulkSetInstrument,
@@ -283,12 +288,12 @@ export default function SongsList(props: SongsListProps) {
           // #350: one celebration per click, however many songs were marked.
           onClick={() => { void props.handleMarkSelectedAsPlayedNow().then(ok => { if (ok) celebratePlayed(markButton.current); }); }}
           disabled={props.loading}
-          // #362: in a narrow bar (the bar's card is a container, below 32rem: a phone, or a
-          // column narrowed by the sidebar) it reads "Played on Guitar"; its name stays whole.
+          // #362: in a narrow bar (below --container-bar-wide: a phone, or a column narrowed by
+          // the sidebar) it reads "Played on Guitar"; its name stays whole.
           aria-label={`Mark as played on ${props.instrumentFilter}`}
         >
-          <span className="@lg:hidden">{`Played on ${props.instrumentFilter}`}</span>
-          <span className="hidden @lg:inline">{`Mark as played on ${props.instrumentFilter}`}</span>
+          <span className="@bar-wide:hidden">{`Played on ${props.instrumentFilter}`}</span>
+          <span className="hidden @bar-wide:inline">{`Mark as played on ${props.instrumentFilter}`}</span>
         </button>
       ) : undefined}
       destructive={{ label: 'Delete selected', onSelect: props.handleDeleteSelected, disabled: props.loading }}

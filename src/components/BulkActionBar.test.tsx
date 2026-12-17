@@ -3,7 +3,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { BulkActionBar } from './BulkActionBar';
 
 // StrictMode by default for new component tests (lesson from epics 18/19).
-const renderBar = (ui: React.ReactElement) => render(<StrictMode>{ui}</StrictMode>);
+const renderBar = (ui: React.ReactElement) => {
+  const result = render(<StrictMode>{ui}</StrictMode>);
+  // the same tree on a rerender: a bare one would remount the bar (and measure it afresh)
+  return { ...result, rerender: (next: React.ReactElement) => result.rerender(<StrictMode>{next}</StrictMode>) };
+};
 
 test('renders nothing when the selection is empty (the guard lives here, not in the pages)', () => {
   const { container } = renderBar(
@@ -64,6 +68,7 @@ describe('the bar by roles (#351)', () => {
     key: label,
     label,
     onSelect,
+    open: false,
     render: (anchor?: unknown) => (anchor ? <p>{label} panel</p> : <button type="button" className="btn-secondary">{label}</button>),
   });
 
@@ -181,16 +186,21 @@ describe('the bar by roles (#351)', () => {
   });
 
   // #351, Q21: a narrow bar (a phone: below 32rem) keeps the count short and moves the ✕ into
-  // the menu, first, so "Played on Guitar" and ⋯ fit. The bar's row is 400 px here.
+  // the menu, first, so "Played on Guitar" and ⋯ fit. The bar's row is 400 px here, the wide
+  // width 32rem (512 px: the token, which jsdom doesn't load).
   describe('a narrow bar (#351)', () => {
     const realRect = HTMLElement.prototype.getBoundingClientRect;
     beforeEach(() => {
+      document.documentElement.style.setProperty('--container-bar-wide', '32rem');
       HTMLElement.prototype.getBoundingClientRect = function rect(this: HTMLElement) {
         const width = this.classList.contains('relative') ? 400 : this.classList.contains('flex-1') ? 250 : this.tagName === 'BUTTON' ? 100 : 0;
         return { width, height: 0 } as DOMRect;
       };
     });
-    afterEach(() => { HTMLElement.prototype.getBoundingClientRect = realRect; });
+    afterEach(() => {
+      HTMLElement.prototype.getBoundingClientRect = realRect;
+      document.documentElement.style.removeProperty('--container-bar-wide');
+    });
 
     test('"2 selected", and Clear selection is the menu\'s first item', async () => {
       const onClear = jest.fn();
@@ -209,6 +219,72 @@ describe('the bar by roles (#351)', () => {
     test('Actions shows even without a destructive action: it holds Clear selection', () => {
       renderBar(<BulkActionBar count={1} noun="song" onClear={noop} />);
       expect(screen.getByRole('button', { name: 'Actions' })).toBeInTheDocument();
+    });
+
+    test('while a request runs (busy), Clear selection cannot be chosen', async () => {
+      const onClear = jest.fn();
+      renderBar(<BulkActionBar count={2} noun="song" onClear={onClear} busy />);
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Actions' }), { key: 'Enter' });
+      const item = await screen.findByRole('menuitem', { name: 'Clear selection' });
+      expect(item).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.click(item);
+      expect(onClear).not.toHaveBeenCalled();
+    });
+
+    test('Actions is a bare ⋯, an icon round still named "Actions"', () => {
+      renderBar(<BulkActionBar count={1} noun="song" onClear={noop} />);
+      const actions = screen.getByRole('button', { name: 'Actions' });
+      expect(actions).toHaveClass('rounded-full', 'h-9', 'w-9');
+      expect(actions).not.toHaveTextContent('Actions');
+    });
+  });
+
+  test('while a request runs (busy), the ✕ cannot clear the selection', () => {
+    renderBar(<BulkActionBar count={2} noun="song" onClear={noop} busy />);
+    expect(screen.getByRole('button', { name: 'Clear selection' })).toBeDisabled();
+  });
+
+  // Review of #362: the layout follows what is there, and holds while a panel is open.
+  describe('measuring (#362)', () => {
+    const realRect = HTMLElement.prototype.getBoundingClientRect;
+    // the actions' area 350 px, every button 100 px, the primary (its wrapper) 100 px, no gap
+    beforeEach(() => {
+      HTMLElement.prototype.getBoundingClientRect = function rect(this: HTMLElement) {
+        const width = this.classList.contains('flex-1') ? 350
+          : this.tagName === 'BUTTON' || this.classList.contains('inline-flex') ? 100 : 0;
+        return { width, height: 0 } as DOMRect;
+      };
+    });
+    afterEach(() => { HTMLElement.prototype.getBoundingClientRect = realRect; });
+    const primary = <button type="button" className="btn-primary">Mark as played on Guitar</button>;
+    const destructive = { label: 'Delete selected', onSelect: noop };
+
+    test('a primary that comes later (an instrument filter chosen) is measured', () => {
+      const secondary = [action('Add to playlist'), action('Set instrument')];
+      const { rerender } = renderBar(<BulkActionBar count={2} noun="song" onClear={noop} secondary={secondary} destructive={destructive} />);
+      // 100 + 100 + Actions 100 = 300: all fit
+      expect(screen.getByRole('button', { name: 'Set instrument' })).toBeInTheDocument();
+      rerender(<BulkActionBar count={2} noun="song" onClear={noop} secondary={secondary} destructive={destructive} primary={primary} />);
+      // + the primary 100 = 400 > 350: Set instrument leaves
+      expect(screen.queryByRole('button', { name: 'Set instrument' })).toBeNull();
+    });
+
+    test('a panel open holds the layout; once closed, the bar follows the room again', () => {
+      const bar = (open: boolean) => (
+        <BulkActionBar
+          count={2}
+          noun="song"
+          onClear={noop}
+          primary={primary}
+          destructive={destructive}
+          secondary={[action('Add to playlist'), { ...action('Set instrument'), open }]}
+        />
+      );
+      const { rerender } = renderBar(bar(true));
+      // held: everything still shows as on the first render, though 400 > 350
+      expect(screen.getByRole('button', { name: 'Set instrument' })).toBeInTheDocument();
+      rerender(bar(false));
+      expect(screen.queryByRole('button', { name: 'Set instrument' })).toBeNull();
     });
   });
 });

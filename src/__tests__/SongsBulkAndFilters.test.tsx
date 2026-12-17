@@ -461,3 +461,41 @@ describe('#351: a bulk action keeps the list on screen', () => {
     await waitFor(() => expect(screen.queryByText('Alpha')).not.toBeInTheDocument());
   });
 });
+
+// #361: the bar's ✕ Clear selection unticks every row.
+describe('#361: Clear selection', () => {
+  test('the rows are unticked and the bar goes', async () => {
+    renderSongs();
+    await selectSong('Alpha');
+    await selectSong('Beta');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+    expect(screen.queryByText(/songs? selected/)).toBeNull();
+    expect(screen.getByRole('checkbox', { name: /Alpha/ })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /Beta/ })).not.toBeChecked();
+  });
+});
+
+// #362: with little room, Set instrument leaves for the Actions menu, and its item opens the
+// real panel. jsdom lays nothing out: the bar's area is given 250 px, a button 100 px.
+describe('#362: an action moved into the Actions menu', () => {
+  const realRect = HTMLElement.prototype.getBoundingClientRect;
+  beforeEach(() => {
+    HTMLElement.prototype.getBoundingClientRect = function rect(this: HTMLElement) {
+      const width = this.classList.contains('flex-1') ? 250 : this.tagName === 'BUTTON' ? 100 : 0;
+      return { width, height: 0 } as DOMRect;
+    };
+  });
+  afterEach(() => { HTMLElement.prototype.getBoundingClientRect = realRect; });
+
+  test('Set instrument from the menu opens its panel', async () => {
+    renderSongs();
+    await selectSong('Alpha');
+    // Add to playlist 100 + Actions 100 fit in 250, not Set instrument too
+    expect(screen.getByRole('button', { name: 'Add to playlist' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Set instrument' })).toBeNull();
+
+    await bulkAction('Set instrument');
+    expect(await screen.findByText('Add an instrument')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Instrument to add' })).toBeInTheDocument();
+  });
+});
