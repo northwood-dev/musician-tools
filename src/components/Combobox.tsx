@@ -1,5 +1,5 @@
 import * as Ariakit from '@ariakit/react';
-import { Fragment, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { cn } from '../utils/cn';
 
 // The type-to-filter brick (#313): a field you type in, with a list of options under it.
@@ -49,15 +49,20 @@ interface ComboboxProps {
   'aria-describedby'?: string;
   'aria-invalid'?: boolean | 'true' | 'false';
   placeholder?: string;
+  // Off on a field that filters the user's own names (#370): the browser underlines them in red.
+  spellCheck?: boolean;
   disabled?: boolean;
   className?: string;
   // The list's accessible name ("Entry 1 suggestions"), when the field's own isn't enough.
   listLabel?: string;
   onFocus?: (event: FocusEvent<HTMLInputElement>) => void;
   onBlur?: (event: FocusEvent<HTMLInputElement>) => void;
+  // After the brick's own keys: Escape has already closed the list (#370 puts the name back).
+  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
+  onMouseDown?: (event: MouseEvent<HTMLInputElement>) => void;
 }
 
-export function Combobox({ value, onValueChange, options, onPick, openOnFocus = false, emptyMessage, className, listLabel, onFocus, ...field }: ComboboxProps) {
+export function Combobox({ value, onValueChange, options, onPick, openOnFocus = false, emptyMessage, className, listLabel, onFocus, onMouseDown, ...field }: ComboboxProps) {
   const [open, setOpen] = useState(false);
   // Open with nothing to show is closed: no empty list, aria-expanded false, Escape free.
   const hasContent = options.length > 0 || emptyMessage !== undefined;
@@ -81,6 +86,9 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
         className={cn('input-base', className)}
         autoComplete="off"
         onFocus={(e: FocusEvent<HTMLInputElement>) => { onFocus?.(e); if (openOnFocus) setOpen(true); }}
+        // A press opens the list too, also when the screen used it up (#370 selects the name
+        // there, which keeps Ariakit from opening it).
+        onMouseDown={(e: MouseEvent<HTMLInputElement>) => { onMouseDown?.(e); if (openOnFocus) setOpen(true); }}
         onKeyDownCapture={(e: KeyboardEvent<HTMLInputElement>) => {
           // One Escape closes one thing (#38): an Escape that closes the list is used up, so the
           // page's own Escape (#187: back to the Songlist) doesn't act on it too. In the capture
@@ -104,7 +112,7 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
       />
       {/* A list with nothing to show is never drawn. */}
       {hasContent && (
-      <Ariakit.ComboboxPopover aria-label={listLabel} gutter={4} sameWidth portal unmountOnHide className="z-50 max-h-96 overflow-y-auto p-inside-sm listbox-surface">
+      <Ariakit.ComboboxPopover aria-label={listLabel} gutter={4} sameWidth portal unmountOnHide className="z-50 max-h-96 overflow-y-auto overflow-x-hidden p-inside-sm listbox-surface">
         {runsOf(options).map((run, r) => {
           const items = run.options.map((option, i) => (
             <Ariakit.ComboboxItem
@@ -118,8 +126,10 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
               )}
               onClick={() => onPick(option)}
             >
-              {option.label}
-              {option.suffix}
+              {/* A long name ends in "…" at the list's width, never a sideways scroll (#370). */}
+              <span className="min-w-0 truncate">{option.label}</span>
+              {/* The label gives way, never what follows it (a Draft badge). */}
+              {option.suffix && <span className="shrink-0">{option.suffix}</span>}
             </Ariakit.ComboboxItem>
           ));
           if (run.group === undefined) return <Fragment key={`run-${r}`}>{items}</Fragment>;

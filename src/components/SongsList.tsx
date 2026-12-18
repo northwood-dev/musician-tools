@@ -1,3 +1,4 @@
+import type { PlaylistsLoadStatus } from './PlaylistsLoadMessage';
 import { isRealInstrument, type ActiveFilterChip } from '../utils/songFilters';
 import { ActiveFilterChips } from './ActiveFilterChips';
 import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
@@ -83,6 +84,8 @@ export interface SongsListProps {
   
   // Data
   playlists: Array<{ uid: string; name: string; songUids?: string[] }>;
+  playlistsLoadStatus: PlaylistsLoadStatus;
+  onRetryPlaylists: () => void;
   myInstruments: Array<{ uid: string; type?: string; name: string }>;
   instrumentTypeOptions: string[];
   tuningFilterOptions: Array<{ value: string; label: string }>;
@@ -258,6 +261,8 @@ export default function SongsList(props: SongsListProps) {
           setLanguageMatchMode={props.setLanguageMatchMode}
           setLanguageAccordionOpen={props.setLanguageAccordionOpen}
           playlists={props.playlists}
+          playlistsLoadStatus={props.playlistsLoadStatus}
+          onRetryPlaylists={props.onRetryPlaylists}
           myInstruments={props.myInstruments}
           instrumentTypeOptions={props.instrumentTypeOptions}
           tuningFilterOptions={props.tuningFilterOptions}

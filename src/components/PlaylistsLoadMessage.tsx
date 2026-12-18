@@ -2,8 +2,8 @@
 export type PlaylistsLoadStatus = 'loading' | 'failed' | 'loaded';
 
 /**
- * What the song form's picker and the Songlist's bulk panel say while the playlists load or
- * after they failed, with the same words in both. Once loaded it says nothing: each place has
+ * What the song form's picker, the Songlist's Add to playlist window and its "Filter by playlist"
+ * (#370) say while the playlists load or after they failed, with the same words in all three. Once loaded it says nothing: each place has
  * its own message for an empty list.
  */
 export function PlaylistsLoadMessage({ status, onRetry }: { status: PlaylistsLoadStatus; onRetry: () => void }) {

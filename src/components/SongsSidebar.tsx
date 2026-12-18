@@ -6,6 +6,9 @@ import FiltersDisclosureButton from './FiltersDisclosureButton';
 import { ADD_CONTROL, ADD_GLYPH } from './addControl';
 import { Field } from './Field';
 import { Select, type SelectOption } from './Select';
+import { Combobox } from './Combobox';
+import { PlaylistsLoadMessage, type PlaylistsLoadStatus } from './PlaylistsLoadMessage';
+import { matchesTyped } from '../utils/comboboxOptions';
 import { SectionTitle } from './Section';
 import { CloseButton } from './CloseButton';
 import { ICON_BUTTON_RAISED_ROUND } from './iconButton';
@@ -47,6 +50,64 @@ function FilterSelect({ label, all, value, onValueChange, options }: {
     <>
       <div className={FILTER_LABEL}>{label}</div>
       <Select aria-label={label} size="sm" value={value} onValueChange={onValueChange} options={options} emptyLabel={all} />
+    </>
+  );
+}
+
+// #370: the playlist filter is a field you type in — a Songlist can hold many playlists, and a
+// menu only jumps to a name's first letters. It holds one playlist: the field shows its name, or
+// "All playlists" when none; focused, the list opens on every playlist and narrows to the ones
+// whose name holds what's typed. Leaving without a pick (Escape, a click away) puts the chosen
+// name back; Clear, under it, goes back to all.
+function PlaylistFilter({ playlists, loadStatus, onRetry, value, onValueChange }: {
+  playlists: ReadonlyArray<{ uid: string; name: string }>;
+  loadStatus: PlaylistsLoadStatus;
+  onRetry: () => void;
+  value: string;
+  onValueChange: (uid: string) => void;
+}) {
+  const label = 'Filter by playlist';
+  const chosen = playlists.find(p => p.uid === value)?.name ?? '';
+  // null: not typing — the field shows the chosen playlist and the list every one.
+  const [typing, setTyping] = useState<string | null>(null);
+  const typed = (typing ?? '').trim();
+  const options = playlists
+    .filter(p => matchesTyped(p.name, typed))
+    .map(p => ({ value: p.uid, label: p.name }));
+  // A filter restored from the browser, its playlist not known yet: never "All playlists" over a
+  // filtered list (#370).
+  const placeholder = !value || chosen ? 'All playlists'
+    : loadStatus === 'failed' ? 'Playlists not loaded' : 'Loading…';
+  const emptyMessage = playlists.length === 0 && loadStatus !== 'loaded'
+    ? <PlaylistsLoadMessage status={loadStatus} onRetry={onRetry} />
+    : playlists.length === 0 ? 'No playlists yet' : 'No playlist matches';
+  return (
+    <>
+      <div className={FILTER_LABEL}>{label}</div>
+      <Combobox
+        aria-label={label}
+        placeholder={placeholder}
+        className="text-sm"
+        value={typing ?? chosen}
+        onValueChange={setTyping}
+        options={options}
+        onPick={option => { onValueChange(option.value); setTyping(null); }}
+        openOnFocus
+        spellCheck={false}
+        // Focused, the name is selected: typing replaces it rather than adding to it.
+        onFocus={e => e.currentTarget.select()}
+        // Pressed again with the cursor already in (after a pick, or Escape): select it again. On
+        // the press, not the click: Chrome puts the caret under the pointer after the click.
+        onMouseDown={e => {
+          if (typing !== null || document.activeElement !== e.currentTarget) return;
+          e.preventDefault();
+          e.currentTarget.select();
+        }}
+        // Leaving without a pick, or Escape, puts the chosen name back: what is typed only searches.
+        onBlur={() => setTyping(null)}
+        onKeyDown={e => { if (e.key === 'Escape') setTyping(null); }}
+        emptyMessage={emptyMessage}
+      />
     </>
   );
 }
@@ -151,6 +212,8 @@ export interface SongsSidebarProps {
 
   // Data
   playlists: Array<{ uid: string; name: string; songUids?: string[] }>;
+  playlistsLoadStatus: PlaylistsLoadStatus;
+  onRetryPlaylists: () => void;
   myInstruments: Array<{ uid: string; type?: string; name: string }>;
   instrumentTypeOptions: string[];
   tuningFilterOptions: Array<{ value: string; label: string }>;
@@ -270,12 +333,12 @@ export default function SongsSidebar(props: SongsSidebarProps) {
             onToggle={() => props.setPlaylistAccordionOpen(!props.playlistAccordionOpen)}
             bodyClassName="p-inside-lg border-t border-border-subtle space-y-between-md"
           >
-            <FilterSelect
-              label="Filter by playlist"
-              all="All playlists"
+            <PlaylistFilter
+              playlists={props.playlists}
+              loadStatus={props.playlistsLoadStatus}
+              onRetry={props.onRetryPlaylists}
               value={props.playlistFilter}
               onValueChange={props.setPlaylistFilter}
-              options={props.playlists.map(playlist => ({ value: playlist.uid, label: playlist.name }))}
             />
             {props.playlistFilter && (
               <div className="pt-inside-xs">
