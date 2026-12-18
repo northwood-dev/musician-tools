@@ -10,6 +10,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<{ message: string; tone: ToastTone; key: number } | null>(null);
   const countRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The toast on screen, read by dismiss without an updater (an updater may run later, after a
+  // newer toast armed its own timer).
+  const shownRef = useRef<string | null>(null);
 
   const clearTimer = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -20,12 +23,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     // The newest replaces the previous one, and a pending timer must not clear it.
     clearTimer();
     countRef.current += 1;
+    shownRef.current = message;
     setToast({ message, tone, key: countRef.current });
     // An error stays until its ✕ or the next toast: it must not go unseen (#352).
-    if (tone === 'success') timerRef.current = setTimeout(() => setToast(null), SUCCESS_DISMISS_AFTER_MS);
+    if (tone === 'success') timerRef.current = setTimeout(() => { shownRef.current = null; setToast(null); }, SUCCESS_DISMISS_AFTER_MS);
   }, []);
 
-  const dismiss = useCallback(() => { clearTimer(); setToast(null); }, []);
+  const close = useCallback(() => { clearTimer(); shownRef.current = null; setToast(null); }, []);
+  const dismissMessage = useCallback((message: string) => {
+    if (shownRef.current === message) close();
+  }, [close]);
 
   // StrictMode mounts twice in dev and in this project's tests; without this cleanup the first
   // unmount would leave a timer that clears a message the second mount has just set.
@@ -35,12 +42,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo(() => ({
     success: (message: string) => show(message, 'success'),
     error: (message: string) => show(message, 'error'),
-  }), [show]);
+    dismiss: dismissMessage,
+  }), [show, dismissMessage]);
 
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <Toast message={toast?.message} tone={toast?.tone} messageKey={toast?.key} onDismiss={dismiss} />
+      <Toast message={toast?.message} tone={toast?.tone} messageKey={toast?.key} onDismiss={close} />
     </ToastContext.Provider>
   );
 }

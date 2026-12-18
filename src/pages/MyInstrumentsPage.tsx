@@ -5,7 +5,7 @@ import { instrumentService, type Instrument, type CreateInstrumentDTO, type Upda
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { instrumentTypeOptions } from '../constants/instrumentTypes';
 import { useInlineRowSave } from '../hooks/useInlineRowSave';
-import { ErrorBanner } from '../components/ErrorBanner';
+import { FormError } from '../components/FormError';
 import { Page } from '../components/Page';
 import { EmptyState } from '../components/EmptyState';
 import { ListSkeleton } from '../components/ListSkeleton';
@@ -28,7 +28,8 @@ function MyInstrumentsPage() {
   const [list, setList] = useState<Instrument[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // #378: the Add bar's error shows in the card, under the bar (#352).
+  const [addError, setAddError] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [type, setType] = useState('');
   const [brand, setBrand] = useState('');
@@ -48,10 +49,9 @@ function MyInstrumentsPage() {
       const updated = await instrumentService.update(uid, payload);
       setList(prev => prev.map(i => (i.uid === uid ? updated : i)));
     },
-    setError,
-    validationError: form => (form.name.trim() ? null : 'Name is required'),
-    toErrorMessage: () => 'Failed to update instrument',
-    leftPageErrorMessage: 'Your instrument changes could not be saved.',
+    validationError: form => (form.name.trim() ? null : "The name can't be empty."),
+    toErrorMessage: () => "Couldn't save the instrument.",
+    leftPageErrorMessage: "Couldn't save your instrument changes.",
   });
 
   // #222: a failed load says so in the list (LoadFailed, with Retry), never as an empty list
@@ -77,6 +77,7 @@ function MyInstrumentsPage() {
     if (!name.trim()) return;
     try {
       setLoading(true);
+      setAddError(null);
       const payload: CreateInstrumentDTO = { name: name.trim(), type: type || undefined, brand: brand || undefined, model: model || undefined };
       const created = await instrumentService.create(payload);
       setList(prev => [created, ...prev]);
@@ -85,24 +86,20 @@ function MyInstrumentsPage() {
       setBrand('');
       setModel('');
     } catch {
-      setError('Failed to add instrument');
+      setAddError("Couldn't add the instrument. Try again.");
     } finally {
       setLoading(false);
     }
   };
 
+  // #378: a failure rejects, so the window shows it and stays open for a retry (#352). No page
+  // `loading`: it would swap the list for its skeleton behind the open window; the window
+  // itself blocks a second press.
   const handleDelete = async () => {
     if (!deleteUid) return;
-    try {
-      setLoading(true);
-      await instrumentService.remove(deleteUid);
-      setList(prev => prev.filter(i => i.uid !== deleteUid));
-      setDeleteUid(null);
-    } catch {
-      setError('Failed to delete instrument');
-    } finally {
-      setLoading(false);
-    }
+    await instrumentService.remove(deleteUid);
+    setList(prev => prev.filter(i => i.uid !== deleteUid));
+    setDeleteUid(null);
   };
 
   return (
@@ -114,10 +111,10 @@ function MyInstrumentsPage() {
         confirmText="Delete"
         cancelText="Cancel"
         isDangerous
+        errorMessage="Couldn't delete the instrument."
         onConfirm={handleDelete}
         onCancel={() => setDeleteUid(null)}
       />
-      <ErrorBanner message={error} onDismiss={() => setError(null)} />
       <Page width="wide" title="My instruments" className="space-y-between-xl">
 
         <Card className="space-y-between-lg">
@@ -162,6 +159,7 @@ function MyInstrumentsPage() {
             </button>
             {/* Notes field removed */}
           </form>
+          <FormError message={addError} />
 
           <LoadFailed failed={loadFailed} onRetry={loadList}>Couldn't load your instruments.</LoadFailed>
           {loading ? (

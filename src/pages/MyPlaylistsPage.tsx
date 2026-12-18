@@ -6,7 +6,7 @@ import { playlistService, type Playlist, type CreatePlaylistDTO } from '../servi
 import { songService, type Song } from '../services/songService';
 import { useAuth } from '../contexts/AuthContext';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { ErrorBanner } from '../components/ErrorBanner';
+import { FormError } from '../components/FormError';
 import { CloseButton } from '../components/CloseButton';
 import { Page } from '../components/Page';
 import { EmptyState } from '../components/EmptyState';
@@ -33,9 +33,9 @@ function MyPlaylistsPage() {
   const [editingUid, setEditingUid] = useState<string | null>(null);
   const [page, setPage] = useState<'list' | 'form'>('list');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  // #224: a failed load says so in the list (LoadFailed, with Retry), never as an empty list;
-  // the banner is for failed saves and deletes.
+  // #378: the form's failure shows in it, above its buttons (#352); a delete's in its window.
+  const [formError, setFormError] = useState<string | null>(null);
+  // #224: a failed load says so in the list (LoadFailed, with Retry), never as an empty list.
   const [loadFailed, setLoadFailed] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteUid, setDeleteUid] = useState<string | null>(null);
@@ -99,7 +99,7 @@ function MyPlaylistsPage() {
 
     try {
       setLoading(true);
-      setError(null);
+      setFormError(null);
 
       if (editingUid !== null) {
         const updatedPlaylist = await playlistService.updatePlaylist(editingUid, payload);
@@ -113,7 +113,7 @@ function MyPlaylistsPage() {
       setForm(initialPlaylist);
       setPage('list');
     } catch (err) {
-      setError('Error while saving');
+      setFormError("Couldn't save the playlist. Try again.");
       console.error(err);
     } finally {
       setLoading(false);
@@ -126,6 +126,7 @@ function MyPlaylistsPage() {
       const { uid: _uid, ...rest } = playlist;
       setForm(rest);
       setEditingUid(uid);
+      setFormError(null);
       setPage('form');
     }
   };
@@ -135,20 +136,13 @@ function MyPlaylistsPage() {
     setDeleteDialogOpen(true);
   };
 
+  // #378: a failure rejects, so the window shows it and stays open for a retry (#352). No page
+  // `loading`: it would swap the list for its skeleton behind the open window.
   const handleConfirmDelete = async (uidToDelete: string) => {
-    try {
-      setLoading(true);
-      setError(null);
-      await playlistService.deletePlaylist(uidToDelete);
-      setPlaylists(playlists.filter(p => p.uid !== uidToDelete));
-      setDeleteDialogOpen(false);
-      setDeleteUid(null);
-    } catch (err) {
-      setError('Error while deleting');
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
+    await playlistService.deletePlaylist(uidToDelete);
+    setPlaylists(prev => prev.filter(p => p.uid !== uidToDelete));
+    setDeleteDialogOpen(false);
+    setDeleteUid(null);
   };
 
   const getSongTitle = (uid: string): string => {
@@ -165,9 +159,10 @@ function MyPlaylistsPage() {
         confirmText="Delete"
         cancelText="Cancel"
         isDangerous
-        onConfirm={() => {
+        errorMessage="Couldn't delete the playlist."
+        onConfirm={async () => {
           if (deleteUid) {
-            handleConfirmDelete(deleteUid);
+            await handleConfirmDelete(deleteUid);
           }
         }}
         onCancel={() => {
@@ -175,8 +170,6 @@ function MyPlaylistsPage() {
           setDeleteUid(null);
         }}
       />
-
-      <ErrorBanner message={error} onDismiss={() => setError(null)} />
 
       {page === 'list' ? (
         <Page
@@ -191,6 +184,7 @@ function MyPlaylistsPage() {
                 setForm(initialPlaylist);
                 setEditingUid(null);
                 setSongSearch('');
+                setFormError(null);
                 setPage('form');
               }}
               disabled={loading}
@@ -338,6 +332,8 @@ function MyPlaylistsPage() {
                   )}
                 </Card>
               </div>
+
+              <FormError message={formError} />
 
               <div className="flex flex-col sm:flex-row gap-between-sm">
                 <button

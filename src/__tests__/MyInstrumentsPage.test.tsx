@@ -5,6 +5,7 @@ import MyInstrumentsPage from '../pages/MyInstrumentsPage';
 import { instrumentService, type Instrument } from '../services/instrumentService';
 import { ROUTER_FUTURE } from '../routerFuture';
 import { chooseOption } from '../test/chooseOption';
+import { ToastProvider } from '../contexts/ToastProvider';
 
 jest.mock('../services/instrumentService', () => ({
   instrumentService: {
@@ -21,9 +22,11 @@ const jazzBass: Instrument = { uid: 'i1', name: 'Jazz Bass', type: 'Bass', brand
 
 function renderPage() {
   return render(
+    <ToastProvider>
     <MemoryRouter future={ROUTER_FUTURE}>
       <MyInstrumentsPage />
     </MemoryRouter>
+    </ToastProvider>
   );
 }
 
@@ -128,7 +131,7 @@ test('a failed Save keeps the row open with what was typed and shows the error',
   fireEvent.change(screen.getByDisplayValue('Fender'), { target: { value: 'Squier' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-  expect(await screen.findByText('Failed to update instrument')).toBeInTheDocument();
+  expect(await screen.findByText("Couldn't save the instrument.")).toBeInTheDocument();
   expect(screen.getByDisplayValue('Squier')).toBeInTheDocument();
 });
 
@@ -175,7 +178,7 @@ describe('#43: moving to another row', () => {
     fireEvent.change(screen.getByDisplayValue('Jazz Bass'), { target: { value: '  ' } });
     await openRow('Telecaster');
 
-    expect(await screen.findByText('Name is required')).toBeInTheDocument();
+    expect(await screen.findByText("The name can't be empty.")).toBeInTheDocument();
     expect(screen.getByDisplayValue('Player')).toBeInTheDocument();
     expect(screen.queryByDisplayValue('Standard')).not.toBeInTheDocument();
     expect(mockedService.update).not.toHaveBeenCalled();
@@ -188,9 +191,40 @@ describe('#43: moving to another row', () => {
     fireEvent.change(screen.getByDisplayValue('Player'), { target: { value: 'Vintage' } });
     await openRow('Telecaster');
 
-    expect(await screen.findByText('Failed to update instrument')).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't save the instrument.")).toBeInTheDocument();
     expect(screen.getByDisplayValue('Vintage')).toBeInTheDocument();
     expect(screen.queryByDisplayValue('Standard')).not.toBeInTheDocument();
+  });
+
+  // #378 review: a fresh outcome replaces the old error (#352) — never "Couldn't save" next to a saved row.
+  test('a retry that goes through takes the row\'s error away', async () => {
+    mockedService.update
+      .mockRejectedValueOnce(new Error('Failed to update instrument'))
+      .mockResolvedValueOnce({ ...jazzBass, model: 'Vintage' });
+    renderPage();
+    await openRow('Jazz Bass');
+    fireEvent.change(screen.getByDisplayValue('Player'), { target: { value: 'Vintage' } });
+    await openRow('Telecaster');
+    expect(await screen.findByText("Couldn't save the instrument.")).toBeInTheDocument();
+
+    await openRow('Telecaster');
+    await waitFor(() => expect(screen.queryByText("Couldn't save the instrument.")).not.toBeInTheDocument());
+    expect(mockedService.update).toHaveBeenCalledTimes(2);
+  });
+
+  test('an empty name fixed and saved takes its error away', async () => {
+    mockedService.update.mockResolvedValue({ ...jazzBass, name: 'J Bass' });
+    renderPage();
+    await openRow('Jazz Bass');
+    const name = screen.getByDisplayValue('Jazz Bass');
+    fireEvent.change(name, { target: { value: '' } });
+    await openRow('Telecaster');
+    expect(await screen.findByText("The name can't be empty.")).toBeInTheDocument();
+
+    fireEvent.change(name, { target: { value: 'J Bass' } });
+    await openRow('Telecaster');
+    await waitFor(() => expect(mockedService.update).toHaveBeenCalled());
+    expect(screen.queryByText("The name can't be empty.")).not.toBeInTheDocument();
   });
 
   test('Edit on another row can not start a second save during a save', async () => {
@@ -271,10 +305,10 @@ describe('#43: moving to another row', () => {
 
     fireEvent.change(screen.getByDisplayValue('Jazz Bass'), { target: { value: '' } });
     await openRow('Telecaster');
-    await screen.findByText('Name is required');
+    await screen.findByText("The name can't be empty.");
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
-    expect(screen.queryByText('Name is required')).not.toBeInTheDocument();
+    expect(screen.queryByText("The name can't be empty.")).not.toBeInTheDocument();
   });
 });
 
@@ -323,7 +357,7 @@ describe('#43: leaving the page', () => {
     fireEvent.change(screen.getByDisplayValue('Player'), { target: { value: 'Vintage' } });
     await leavePage();
 
-    expect(await screen.findByText('Your instrument changes could not be saved.')).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't save your instrument changes.")).toBeInTheDocument();
   });
 });
 
@@ -344,4 +378,35 @@ test('#222: a failed load says so in the list, announced, without banner or empt
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(await screen.findByText('My Strat')).toBeInTheDocument();
   expect(screen.queryByText("Couldn't load your instruments.")).toBeNull();
+});
+
+// #378 / #352: the Add bar's failure shows under it; a delete's failure in its window.
+describe('#378: where the errors show', () => {
+  afterEach(() => { jest.restoreAllMocks(); });
+
+  test('a failed Add shows its error under the Add bar, not in a page banner', async () => {
+    mockedService.create.mockRejectedValue(new Error('500'));
+    renderPage();
+    await screen.findByText('Jazz Bass');
+    fireEvent.change(screen.getByPlaceholderText(/name/i), { target: { value: 'Ukulele' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+    const error = (await screen.findByText("Couldn't add the instrument. Try again.")).closest('[role="alert"]');
+    expect(error).not.toBeNull();
+    expect(error!.previousElementSibling).toContainElement(screen.getByRole('button', { name: 'Add' }));
+  });
+
+  test('a failed Delete shows its error in the window, which stays open, and keeps the instrument', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockedService.remove.mockRejectedValueOnce(new Error('500'));
+    renderPage();
+    const row = (await screen.findByText('Jazz Bass')).closest('tr') as HTMLElement;
+    fireEvent.click(within(row).getByRole('button', { name: 'Delete' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete instrument' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't delete the instrument.");
+    expect(screen.getByRole('dialog', { name: 'Delete instrument' })).toBeInTheDocument();
+    expect(screen.getByText('Jazz Bass')).toBeInTheDocument();
+  });
 });

@@ -4,6 +4,7 @@ import { leavePage, renderPageWithLeaveLink } from '../testUtils/renderPageWithL
 import MyTopicsPage from '../pages/MyTopicsPage';
 import { topicService, type Topic } from '../services/topicService';
 import { ROUTER_FUTURE } from '../routerFuture';
+import { ToastProvider } from '../contexts/ToastProvider';
 
 jest.mock('../services/topicService', () => ({
   topicService: {
@@ -33,12 +34,17 @@ function LocationProbe() {
 // #16: the page reads ?edit=<uid>, so it renders under a router.
 function renderPage(path = '/my-topics') {
   return render(
+    <ToastProvider>
     <MemoryRouter future={ROUTER_FUTURE} initialEntries={[path]}>
       <MyTopicsPage />
       <LocationProbe />
     </MemoryRouter>
+    </ToastProvider>
   );
 }
+
+// The console.error silencing of the failure tests must not leak, even when one fails.
+afterEach(() => { jest.restoreAllMocks(); });
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -90,7 +96,8 @@ test('Add button is disabled while the name is empty', async () => {
   expect(addButton).toBeDisabled();
 });
 
-test('shows an error banner when creation fails', async () => {
+// #378: under the Add bar, in its card — not in a banner at the top of the page.
+test('a failed Add shows its error under the Add bar', async () => {
   mockedService.create.mockRejectedValue(new Error('Failed to create topic'));
 
   renderPage();
@@ -99,11 +106,12 @@ test('shows an error banner when creation fails', async () => {
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Modes' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
-  expect(await screen.findByText('Failed to add topic')).toBeInTheDocument();
-  expect(screen.getByRole('alert', { name: '' })).toBeInTheDocument(); // the save banner, not the load region
+  const error = (await screen.findByText("Couldn't add the topic. Try again.")).closest('[role="alert"]');
+  expect(error).not.toBeNull();
+  expect(error!.previousElementSibling).toContainElement(screen.getByRole('button', { name: 'Add' }));
 });
 
-test('clears the error banner when a retry succeeds', async () => {
+test('clears the Add error when a retry succeeds', async () => {
   mockedService.create.mockRejectedValueOnce(new Error('Failed to create topic'));
   mockedService.create.mockResolvedValueOnce({ uid: 't3', name: 'Modes' });
 
@@ -112,13 +120,13 @@ test('clears the error banner when a retry succeeds', async () => {
 
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Modes' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-  expect(await screen.findByText('Failed to add topic')).toBeInTheDocument();
+  expect(await screen.findByText("Couldn't add the topic. Try again.")).toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Modes' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
   expect(await screen.findByText('Modes')).toBeInTheDocument();
-  expect(screen.queryByText('Failed to add topic')).not.toBeInTheDocument();
+  expect(screen.queryByText("Couldn't add the topic. Try again.")).not.toBeInTheDocument();
 });
 
 test('shows a duplicate-specific message on 409', async () => {
@@ -130,7 +138,7 @@ test('shows a duplicate-specific message on 409', async () => {
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Pentatonic scale' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 
-  expect(await screen.findByText('Topic already exists')).toBeInTheDocument();
+  expect(await screen.findByText("Couldn't add the topic: it already exists.")).toBeInTheDocument();
 });
 
 test('#222: a failed load says so once, in the list, announced, never as empty; Retry reloads', async () => {
@@ -200,7 +208,7 @@ test('shows a duplicate-specific message when a rename hits 409', async () => {
   fireEvent.change(screen.getByLabelText('Edit name'), { target: { value: 'Walking bass' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-  expect(await screen.findByText('Topic already exists')).toBeInTheDocument();
+  expect(await screen.findByText("Couldn't save the topic: it already exists.")).toBeInTheDocument();
 });
 
 test('Delete asks for confirmation before removing', async () => {
@@ -213,16 +221,31 @@ test('Delete asks for confirmation before removing', async () => {
   expect(screen.getByText('Are you sure you want to delete "Pentatonic scale"?')).toBeInTheDocument();
   expect(mockedService.remove).not.toHaveBeenCalled();
 
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+  const dialog = screen.getByRole('dialog');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+  // #378: a second press while the request runs does not fire a duplicate DELETE (the window
+  // guards it), and the window closes once the delete went through.
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
 
-  // The dialog closes immediately: a second click cannot fire a duplicate DELETE
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-
-  await waitFor(() => {
-    expect(mockedService.remove).toHaveBeenCalledWith('t1');
-  });
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(mockedService.remove).toHaveBeenCalledWith('t1');
   expect(mockedService.remove).toHaveBeenCalledTimes(1);
   expect(screen.queryByText('Pentatonic scale')).not.toBeInTheDocument();
+});
+
+// #378 / #352: the window sits in the top layer, so its error shows in it; it stays open.
+test('a failed Delete shows its error in the window, which stays open, and keeps the topic', async () => {
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  mockedService.remove.mockRejectedValueOnce(new Error('500'));
+  renderPage();
+  await screen.findByText('Pentatonic scale');
+  fireEvent.click(screen.getByRole('button', { name: 'Delete Pentatonic scale' }));
+  const dialog = screen.getByRole('dialog');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't delete the topic.");
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  expect(screen.getAllByText('Pentatonic scale').length).toBeGreaterThan(0);
 });
 
 test('cancelling the confirmation dialog keeps the topic', async () => {
@@ -376,20 +399,20 @@ describe('#44: what you type in an open row is kept', () => {
     typeName(' ');
     await openRow('Walking bass');
 
-    expect(await screen.findByText('Name is required')).toBeInTheDocument();
+    expect(await screen.findByText("The name can't be empty.")).toBeInTheDocument();
     expect(screen.getByLabelText('Edit category')).toHaveValue('Technique');
     expect(mockedService.update).not.toHaveBeenCalled();
   });
 
   test('a failed save stays on the row, keeps what was typed and shows the error', async () => {
-    mockedService.update.mockRejectedValue(new Error('Failed to update topic'));
+    mockedService.update.mockRejectedValue(new Error("Couldn't save the topic."));
     renderPage();
     await openRow('Pentatonic scale');
 
     typeCategory('Scales');
     await openRow('Walking bass');
 
-    expect(await screen.findByText('Failed to update topic')).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't save the topic.")).toBeInTheDocument();
     expect(screen.getByLabelText('Edit category')).toHaveValue('Scales');
   });
 
@@ -401,7 +424,7 @@ describe('#44: what you type in an open row is kept', () => {
     typeName('Walking bass');
     await openRow('Walking bass');
 
-    expect(await screen.findByText('Topic already exists')).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't save the topic: it already exists.")).toBeInTheDocument();
     expect(screen.getByLabelText('Edit category')).toHaveValue('Technique');
   });
 
@@ -463,7 +486,7 @@ describe('#44: what you type in an open row is kept', () => {
     typeName('');
     fireEvent.click(screen.getByRole('button', { name: 'Follow another link' }));
 
-    expect(await screen.findByText('Name is required')).toBeInTheDocument();
+    expect(await screen.findByText("The name can't be empty.")).toBeInTheDocument();
     expect(scrollSpy).not.toHaveBeenCalled();
     delete (Element.prototype as unknown as { scrollIntoView?: unknown }).scrollIntoView;
   });
@@ -489,10 +512,10 @@ describe('#44: what you type in an open row is kept', () => {
 
     typeName('');
     await openRow('Walking bass');
-    await screen.findByText('Name is required');
+    await screen.findByText("The name can't be empty.");
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
-    expect(screen.queryByText('Name is required')).not.toBeInTheDocument();
+    expect(screen.queryByText("The name can't be empty.")).not.toBeInTheDocument();
   });
 
   describe('leaving the page', () => {
@@ -533,14 +556,14 @@ describe('#44: what you type in an open row is kept', () => {
     });
 
     test('a failed save shows a global toast', async () => {
-      mockedService.update.mockRejectedValue(new Error('Failed to update topic'));
+      mockedService.update.mockRejectedValue(new Error("Couldn't save the topic."));
       renderPageWithLeaveLink(<MyTopicsPage />);
       await openRow('Pentatonic scale');
 
       typeCategory('Scales');
       await leavePage();
 
-      expect(await screen.findByText('Your topic changes could not be saved.')).toBeInTheDocument();
+      expect(await screen.findByText("Couldn't save your topic changes.")).toBeInTheDocument();
     });
   });
 });

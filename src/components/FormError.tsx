@@ -1,6 +1,8 @@
 import { Notice } from './Notice';
 
-// The error message above an account form's fields after a failed submit (#129). Since
+// A form's error after a failed submit, shown where the press was (#129, #352): above an
+// account form's fields, above the button of the New session and playlist forms, under the
+// Add bar of Instruments and Topics. Since
 // #153 it is a <Notice>. One flag decides BOTH its colour and how it is announced, so
 // they can't disagree:
 //   • an error is red and an alert (announced at once);

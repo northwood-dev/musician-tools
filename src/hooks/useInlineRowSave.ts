@@ -10,24 +10,36 @@ export interface UseInlineRowSaveOptions<TForm> {
   initialForm: TForm;
   // The real network call. The page owns the payload shape and its list reconciliation.
   save: (uid: string, form: TForm) => Promise<void>;
-  setError: (message: string | null) => void;
   // Why the row can't be saved yet, or null when it can. Checked only when the row closes
   // while the user stays on the page: leaving is never blocked.
   validationError: (form: TForm) => string | null;
-  // Turns a failed save into the message for the page's error banner.
+  // Turns a failed save into the error toast's message. The row stays open for a retry (#378):
+  // it has no room for a message, and the save is triggered by leaving it, so the toast is
+  // where it is seen.
   toErrorMessage: (err: unknown) => string;
-  // The banner is gone once the user has left, so that failure goes to a global toast.
+  // A save that fails after the user left the page: the toast outlives the page (#30).
   leftPageErrorMessage: string;
 }
 
 export function useInlineRowSave<TForm>(opts: UseInlineRowSaveOptions<TForm>) {
-  const { initialForm, save, setError, validationError, toErrorMessage, leftPageErrorMessage } = opts;
+  const { initialForm, save, validationError, toErrorMessage, leftPageErrorMessage } = opts;
   const [editingUid, setEditingUid] = useState<string | null>(null);
   const [form, setForm] = useState<TForm>(initialForm);
   const [baseline, setBaseline] = useState<string | null>(null);
   const [savingRow, setSavingRow] = useState(false);
   const mountedRef = useRef(true);
   const toast = useToast();
+  // The row's last error, so Cancel can take it away (and only it).
+  const lastErrorRef = useRef<string | null>(null);
+  const showError = (message: string) => {
+    lastErrorRef.current = message;
+    toast.error(message);
+  };
+  // A fresh outcome replaces the row's old error (#352): a save that went through, or Cancel.
+  const clearError = () => {
+    if (lastErrorRef.current) toast.dismiss(lastErrorRef.current);
+    lastErrorRef.current = null;
+  };
 
   useEffect(() => {
     mountedRef.current = true;
@@ -47,9 +59,10 @@ export function useInlineRowSave<TForm>(opts: UseInlineRowSaveOptions<TForm>) {
     onUpdate: async (uid, current, snapshot) => {
       await save(uid, current);
       setBaseline(snapshot);
+      clearError();
     },
     onError: err => {
-      if (mountedRef.current) setError(toErrorMessage(err));
+      if (mountedRef.current) showError(toErrorMessage(err));
       else toast.error(leftPageErrorMessage);
       return 'error';
     },
@@ -58,8 +71,14 @@ export function useInlineRowSave<TForm>(opts: UseInlineRowSaveOptions<TForm>) {
   // Saves the open row before it closes. Returns false when the row must stay open.
   const saveOpenRow = async (): Promise<boolean> => {
     const invalid = validationError(form);
-    setError(invalid);
-    return invalid === null && flush();
+    if (invalid !== null) {
+      showError(invalid);
+      return false;
+    }
+    const saved = await flush();
+    // Valid and saved (or nothing to save): the row's old error no longer holds.
+    if (saved) clearError();
+    return saved;
   };
 
   // Resolves true once the row is open. An already open row stays as it is: reloading it
@@ -82,7 +101,7 @@ export function useInlineRowSave<TForm>(opts: UseInlineRowSaveOptions<TForm>) {
   };
 
   const cancel = () => {
-    setError(null);
+    clearError();
     setEditingUid(null);
   };
 
