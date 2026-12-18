@@ -530,3 +530,19 @@ test('a mistyped edit address shows the not-found, without asking for an entry',
     fetchSpy.mockRestore();
   }
 });
+
+// #392: an edit saved as the curator leaves, and refused, is said on the page they arrive on.
+test('leaving the editor with an edit that fails to save says so on the next page', async () => {
+  mockedUseAuth.mockReturnValue({ user: { isCurator: true } });
+  cat.getCatalogEntry.mockResolvedValue({ uid: 'c1', title: 'Zombie', artist: 'The Cranberries', bpm: 84, publishedAt: null });
+  cat.updateCatalogEntry.mockRejectedValue(new Error('500'));
+  renderAt('/catalog/admin/c1');
+
+  await waitFor(() => expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Zombie'));
+  fireEvent.change(screen.getByLabelText('BPM'), { target: { value: '90' } });
+  fireEvent.click(screen.getByRole('link', { name: /Manage the Catalog/ })); // before the debounce
+
+  await screen.findByText('manage-marker');
+  expect(await screen.findByText(`Couldn't save your changes to "The Cranberries — Zombie".`)).toBeInTheDocument();
+  expect(cat.updateCatalogEntry).toHaveBeenCalledWith('c1', expect.objectContaining({ bpm: 90 }));
+});

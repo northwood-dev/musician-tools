@@ -1219,7 +1219,7 @@ function Songs() {
     return payload;
   };
 
-  const { flush: flushAutoSave, savingRef, notSavedReasonRef } = useAutosave<CreateSongDTO>({
+  const { flush: flushAutoSave, savingRef } = useAutosave<CreateSongDTO>({
     form,
     editingUid,
     baseline: editBaselineJson,
@@ -1288,6 +1288,17 @@ function Songs() {
       }
       console.error(err);
       return 'error'; // ⚠️ Not saved — retried on the next edit
+    },
+    // #390 / #392: the form is gone (any way out), so a lost change is said, naming the song as
+    // typed. An emptied title ('idle') is the "This song has no title" window's business.
+    // The list and the form are one page: back on the list (or any other path), the form is gone.
+    isFormGone: () => !pathnameRef.current.startsWith('/songs/'),
+    onNotSavedAfterLeaving: (reason, f) => {
+      if (reason !== 'conflict' && reason !== 'error') return;
+      const name = songLabel({ title: f.title ?? '', artist: f.artist });
+      toast.error(reason === 'conflict'
+        ? `Couldn't save your changes to "${name}": this song is already in your songlist.`
+        : `Couldn't save your changes to "${name}".`);
     },
   });
 
@@ -1392,13 +1403,9 @@ function Songs() {
   // Story 18.2: leave the form via the URL. Flush a pending (non-empty) edit first;
   // the empty-title case is handled by useBlocker (fires on this navigation).
   const backToList = async (): Promise<void> => {
-    const ok = await flushAutoSave();
-    // Why it wasn't saved (#390): a save still in flight resolves on its own, and an emptied
-    // title ('idle') is the "This song has no title" window's business; a duplicate
-    // ('conflict', live or a server 409) really loses the changes, so it says why.
-    const reason = ok ? null : notSavedReasonRef.current;
-    if (reason === 'conflict') toast.error("Couldn't save your changes: this song is already in your songlist.");
-    else if (reason !== null && reason !== 'busy' && reason !== 'idle') toast.error("Couldn't save some changes.");
+    // Saved first, so the list shows it; a save that doesn't go through is said
+    // (onNotSavedAfterLeaving, #390, #392), and one still running is said if it fails later.
+    await flushAutoSave({ leaving: true });
     navigate('/songs');
   };
 

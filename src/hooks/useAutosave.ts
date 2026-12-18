@@ -67,22 +67,28 @@ export interface UseAutosaveOptions<TForm> {
   // Optional post-save side effect, run AFTER the min-visible delay and BEFORE 'saved'
   // (e.g. stamp a "Saved · HH:mm" time) so the exact original ordering is preserved.
   onStatusSaved?: () => void;
+  // A save that didn't go through as the form goes or after (#392): the one made on leaving
+  // (flush({ leaving: true }), or the unmount save), or one still in flight when the user left.
+  // Its status shows nowhere now, so the page says it (a toast, read on the page the user
+  // arrives on, #387). Never called for 'busy'.
+  onNotSavedAfterLeaving?: (reason: NotSavedReason, form: TForm) => void;
+  // Is the form gone while the page stays mounted? (Songs: the list and the form are one
+  // page, so going back to the list unmounts nothing.) Default: only an unmount.
+  isFormGone?: () => boolean;
 }
 
-// Why the last flush returned false (#390): a save still in flight, a block the page asked for
-// (its blockedStatus), or the status its onError gave a failed write.
+// Why a save didn't go through: a save still in flight, a block the page asked for (its
+// blockedStatus), or the status its onError gave a failed write (#390, #392).
 export type NotSavedReason = 'busy' | SaveStatus | 'block';
 
 export interface UseAutosaveApi {
   // Cancel the pending debounce and persist now. Returns false ONLY when a save was
   // attempted and FAILED (a blocked/no-op flush returns true — nothing to persist).
-  flush: () => Promise<boolean>;
+  // `leaving`: the save made as the user leaves the form, so a failure is said (#392).
+  flush: (opts?: { leaving?: boolean }) => Promise<boolean>;
   // The in-flight guard, exposed so a caller can tell "a save is still resolving" from
   // "the save failed" (Songs' Back-to-list suppresses the failure toast while in flight).
   savingRef: MutableRefObject<boolean>;
-  // Why the last flush returned false, so a caller says the right thing (#390): Songs' Back
-  // to list is silent for 'busy' and an emptied title, names a 'conflict', else "Couldn't".
-  notSavedReasonRef: MutableRefObject<NotSavedReason | null>;
 }
 
 export function useAutosave<TForm>(opts: UseAutosaveOptions<TForm>): UseAutosaveApi {
@@ -92,7 +98,14 @@ export function useAutosave<TForm>(opts: UseAutosaveOptions<TForm>): UseAutosave
   optsRef.current = opts;
 
   const savingRef = useRef(false);
-  const notSavedReasonRef = useRef<NotSavedReason | null>(null);
+  const mountedRef = useRef(true);
+  // Every "not saved" goes through here, so one gone after the form is said (#392).
+  const notSaved = (reason: NotSavedReason, leaving: boolean): false => {
+    const o = optsRef.current;
+    const gone = leaving || !mountedRef.current || (o.isFormGone?.() ?? false);
+    if (gone && reason !== 'busy') o.onNotSavedAfterLeaving?.(reason, o.form);
+    return false;
+  };
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clearTimer = () => {
     if (timerRef.current) {
@@ -101,14 +114,13 @@ export function useAutosave<TForm>(opts: UseAutosaveOptions<TForm>): UseAutosave
     }
   };
 
-  const runSave = async (): Promise<boolean> => {
+  const runSave = async (leaving = false): Promise<boolean> => {
     const o = optsRef.current;
-    if (savingRef.current) { notSavedReasonRef.current = 'busy'; return false; } // a create/update is already in flight
+    if (savingRef.current) return notSaved('busy', leaving); // a create/update is already in flight
     const blocked = o.blockedStatus();
     if (blocked !== null) {
       if (blocked !== 'block') o.setSaveStatus(blocked);
-      notSavedReasonRef.current = blocked;
-      return false;
+      return notSaved(blocked, leaving);
     }
     const snapshot = JSON.stringify(o.form);
     if (o.baseline !== null && snapshot === o.baseline) return true; // nothing changed
@@ -133,8 +145,7 @@ export function useAutosave<TForm>(opts: UseAutosaveOptions<TForm>): UseAutosave
     } catch (err) {
       const status = o.onError(err);
       o.setSaveStatus(status);
-      notSavedReasonRef.current = status;
-      return false;
+      return notSaved(status, leaving);
     } finally {
       savingRef.current = false;
     }
@@ -142,10 +153,10 @@ export function useAutosave<TForm>(opts: UseAutosaveOptions<TForm>): UseAutosave
   const runSaveRef = useRef(runSave);
   runSaveRef.current = runSave;
 
-  const flush = async (): Promise<boolean> => {
+  const flush = async ({ leaving = false }: { leaving?: boolean } = {}): Promise<boolean> => {
     clearTimer(); // cancel the debounce so it can't fire a second, overlapping save
     if (!optsRef.current.flushWhen()) return true; // nothing to persist → not a failure
-    return runSaveRef.current();
+    return runSaveRef.current(leaving);
   };
   const flushRef = useRef(flush);
   flushRef.current = flush;
@@ -162,15 +173,19 @@ export function useAutosave<TForm>(opts: UseAutosaveOptions<TForm>): UseAutosave
 
   // Flush the latest pending change on unmount (19.6 F4) — the leave no handler catches.
   const unmount = opts.unmount ?? 'edit-only-save';
-  useEffect(() => () => {
-    const o = optsRef.current;
-    if (unmount === 'flush') {
-      void flushRef.current();
-    } else if (unmount === 'edit-only-save' && o.editingUid !== null) {
-      void runSaveRef.current(); // never CREATE on unmount (19.6 F2)
-    }
+  useEffect(() => {
+    mountedRef.current = true; // StrictMode remounts
+    return () => {
+      mountedRef.current = false; // first: a save that fails from here on is said (#392)
+      const o = optsRef.current;
+      if (unmount === 'flush') {
+        void flushRef.current();
+      } else if (unmount === 'edit-only-save' && o.editingUid !== null) {
+        void runSaveRef.current(); // never CREATE on unmount (19.6 F2)
+      }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { flush, savingRef, notSavedReasonRef };
+  return { flush, savingRef };
 }
