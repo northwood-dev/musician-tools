@@ -71,6 +71,8 @@ function todayLocalDate() {
 
 // The entry pickers are the <Combobox> brick (#313): driven like a user would (user-event).
 let user: UserEvent;
+// The console.error silencing of the failure tests must not leak, even when one fails.
+afterEach(() => { jest.restoreAllMocks(); });
 
 beforeEach(() => {
   user = userEvent.setup();
@@ -232,6 +234,29 @@ test('a failed Log session shows its error in the form, by the button', async ()
   const error = (await screen.findByText("Couldn't log the session. Try again.")).closest('[role="alert"]');
   expect(error).not.toBeNull();
   expect(error!.closest('form')).toContainElement(screen.getByRole('button', { name: 'Log session' }));
+});
+
+// #377 review: a network failure is not a server message; the browser's own text never shows.
+test('a network failure on Log session shows our message, not "Failed to fetch"', async () => {
+  mockedService.create.mockRejectedValue(new TypeError('Failed to fetch'));
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
+  fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
+  expect(await screen.findByText("Couldn't log the session. Try again.")).toBeInTheDocument();
+  expect(screen.queryByText('Failed to fetch')).toBeNull();
+});
+
+test('a successful Log session after a failure leaves no old error', async () => {
+  mockedService.create
+    .mockRejectedValueOnce(new Error('Failed to create session'))
+    .mockResolvedValueOnce({ uid: 's1', date: todayLocalDate(), instrumentType: 'Bass' } as never);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
+  fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
+  await screen.findByText("Couldn't log the session. Try again.");
+  fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
+  expect(await screen.findByText('Session logged.')).toBeInTheDocument();
+  expect(screen.queryByText("Couldn't log the session. Try again.")).toBeNull();
 });
 
 test('surfaces specific server validation messages (e.g. clock-skewed client)', async () => {
@@ -506,7 +531,6 @@ test('a failed Create topic shows the error toast, and the entry stays empty for
   const message = await screen.findByText("Couldn't create the topic.");
   expect(message.closest('[role="alert"]')).not.toBeNull();
   expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
-  jest.restoreAllMocks();
 });
 
 test('8.2: a 409 without a resolved topic falls back to reloading the topics (AC10)', async () => {
@@ -1184,7 +1208,6 @@ test('a failed Delete session shows its error in the window, which stays open, a
   expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't delete the session.");
   expect(screen.getByRole('dialog', { name: 'Delete session' })).toBeInTheDocument();
   expect(screen.getAllByText('2026-06-05').length).toBeGreaterThan(0);
-  jest.restoreAllMocks();
 });
 
 test('a failed merge shows its error in the Merge sessions window, which stays open', async () => {
@@ -1204,7 +1227,6 @@ test('a failed merge shows its error in the Merge sessions window, which stays o
 
   expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't merge the sessions.");
   expect(screen.getByRole('dialog', { name: 'Merge sessions' })).toBeInTheDocument();
-  jest.restoreAllMocks();
 });
 
 test('cancelling the session delete dialog keeps the session', async () => {

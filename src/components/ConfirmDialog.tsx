@@ -57,12 +57,16 @@ export function ConfirmDialog({
     }
   };
 
+  // While the action runs, Cancel, ✕ and Escape do nothing: a window closed now would hide its
+  // own failure, since the error shows in it (#377 review).
+  const cancel = () => { if (!runningRef.current) onCancel(); };
+
   return (
-    <Dialog open={isOpen} onClose={onCancel} title={title} initialFocus={cancelRef}>
+    <Dialog open={isOpen} onClose={cancel} title={title} initialFocus={cancelRef}>
       <p className="text-text-muted mb-between-xl">{message}</p>
       {failed && <div className="mb-between-lg"><FormError message={errorMessage} /></div>}
       <div className="flex gap-between-md justify-end">
-        <button ref={cancelRef} type="button" className="btn-secondary" onClick={onCancel}>
+        <button ref={cancelRef} type="button" className="btn-secondary" onClick={cancel}>
           {cancelText}
         </button>
         <button type="button" className={isDangerous ? 'btn-danger' : 'btn-primary'} onClick={handleConfirmClick}>

@@ -601,7 +601,10 @@ function MySessionsPage() {
       }
     } catch (err) {
       const generic = editingSessionUid ? "Couldn't save the session. Try again." : "Couldn't log the session. Try again.";
+      // A specific server message shows as is; a network failure (a TypeError: "Failed to fetch",
+      // "Load failed") or the service's generic one gets ours.
       setFormError(err instanceof Error
+        && !(err instanceof TypeError)
         && err.message !== 'Failed to create session'
         && err.message !== 'Failed to update session'
         ? err.message
