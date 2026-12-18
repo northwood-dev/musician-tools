@@ -258,22 +258,6 @@ test('↓ with nothing to show leaves no highlight waiting for the next results'
   expect(input).not.toHaveAttribute('aria-activedescendant');
 });
 
-// #370: the screen's own onKeyDown comes after the brick's keys: on Escape the list is already
-// closed (the playlist filter puts the chosen name back then).
-test("the screen's onKeyDown runs after the brick has closed the list on Escape", async () => {
-  const seen: Array<string | null> = [];
-  render(
-    <Combobox aria-label="Artist" value="the" onValueChange={() => {}} options={bands} onPick={() => {}} openOnFocus
-      onKeyDown={e => { if (e.key === 'Escape') seen.push(e.currentTarget.getAttribute('aria-expanded')); }} />,
-  );
-  const input = screen.getByRole('combobox', { name: 'Artist' });
-  await act(async () => { input.focus(); });
-  expect(screen.getAllByRole('option')).toHaveLength(2);
-  expect(await key(input, 'Escape')).toBe(false); // used up by the brick, still seen by the screen
-  expect(seen).toHaveLength(1);
-  await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
-});
-
 // #370: a long label ends in "…" inside its own box; what follows it (a badge) keeps its size.
 test('a label truncates in its own box, the extra content after it does not shrink', async () => {
   const long: ComboboxOption[] = [{ value: 'c1', label: 'A very long name '.repeat(8), suffix: <span>Draft</span> }];
@@ -282,4 +266,87 @@ test('a label truncates in its own box, the extra content after it does not shri
   const [label, extra] = Array.from(screen.getByRole('option').children);
   expect(label).toHaveClass('min-w-0', 'truncate');
   expect(extra).toHaveClass('shrink-0');
+});
+
+// #372: the picked mode. The screen gives the picked name and gets what is typed; the brick shows
+// the name at rest, selects it whenever it shows it to someone in the field, and puts it back.
+function PickedHarness({ initial = 'beatles' }: { initial?: string }) {
+  const [pickedValue, setPickedValue] = useState(initial);
+  const [search, setSearch] = useState('');
+  return (
+    <>
+      <Combobox
+        aria-label="Band"
+        picked={bands.find(b => b.value === pickedValue)?.label ?? ''}
+        onSearchChange={setSearch}
+        options={bands.filter(b => b.label.toLowerCase().includes(search.trim().toLowerCase()))}
+        onPick={option => setPickedValue(option.value)}
+        openOnFocus
+      />
+      <output aria-label="search">{search}</output>
+    </>
+  );
+}
+const band = () => screen.getByRole('combobox', { name: 'Band' }) as HTMLInputElement;
+const selected = (input: HTMLInputElement) => input.value.slice(input.selectionStart ?? 0, input.selectionEnd ?? 0);
+
+test('picked mode: the field shows the picked name, selected on entering; typing searches', async () => {
+  render(<PickedHarness />);
+  expect(band()).toHaveValue('The Beatles');
+  expect(band()).toHaveAttribute('spellcheck', 'false');
+  expect(band()).toHaveClass('truncate');
+  await act(async () => { band().focus(); });
+  expect(selected(band())).toBe('The Beatles');
+  await type(band(), 'who');
+  expect(screen.getByLabelText('search')).toHaveTextContent('who');
+  expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual(['The Who']);
+});
+
+test('picked mode: after a pick the new name is shown, selected, and the search is empty again', async () => {
+  render(<PickedHarness />);
+  await act(async () => { band().focus(); });
+  await type(band(), 'who');
+  await act(async () => { fireEvent.click(screen.getByRole('option', { name: 'The Who' })); });
+  expect(band()).toHaveValue('The Who');
+  expect(selected(band())).toBe('The Who'); // typing now replaces it, never "The Whojaz"
+  expect(screen.getByLabelText('search')).toBeEmptyDOMElement();
+});
+
+test('picked mode: leaving the field, or one Escape, puts the name back over what was typed', async () => {
+  render(<PickedHarness />);
+  await act(async () => { band().focus(); });
+  await type(band(), 'zz');
+  await act(async () => { band().blur(); });
+  expect(band()).toHaveValue('The Beatles');
+  expect(screen.getByLabelText('search')).toBeEmptyDOMElement();
+
+  await act(async () => { band().focus(); });
+  await type(band(), 'who');
+  expect(await key(band(), 'Escape')).toBe(false); // used up: the page's Escape doesn't act too
+  expect(band()).toHaveAttribute('aria-expanded', 'false');
+  expect(band()).toHaveValue('The Beatles');
+  expect(selected(band())).toBe('The Beatles');
+});
+
+test('picked mode: a second press, the cursor already in, selects the name and opens the list', async () => {
+  render(<PickedHarness />);
+  await act(async () => { band().focus(); });
+  await key(band(), 'Escape'); // the list closes
+  band().setSelectionRange(3, 3);
+  let caretMoves = true;
+  await act(async () => { caretMoves = fireEvent.mouseDown(band()); });
+  expect(caretMoves).toBe(false); // Chrome would put the caret under the pointer after the click
+  expect(selected(band())).toBe('The Beatles');
+  expect(band()).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('text mode is unchanged: no selecting, no truncating, the spell check left alone', async () => {
+  render(<Harness options={bands} openOnFocus />);
+  const input = screen.getByRole('combobox', { name: 'Artist' }) as HTMLInputElement;
+  expect(input).not.toHaveClass('truncate');
+  expect(input).not.toHaveAttribute('spellcheck');
+  await type(input, 'the');
+  input.setSelectionRange(3, 3);
+  await act(async () => { fireEvent.mouseDown(input); });
+  expect([input.selectionStart, input.selectionEnd]).toEqual([3, 3]);
 });

@@ -31,9 +31,7 @@ function runsOf(options: readonly ComboboxOption[]) {
   return runs;
 }
 
-interface ComboboxProps {
-  value: string;
-  onValueChange: (text: string) => void;
+interface CommonProps {
   // The options to list now, already matched against the text by the screen.
   options: readonly ComboboxOption[];
   onPick: (option: ComboboxOption) => void;
@@ -49,25 +47,56 @@ interface ComboboxProps {
   'aria-describedby'?: string;
   'aria-invalid'?: boolean | 'true' | 'false';
   placeholder?: string;
-  // Off on a field that filters the user's own names (#370): the browser underlines them in red.
-  spellCheck?: boolean;
   disabled?: boolean;
   className?: string;
   // The list's accessible name ("Entry 1 suggestions"), when the field's own isn't enough.
   listLabel?: string;
   onFocus?: (event: FocusEvent<HTMLInputElement>) => void;
   onBlur?: (event: FocusEvent<HTMLInputElement>) => void;
-  // After the brick's own keys: Escape has already closed the list (#370 puts the name back).
-  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
-  onMouseDown?: (event: MouseEvent<HTMLInputElement>) => void;
 }
 
-export function Combobox({ value, onValueChange, options, onPick, openOnFocus = false, emptyMessage, className, listLabel, onFocus, onMouseDown, ...field }: ComboboxProps) {
+// Two kinds of field (#372):
+// - the text is the value (Artist, Album) or a search the screen empties after a pick (Add to
+//   playlists, Add an entry): the screen owns the text, `value` / `onValueChange`;
+// - the field holds one picked name (Filter by playlist, a Sessions entry): the screen gives the
+//   name, `picked`, and gets what is typed, `onSearchChange`, to match its options. What is
+//   typed only searches: the brick shows the name again on leaving, on Escape and after a pick,
+//   and selects it whenever it shows it to someone in the field (on entering, on a second press,
+//   after a pick), so typing replaces it. A long name ends in "…" at rest.
+type TextProps = { value: string; onValueChange: (text: string) => void; picked?: never; onSearchChange?: never };
+type PickedProps = { picked: string; onSearchChange: (search: string) => void; value?: never; onValueChange?: never };
+type ComboboxProps = CommonProps & (TextProps | PickedProps);
+
+export function Combobox({ value, onValueChange, picked, onSearchChange, options, onPick, openOnFocus = false, emptyMessage, className, listLabel, onFocus, onBlur, ...field }: ComboboxProps) {
   const [open, setOpen] = useState(false);
+  const isPicked = picked !== undefined;
+  // Picked mode: null at rest (the field shows the name), the typed search otherwise.
+  const [typing, setTyping] = useState<string | null>(null);
+  const text = isPicked ? (typing ?? picked) : value;
+  const setText = (next: string) => {
+    if (isPicked) { setTyping(next); onSearchChange?.(next); } else onValueChange?.(next);
+  };
+  const putNameBack = () => {
+    if (!isPicked || typing === null) return;
+    setTyping(null);
+    onSearchChange?.('');
+  };
+  const inputRef = useRef<HTMLInputElement>(null);
+  const inField = () => inputRef.current !== null && document.activeElement === inputRef.current;
+  // Whenever the field shows the name to someone in it (after a pick, on Escape, a topic just
+  // created), the name is selected: typing replaces it. A pick left the caret at its end, and
+  // typing added to it ("Gig Fridayjaz", #372).
+
   // Open with nothing to show is closed: no empty list, aria-expanded false, Escape free.
   const hasContent = options.length > 0 || emptyMessage !== undefined;
   const shown = open && hasContent;
-  const store = Ariakit.useComboboxStore({ value, setValue: onValueChange, open: shown, setOpen });
+  const store = Ariakit.useComboboxStore({ value: text, setValue: setText, open: shown, setOpen });
+  // Keyed on the value Ariakit has written in the field, a render after ours: selecting before
+  // it lands, the caret would end up after the name again.
+  const shownValue = Ariakit.useStoreState(store, 'value');
+  useEffect(() => {
+    if (isPicked && typing === null && inField()) inputRef.current?.select();
+  }, [isPicked, typing, shownValue]);
   // ↓ on a closed list opens it with the first option highlighted (as before #313), once the
   // options are in place.
   const highlightFirst = useRef(false);
@@ -83,12 +112,28 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
     <Ariakit.ComboboxProvider store={store}>
       <Ariakit.Combobox
         {...field}
-        className={cn('input-base', className)}
+        ref={inputRef}
+        // A picked name is no text to correct: no red underline under the user's own names (#370).
+        spellCheck={isPicked ? false : undefined}
+        // A long picked name ends in "…" at rest, as in the list.
+        className={cn('input-base', isPicked && 'truncate', className)}
         autoComplete="off"
-        onFocus={(e: FocusEvent<HTMLInputElement>) => { onFocus?.(e); if (openOnFocus) setOpen(true); }}
-        // A press opens the list too, also when the screen used it up (#370 selects the name
-        // there, which keeps Ariakit from opening it).
-        onMouseDown={(e: MouseEvent<HTMLInputElement>) => { onMouseDown?.(e); if (openOnFocus) setOpen(true); }}
+        onFocus={(e: FocusEvent<HTMLInputElement>) => {
+          onFocus?.(e);
+          if (isPicked) e.currentTarget.select();
+          if (openOnFocus) setOpen(true);
+        }}
+        onBlur={(e: FocusEvent<HTMLInputElement>) => { onBlur?.(e); putNameBack(); }}
+        onMouseDown={(e: MouseEvent<HTMLInputElement>) => {
+          // A second press, the cursor already in: select the name again. On the press, not the
+          // click: Chrome puts the caret under the pointer after the click (#370). Used up, the
+          // press no longer opens the list through Ariakit, so it is opened here.
+          if (isPicked && typing === null && inField()) {
+            e.preventDefault();
+            e.currentTarget.select();
+          }
+          if (openOnFocus) setOpen(true);
+        }}
         onKeyDownCapture={(e: KeyboardEvent<HTMLInputElement>) => {
           // One Escape closes one thing (#38): an Escape that closes the list is used up, so the
           // page's own Escape (#187: back to the Songlist) doesn't act on it too. In the capture
@@ -97,6 +142,11 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
           if (e.key === 'Escape' && shown) {
             e.preventDefault();
             setOpen(false);
+          }
+          // In the same press, Escape puts the picked name back over what was typed.
+          if (e.key === 'Escape' && isPicked && typing !== null) {
+            e.preventDefault();
+            putNameBack();
           }
           // Enter picks the highlighted option (Ariakit) and never submits the form around the
           // field: with nothing highlighted, list open or closed, it is used up here.
@@ -124,7 +174,7 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
                 'flex items-center min-h-tap-target px-inside-lg rounded-full text-sm cursor-pointer data-active-item:bg-surface-hover',
                 option.create ? 'text-accent-text' : 'text-text',
               )}
-              onClick={() => onPick(option)}
+              onClick={() => { onPick(option); putNameBack(); }}
             >
               {/* A long name ends in "…" at the list's width, never a sideways scroll (#370). */}
               <span className="min-w-0 truncate">{option.label}</span>
