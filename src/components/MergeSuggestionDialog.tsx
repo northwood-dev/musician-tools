@@ -42,6 +42,7 @@ export function MergeSuggestionDialog({
   line,
   notice = null,
   error = null,
+  errorAttempt,
   busy,
   onCancel,
   onMerge,
@@ -52,6 +53,8 @@ export function MergeSuggestionDialog({
   notice?: string | null;
   /** Why the last Merge failed: shown in the dialog, above its buttons (#379, #352). */
   error?: string | null;
+  /** Bumped on each Merge, so a repeated failure is announced again (FormError's `attempt`). */
+  errorAttempt?: number;
   busy: boolean;
   onCancel: () => void;
   onMerge: (decisions: MergeDecisions) => void;
@@ -64,6 +67,7 @@ export function MergeSuggestionDialog({
           line={line}
           notice={notice}
           error={error}
+          errorAttempt={errorAttempt}
           busy={busy}
           onCancel={onCancel}
           onMerge={onMerge}
@@ -73,10 +77,11 @@ export function MergeSuggestionDialog({
   );
 }
 
-function MergeForm({ line, notice, error, busy, onCancel, onMerge }: {
+function MergeForm({ line, notice, error, errorAttempt, busy, onCancel, onMerge }: {
   line: CatalogSuggestionLine;
   notice: string | null;
   error: string | null;
+  errorAttempt?: number;
   busy: boolean;
   onCancel: () => void;
   onMerge: (decisions: MergeDecisions) => void;
@@ -133,7 +138,7 @@ function MergeForm({ line, notice, error, busy, onCancel, onMerge }: {
           </Card>
         );
       })}
-      <FormError message={error} />
+      <FormError message={error} attempt={errorAttempt} />
       <div className="flex flex-wrap items-center justify-between gap-between-sm">
         <Link to={`/catalog/admin/${line.catalog?.uid}`} className="btn-link">Edit the Catalog entry</Link>
         <div className="flex gap-between-sm">

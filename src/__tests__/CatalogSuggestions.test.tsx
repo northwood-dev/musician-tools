@@ -132,7 +132,9 @@ describe('Reject (#213)', () => {
     expect(within(dialog).getByText(/aren't told/i)).toBeInTheDocument();
     expect(within(dialog).getByText(/^Reject "Oasis — Wonderwall"\?/)).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reject' }));
-    expect(await screen.findByText('"Oasis — Wonderwall" rejected.')).toBeInTheDocument();
+    // #379: the success is the system's toast, raised once the window is closed.
+    await waitFor(() => expect(screen.getByRole('status', { name: 'Notification' })).toHaveTextContent('"Oasis — Wonderwall" rejected.'));
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(cat.rejectSuggestion).toHaveBeenCalledWith('id-Wonderwall');
     expect(await screen.findByText('No suggestions waiting.')).toBeInTheDocument();
     await dialogClosed();
@@ -197,7 +199,8 @@ describe('Merge (#214, #236)', () => {
     expect(button).toHaveTextContent('Merge');
     await act(async () => { fireEvent.click(button); });
     expect(cat.mergeSuggestion).toHaveBeenCalledWith('id-Wonderwall', undefined); // no decisions to send
-    expect(await screen.findByText('"Oasis — Wonderwall" merged into the Catalog entry (2 songs).')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('status', { name: 'Notification' }))
+      .toHaveTextContent('"Oasis — Wonderwall" merged into the Catalog entry (2 songs).'));
     expect(await screen.findByText('No suggestions waiting.')).toBeInTheDocument();
     await dialogFree();
   });
@@ -281,7 +284,9 @@ describe('Merge (#214, #236)', () => {
       expect(merge).toBeEnabled();
       await act(async () => { fireEvent.click(merge); });
       expect(cat.mergeSuggestion).toHaveBeenCalledWith('id-Wonderwall', { bpm: { accept: 120 }, genre: 'reject' });
-      expect(await screen.findByText('"Oasis — Wonderwall" merged into the Catalog entry (4 songs).')).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole('status', { name: 'Notification' }))
+        .toHaveTextContent('"Oasis — Wonderwall" merged into the Catalog entry (4 songs).'));
+      expect(screen.queryByRole('dialog')).toBeNull();
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });
 

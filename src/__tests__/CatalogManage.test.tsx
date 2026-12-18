@@ -602,6 +602,24 @@ test('#363: Add to collection is the blue action opening above; Actions holds De
   expect(document.querySelector('[data-radix-popper-content-wrapper] [data-side]')).toHaveAttribute('data-side', 'top');
 });
 
+// #379 review: a delete that empties page 2 steps back to page 1 — its recap must survive that.
+test('a delete that empties a later page keeps its recap after stepping back', async () => {
+  cat.listCatalog.mockResolvedValue({ ...twoEntries, total: 26 });
+  renderManage();
+  await screen.findByText('Zombie');
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  await waitFor(() => expect(cat.listCatalog).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }), expect.anything()));
+  await screen.findByText('Zombie');
+
+  fireEvent.click(screen.getByLabelText('Select all'));
+  await bulkAction('Delete selected');
+  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
+
+  expect(await recap()).toHaveTextContent('2 deleted.');
+  await waitFor(() => expect(cat.listCatalog).toHaveBeenLastCalledWith(expect.not.objectContaining({ page: 2 }), expect.anything()));
+  expect(screen.getByRole('status', { name: 'Bulk action result' })).toHaveTextContent('2 deleted.');
+});
+
 // #363 review: the bar has one place, under the results and before the pagination, rows or not.
 describe('#363: where the bar sits', () => {
   test('before the pagination', async () => {

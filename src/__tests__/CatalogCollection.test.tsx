@@ -186,6 +186,19 @@ test('a failed import says so in the window, which stays open', async () => {
   expect(screen.getByRole('dialog')).toBeInTheDocument();
 });
 
+// #379 review: every song failed — nothing was imported, so the window says so and stays open.
+test('an import where every song failed says so in the window, which stays open', async () => {
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  cat.importCollection.mockResolvedValue({ added: 0, skipped: 0, failed: 2, playlistUid: 'p1' });
+  renderDetail();
+  await screen.findByText('Rock 90s');
+  fireEvent.click(screen.getByRole('button', { name: 'Add collection to my songlist' }));
+  const dialog = screen.getByRole('dialog');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Add to my songlist' }));
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't add the collection to your songlist. Try again.");
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+});
+
 test('a collection gone meanwhile says so in the window', async () => {
   jest.spyOn(console, 'error').mockImplementation(() => {});
   cat.importCollection.mockRejectedValue(new CollectionNotFoundError());

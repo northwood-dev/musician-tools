@@ -86,6 +86,9 @@ export default function CatalogAddButton({
       setAddedSong(song);
       onAdded?.(song);
     } catch (err) {
+      // A plain failure is said even if the row is gone meanwhile: the toast lives above the page.
+      const plainFailure = !(err instanceof SongConflictError) && !(err instanceof CatalogNotFoundError);
+      if (plainFailure) toast.error(`Couldn't add "${songLabel(entry)}" to your songlist.`); // the button stays: retryable
       if (!mountedRef.current) return;
       if (err instanceof SongConflictError) {
         if (err.existingSong) {
@@ -99,8 +102,6 @@ export default function CatalogAddButton({
         // next list load can lift it; without one, the button remembers by itself.
         if (onGone) onGone(entry.uid);
         else setGone(true);
-      } else {
-        toast.error(`Couldn't add "${songLabel(entry)}" to your songlist.`); // the button stays: retryable
       }
     } finally {
       savingRef.current = false;

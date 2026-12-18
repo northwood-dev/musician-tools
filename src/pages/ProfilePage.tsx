@@ -12,8 +12,11 @@ import { LoadFailed } from '../components/LoadFailed';
 
 // A server's own words are passed through (they say what to fix); a network failure's
 // "Failed to fetch" is not, so it falls back to the form's sentence (#352).
-const serverMessage = (err: unknown, fallback: string) =>
-  err instanceof Error && !(err instanceof TypeError) && err.message ? err.message : fallback;
+// Every message ends with a period (#352), the server's too ("Current password is incorrect").
+const serverMessage = (err: unknown, fallback: string) => {
+  if (!(err instanceof Error) || err instanceof TypeError || !err.message) return fallback;
+  return /[.!?]$/.test(err.message) ? err.message : `${err.message}.`;
+};
 
 function ProfilePage() {
   const { patchUser } = useAuth();

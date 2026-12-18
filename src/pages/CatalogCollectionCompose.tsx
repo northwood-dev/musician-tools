@@ -256,7 +256,10 @@ export default function CatalogCollectionCompose() {
     // `removing` too: confirming a delete while a removal batch is in flight would
     // navigate away mid-batch. Freezing the header button is not enough — a dialog
     // opened BEFORE the batch started stays live.
-    if (!collection || removing) return;
+    if (!collection) return;
+    // Never a silent no-op: the window says it didn't go through, and Delete works once the
+    // removal is over.
+    if (removing) throw new Error('A removal is in progress');
     setDeleting(true);
     try {
       await catalogService.deleteCollection(collection.uid);

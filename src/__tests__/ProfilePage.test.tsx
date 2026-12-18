@@ -100,6 +100,18 @@ test('a valid password change calls the service and clears the fields', async ()
 });
 
 // #379: a saved name is the system's toast; a network failure isn't shown raw.
+// #379 review: the server's own words are passed through, ending with a period (#352).
+test("the server's message gets its final period", async () => {
+  svc.changePassword.mockRejectedValue(new Error('Current password is incorrect'));
+  render(<ToastProvider><ProfilePage /></ToastProvider>);
+  await screen.findByText('Ada#0042');
+  fireEvent.change(screen.getByPlaceholderText('Current password'), { target: { value: 'wrongpass12' } });
+  fireEvent.change(screen.getByPlaceholderText('New password (at least 10 characters)'), { target: { value: 'brandnewpass' } });
+  fireEvent.change(screen.getByPlaceholderText('Confirm new password'), { target: { value: 'brandnewpass' } });
+  fireEvent.click(screen.getByRole('button', { name: /change password/i }));
+  expect(await screen.findByText('Current password is incorrect.')).toBeInTheDocument();
+});
+
 test('a saved name says so in the toast', async () => {
   svc.updateName.mockResolvedValue({ name: 'Bob', discriminator: '0042', handle: 'Bob#0042' } as never);
   render(<ToastProvider><ProfilePage /></ToastProvider>);

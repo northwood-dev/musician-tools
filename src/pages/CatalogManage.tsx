@@ -74,6 +74,7 @@ export default function CatalogManage() {
   // #379: Delete selected's outcome, a recap above the list as Compose's Remove selected: the
   // failed entries stay selected for a retry.
   const [deleteRecap, setDeleteRecap] = useState<{ deleted: number; failed: number } | null>(null);
+  const keepRecapOnPageChangeRef = useRef(false);
 
   // Story 22.2: bulk "Add to collection". The list is fetched lazily — never with the
   // page, the Entries tab has no other use for it — but on EVERY open, not once:
@@ -120,7 +121,12 @@ export default function CatalogManage() {
 
   // A recap describes one batch on one result set: keep it from hanging over an
   // unrelated search, page or tab (where it would even be re-announced by role=alert).
-  useEffect(() => { setAddRecap(null); setDeleteRecap(null); }, [search, page, tab]);
+  useEffect(() => {
+    // A delete that emptied its page steps back a page itself: its recap must survive that move.
+    if (keepRecapOnPageChangeRef.current) { keepRecapOnPageChangeRef.current = false; return; }
+    setAddRecap(null);
+    setDeleteRecap(null);
+  }, [search, page, tab]);
 
   // A SEARCH changes the working set, so the selection goes with it — northwood, QA
   // 2026-08-10: a "5 entries selected" bar hanging over an empty table is confusing.
@@ -371,6 +377,7 @@ export default function CatalogManage() {
     const remainingOnPage = data?.items.filter(i => !removedSet.has(i.uid)).length ?? 0;
     if (remainingOnPage === 0 && page > 1) {
       // Page emptied on a non-first page → step back so we never land on a blank page.
+      keepRecapOnPageChangeRef.current = true;
       patchParams({ page: page - 1 <= 1 ? null : String(page - 1) });
     } else if (remainingOnPage === 0) {
       // Page 1 emptied: there is no page to step back to, and the local splice would leave an
@@ -694,7 +701,7 @@ export default function CatalogManage() {
         cancelText="Cancel"
         isDangerous
         onConfirm={handleDeleteSelected}
-        onCancel={() => { if (!deleting) setConfirmOpen(false); }}
+        onCancel={() => setConfirmOpen(false)}
       />
     </Page>
   );

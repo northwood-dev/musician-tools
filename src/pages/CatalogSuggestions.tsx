@@ -45,6 +45,7 @@ export default function CatalogSuggestions() {
   const [toMerge, setToMerge] = useState<CatalogSuggestionLine | null>(null);
   const [mergeNotice, setMergeNotice] = useState<string | null>(null);
   const [mergeError, setMergeError] = useState<string | null>(null);
+  const [mergeAttempt, setMergeAttempt] = useState(0); // re-announces a repeated failure
   const [rejectError, setRejectError] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
@@ -66,58 +67,81 @@ export default function CatalogSuggestions() {
     return <Navigate to="/" replace />;
   }
 
-  // The three actions share their bookkeeping: one at a time, the success a toast, then the
-  // queue reloaded — it may have changed under the curator (an owner opting out meanwhile).
-  // `act` returns the success message, or null when it navigated away. A failure's message is
-  // returned, for the caller to show where the press was (#379, #352): a toast for Review and a
-  // direct Merge, the window for Reject and the Merge dialog. Null: done, or already handled.
-  const runAction = async (verb: string, line: CatalogSuggestionLine, act: () => Promise<string | null>): Promise<string | null> => {
-    if (busy) return null;
+  // The three actions share their bookkeeping: one at a time, then the queue reloaded — it may
+  // have changed under the curator (an owner opting out meanwhile). `act` returns the success
+  // message, or null when it navigated away. `settle` gets the outcome BEFORE the reload, for the
+  // caller to show it where the press was (#379, #352): it closes its window first, then raises
+  // the toast (a toast under an open window can't be seen). A failure is a toast for Review and a
+  // direct Merge, and shows in the window for Reject and the Merge dialog.
+  type Outcome =
+    | { kind: 'done'; message: string }
+    | { kind: 'failed'; message: string }
+    | { kind: 'groupChanged' } // the group no longer differs at all: nothing left to decide
+    | { kind: 'handled' } // the Merge dialog shown again, with the values as they are now
+    | { kind: 'left' }; // navigated away (Review opened the draft)
+  const runAction = async (
+    verb: string,
+    line: CatalogSuggestionLine,
+    act: () => Promise<string | null>,
+    settle: (outcome: Outcome) => void,
+  ) => {
+    if (busy) return; // the buttons are disabled meanwhile; nothing ran, nothing to settle
     setBusy(true);
-    let failure: string | null = null;
+    let outcome: Outcome;
     try {
       const done = await act();
-      if (done === null) return null; // left the page
-      toast.success(done);
+      outcome = done === null ? { kind: 'left' } : { kind: 'done', message: done };
     } catch (err) {
+      const name = `"${songLabel(line.song)}"`;
       if (err instanceof SuggestionDifferencesError && err.differences.length > 0 && line.catalog) {
         // The group changed under the curator: decide again, on the values as they are now.
         setToMerge({ ...line, catalog: { ...line.catalog, differences: err.differences } });
         setMergeNotice(GROUP_CHANGED);
+        outcome = { kind: 'handled' };
+      } else if (err instanceof SuggestionDifferencesError) {
+        outcome = { kind: 'groupChanged' };
       } else {
-        const name = `"${songLabel(line.song)}"`;
-        failure = err instanceof SuggestionInCatalogError ? `Couldn't ${verb} ${name}: this song is already in the Catalog.`
-          : err instanceof SuggestionGoneError ? `Couldn't ${verb} ${name}: this suggestion is no longer waiting.`
-            : err instanceof SuggestionNotPublishedError ? `Couldn't ${verb} ${name}: the Catalog entry is no longer published.`
-              : err instanceof SuggestionDifferencesError ? GROUP_CHANGED
-                : `Couldn't ${verb} ${name}.`;
+        outcome = {
+          kind: 'failed',
+          message: err instanceof SuggestionInCatalogError ? `Couldn't ${verb} ${name}: this song is already in the Catalog.`
+            : err instanceof SuggestionGoneError ? `Couldn't ${verb} ${name}: this suggestion is no longer waiting.`
+              : err instanceof SuggestionNotPublishedError ? `Couldn't ${verb} ${name}: the Catalog entry is no longer published.`
+                : `Couldn't ${verb} ${name}.`,
+        };
       }
     }
+    settle(outcome);
+    if (outcome.kind === 'left') return; // the page is gone
     await load();
     setBusy(false);
-    return failure;
   };
-  const toastFailure = (failure: string | null) => { if (failure) toast.error(failure); };
+  // Without a window: the success and the failure are toasts.
+  const settleWithToasts = (outcome: Outcome) => {
+    if (outcome.kind === 'done') toast.success(outcome.message);
+    else if (outcome.kind === 'failed') toast.error(outcome.message);
+    else if (outcome.kind === 'groupChanged') toast.error(GROUP_CHANGED);
+  };
 
   // #215 / #230 (Review): a pre-filled Catalog draft, opened in the entry form with this line:
   // publishing it there links the suggesters' songs. Nothing is published before that.
-  const handleReview = async (line: CatalogSuggestionLine) => toastFailure(await runAction('review', line, async () => {
+  const handleReview = (line: CatalogSuggestionLine) => runAction('review', line, async () => {
     const { catalogUid } = await catalogService.acceptSuggestion(line.id);
     navigate(draftPath(line, catalogUid));
     return null;
-  }));
+  }, settleWithToasts);
 
   // #214 / #236: the song is already published in the Catalog — Merge ties the line's songs to
   // that entry. Values that differ are decided first, in the Merge dialog (#237).
-  const merge = (line: CatalogSuggestionLine, decisions?: MergeDecisions) => runAction('merge', line, async () => {
-    const { linked } = await catalogService.mergeSuggestion(line.id, decisions);
-    return `"${songLabel(line.song)}" merged into the Catalog entry (${linked} ${plural(linked, 'song')}).`;
-  });
-  const handleMerge = async (line: CatalogSuggestionLine) => {
+  const merge = (line: CatalogSuggestionLine, settle: (outcome: Outcome) => void, decisions?: MergeDecisions) =>
+    runAction('merge', line, async () => {
+      const { linked } = await catalogService.mergeSuggestion(line.id, decisions);
+      return `"${songLabel(line.song)}" merged into the Catalog entry (${linked} ${plural(linked, 'song')}).`;
+    }, settle);
+  const handleMerge = (line: CatalogSuggestionLine) => {
     setMergeNotice(null);
     setMergeError(null);
     if (line.catalog?.differences?.length) setToMerge(line);
-    else toastFailure(await merge(line));
+    else merge(line, settleWithToasts);
   };
   const closeMerge = () => {
     setToMerge(null);
@@ -129,29 +153,35 @@ export default function CatalogSuggestions() {
     const decided = toMerge;
     setMergeNotice(null);
     setMergeError(null);
-    const failure = await merge(decided, decisions);
-    // A failure stays in the dialog, open for a retry or Cancel — except a group that no longer
-    // differs at all: there is nothing left to decide in it, so it closes and the toast says why.
-    if (failure === GROUP_CHANGED) { setToMerge(null); toast.error(failure); return; }
-    if (failure) { setMergeError(failure); return; }
-    // Closed once done — unless the group changed and the dialog was shown again (a new line).
-    setToMerge(current => (current === decided ? null : current));
+    setMergeAttempt(n => n + 1);
+    await merge(decided, outcome => {
+      // A failure stays in the dialog, open for a retry or Cancel.
+      if (outcome.kind === 'failed') { setMergeError(outcome.message); return; }
+      if (outcome.kind === 'handled') return; // shown again with the new values
+      // Done, or a group with nothing left to decide: the dialog closes, then the toast says so.
+      setToMerge(null);
+      settleWithToasts(outcome);
+    }, decisions);
   };
 
   // #213: the line's songs leave the queue for good; their owners aren't told.
-  // #379: a failure rejects, so it shows in the window, which stays open (#352).
+  // #379: a failure rejects, so it shows in the window, which stays open (#352); a success
+  // closes the window, then says so.
   const handleReject = async () => {
     if (!toReject) return;
     const line = toReject;
-    const failure = await runAction('reject', line, async () => {
+    let failure: string | null = null;
+    await runAction('reject', line, async () => {
       await catalogService.rejectSuggestion(line.id);
       return `"${songLabel(line.song)}" rejected.`;
+    }, outcome => {
+      if (outcome.kind === 'done') { setToReject(null); toast.success(outcome.message); }
+      else if (outcome.kind === 'failed') failure = outcome.message;
     });
     if (failure) {
       setRejectError(failure);
       throw new Error(failure);
     }
-    setToReject(null);
   };
 
   return (
@@ -265,6 +295,7 @@ export default function CatalogSuggestions() {
         line={toMerge}
         notice={mergeNotice}
         error={mergeError}
+        errorAttempt={mergeAttempt}
         busy={busy}
         onCancel={closeMerge}
         onMerge={handleMergeDecided}

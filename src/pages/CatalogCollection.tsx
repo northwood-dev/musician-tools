@@ -102,6 +102,8 @@ export default function CatalogCollection() {
     setImporting(true);
     try {
       const recap = await catalogService.importCollection(collection.uid, chosen.instrument);
+      // Every song failed: nothing was imported, so it is a failure of the window (Q5).
+      if (recap.failed > 0 && !recap.added && !recap.skipped) throw new Error('Every song failed');
       // Build the recap from segments so an all-skipped re-import reads clearly
       // ("3 already in your songlist") instead of a confusing "Added 0 · …".
       const parts: string[] = [];
