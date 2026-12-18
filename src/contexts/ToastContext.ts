@@ -1,4 +1,5 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useEffect } from 'react';
+import { useLocation, useNavigationType } from 'react-router-dom';
 
 // The app's one toast system (#352). Pages raise their toasts here instead of keeping their
 // own `useState` + `setTimeout` + `<Toast>` (every page since #379):
@@ -8,6 +9,12 @@ import { createContext, useContext } from 'react';
 //
 // One toast at a time: the newest replaces the previous one, whatever its kind (the newest
 // outcome is the one the user is waiting on, and two bubbles would overlap in the same spot).
+//
+// An error belongs to the page it was raised on, and goes when the user moves to another page
+// (#387): the path changes, not a tab, the pagination or a search. A replace is no move: a form
+// whose address gets its new uid (/songs/new → /songs/:uid), or a redirect. One raised while leaving or
+// after (abandoned work, a row refused after leaving, a save that failed on the way out) belongs
+// to the page it arrives on, so it stays to be read there.
 //
 // Never raise one while a modal window is open: the window sits in the top layer and hides it
 // (#360). An error from inside a window shows in the window (ConfirmDialog's errorMessage).
@@ -41,4 +48,16 @@ export const ToastContext = createContext<ToastValue>({
 
 export function useToast(): ToastValue {
   return useContext(ToastContext);
+}
+
+// The page the user is on, told to the provider (which sits above the router) by the layout.
+export const ToastPageContext = createContext<(pathname: string, rewritten: boolean) => void>(() => {});
+
+/** Called once in the root layout: an error toast raised on another page goes (#387). */
+export function useToastPageChange(): void {
+  const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+  const pageShown = useContext(ToastPageContext);
+  // The browser's path, like the provider's: the same spelling (with a basename, encoded).
+  useEffect(() => { pageShown(window.location.pathname, navigationType === 'REPLACE'); }, [pathname, navigationType, pageShown]);
 }

@@ -1,7 +1,9 @@
-import { StrictMode, useState } from 'react';
+import { StrictMode, useEffect, useState } from 'react';
+import { createBrowserRouter, Link, Outlet, RouterProvider, useNavigate } from 'react-router-dom';
 import { render, screen, act } from '@testing-library/react';
 import { ToastProvider } from '../contexts/ToastProvider';
-import { useToast } from '../contexts/ToastContext';
+import { useToast, useToastPageChange } from '../contexts/ToastContext';
+import { DATA_ROUTER_FUTURE, PROVIDER_FUTURE } from '../routerFuture';
 
 // The app's one toast system (#352), mounted above the router so a message survives the page
 // that raised it (story 24.2).
@@ -110,4 +112,105 @@ test('dismiss(message) takes that toast away, but never a newer one', () => {
   click('other');
   click('cancel');
   expect(status()).toHaveTextContent('Saved.');
+});
+
+// #387: an error toast belongs to the page it was raised on. A real browser router, because the
+// provider reads the path the browser is on.
+describe('a page change', () => {
+  function Layout() {
+    useToastPageChange();
+    return <Outlet />;
+  }
+  function PageA() {
+    const toast = useToast();
+    const navigate = useNavigate();
+    return (
+      <>
+        <button onClick={() => toast.error('Couldn\'t do it.')}>fail here</button>
+        <button onClick={() => { toast.error('Couldn\'t save on the way out.'); navigate('/b'); }}>fail and leave</button>
+        <button onClick={() => navigate('/a?page=2')}>next page of the list</button>
+        <button onClick={() => navigate('/a2', { replace: true })}>rewrite the address</button>
+        <button onClick={() => toast.success('Saved.')}>succeed</button>
+        <Link to="/b">go to B</Link>
+      </>
+    );
+  }
+  // Abandoned work: says so as it unmounts, after the path changed.
+  function PageAbandoning() {
+    const toast = useToast();
+    useEffect(() => () => toast.error('Cut short when you left the page.'), [toast]);
+    return <Link to="/b">go to B</Link>;
+  }
+  const renderRoutes = (start: string) => {
+    window.history.replaceState(null, '', start);
+    const router = createBrowserRouter([{
+      element: <Layout />,
+      children: [
+        { path: '/a', element: <PageA /> },
+        { path: '/abandon', element: <PageAbandoning /> },
+        { path: '/a2', element: <PageA /> },
+        { path: '/b', element: <p>page B</p> },
+      ],
+    }], { future: DATA_ROUTER_FUTURE });
+    render(<StrictMode><ToastProvider><RouterProvider router={router} future={PROVIDER_FUTURE} /></ToastProvider></StrictMode>);
+  };
+  const settle = () => act(() => new Promise(r => setTimeout(r, 10)));
+
+  test('an error raised on the page goes when the user moves to another page', async () => {
+    renderRoutes('/a');
+    click('fail here');
+    await settle();
+    expect(alert()).toHaveTextContent("Couldn't do it.");
+    await act(async () => { screen.getByRole('link', { name: 'go to B' }).click(); });
+    await screen.findByText('page B');
+    noAlert();
+  });
+
+  test('an error raised on the way out stays, to be read on the next page', async () => {
+    renderRoutes('/a');
+    click('fail and leave');
+    await screen.findByText('page B');
+    await settle();
+    expect(alert()).toHaveTextContent("Couldn't save on the way out.");
+  });
+
+  test('an error raised as the page unmounts stays on the next page', async () => {
+    renderRoutes('/abandon');
+    await act(async () => { screen.getByRole('link', { name: 'go to B' }).click(); });
+    await screen.findByText('page B');
+    await settle();
+    expect(alert()).toHaveTextContent('Cut short when you left the page.');
+  });
+
+  test('a change of query only (the pagination, a filter) keeps it', async () => {
+    renderRoutes('/a');
+    click('fail here');
+    await settle();
+    click('next page of the list');
+    await settle();
+    expect(window.location.search).toBe('?page=2');
+    expect(alert()).toHaveTextContent("Couldn't do it.");
+  });
+
+  // #387 review: a form's address gets its new uid (/songs/new → /songs/:uid) — same page.
+  test('an address rewritten in place (replace) keeps it, and a later move still takes it', async () => {
+    renderRoutes('/a');
+    click('fail here');
+    await settle();
+    click('rewrite the address');
+    await settle();
+    expect(window.location.pathname).toBe('/a2');
+    expect(alert()).toHaveTextContent("Couldn't do it.");
+    await act(async () => { screen.getByRole('link', { name: 'go to B' }).click(); });
+    await screen.findByText('page B');
+    noAlert();
+  });
+
+  test('a success raised before leaving still shows on the next page', async () => {
+    renderRoutes('/a');
+    click('succeed');
+    await act(async () => { screen.getByRole('link', { name: 'go to B' }).click(); });
+    await screen.findByText('page B');
+    expect(status()).toHaveTextContent('Saved.');
+  });
 });

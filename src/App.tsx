@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
+import { useToastPageChange } from './contexts/ToastContext';
 import Header from './components/Header';
 import VerifyEmailBanner from './components/VerifyEmailBanner';
 import Footer from './components/Footer';
@@ -14,6 +15,7 @@ import { useKeyboardShortcut } from './hooks/useKeyboardShortcut';
 // song form is now handled by useBlocker inside the Songs route.)
 export function RootLayout() {
   const { loading, isAuthenticated } = useAuth();
+  useToastPageChange(); // #387: an error toast doesn't follow the user to another page
   // #187 / #202: "?" (and the footer link) open the Keyboard shortcuts help, signed in only.
   // `always`: it keeps working when shortcuts are off, so they can be turned back on.
   const [shortcutsHelpOpen, setShortcutsHelpOpen] = useState(false);
