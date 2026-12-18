@@ -53,6 +53,7 @@ import { songService } from '../services/songService';
 import { artistAliasService } from '../services/artistAliasService';
 import { topicService, TopicConflictError } from '../services/topicService';
 import { ROUTER_FUTURE } from '../routerFuture';
+import { ToastProvider } from '../contexts/ToastProvider';
 
 const mockedService = practiceSessionService as jest.Mocked<typeof practiceSessionService>;
 const mockedSongService = songService as jest.Mocked<typeof songService>;
@@ -114,7 +115,7 @@ async function addEntry(index: number, ref: string, minutes?: string) {
 }
 
 test('renders a labelled form with today (local) pre-filled and future dates blocked', async () => {
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await screen.findByText('No sessions logged yet.'); // the page has finished loading
 
   const dateInput = screen.getByLabelText('Date');
@@ -128,7 +129,7 @@ test('renders a labelled form with today (local) pre-filled and future dates blo
 });
 
 test('submit is disabled until an instrument is selected', async () => {
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await screen.findByText('No sessions logged yet.'); // the page has finished loading
 
   const submit = screen.getByRole('button', { name: 'Log session' });
@@ -147,7 +148,7 @@ test('submitting sends the payload (no durationMinutes) and shows a confirmation
   };
   mockedService.create.mockResolvedValue(created);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'bridge still rough' } });
@@ -162,19 +163,19 @@ test('submitting sends the payload (no durationMinutes) and shows a confirmation
       items: undefined,
     });
   });
-  expect(await screen.findByText('Session logged')).toBeInTheDocument();
+  expect(await screen.findByText('Session logged.')).toBeInTheDocument();
 });
 
 test('after success, note resets but date and instrument are kept', async () => {
   mockedService.create.mockResolvedValue({ uid: 's1', date: todayLocalDate(), instrumentType: 'Bass' });
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'quick run' } });
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
-  await screen.findByText('Session logged');
+  await screen.findByText('Session logged.');
 
   expect(screen.getByLabelText('Note')).toHaveValue('');
   expect(screen.getByLabelText('Date')).toHaveValue(todayLocalDate());
@@ -183,7 +184,7 @@ test('after success, note resets but date and instrument are kept', async () => 
 
 test('the read-only Total reflects the sum of the entries minutes', async () => {
   mockedService.create.mockResolvedValue({ uid: 's1', date: todayLocalDate(), instrumentType: 'Bass' });
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   await addEntry(1, `song:${SONG_UID}`, '50');
@@ -204,7 +205,7 @@ test('the read-only Total reflects the sum of the entries minutes', async () => 
 test('a session without duration or note is valid (only date + instrument required)', async () => {
   mockedService.create.mockResolvedValue({ uid: 's1', date: todayLocalDate(), instrumentType: 'Guitar' });
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Guitar');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
@@ -219,26 +220,29 @@ test('a session without duration or note is valid (only date + instrument requir
   });
 });
 
-test('shows an error banner when creation fails', async () => {
+// #377: in the New session card, above its button — not in a banner at the top of the page.
+test('a failed Log session shows its error in the form, by the button', async () => {
   mockedService.create.mockRejectedValue(new Error('Failed to create session'));
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
-  expect(await screen.findByText('Failed to log session')).toBeInTheDocument();
-  expect(screen.getByRole('alert', { name: '' })).toBeInTheDocument(); // the save banner
+  const error = (await screen.findByText("Couldn't log the session. Try again.")).closest('[role="alert"]');
+  expect(error).not.toBeNull();
+  expect(error!.closest('form')).toContainElement(screen.getByRole('button', { name: 'Log session' }));
 });
 
 test('surfaces specific server validation messages (e.g. clock-skewed client)', async () => {
   mockedService.create.mockRejectedValue(new Error('Date cannot be in the future'));
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
+  // A specific server message is shown as is.
   expect(await screen.findByText('Date cannot be in the future')).toBeInTheDocument();
 });
 
@@ -249,7 +253,7 @@ test('blocks future dates client-side without calling the API', async () => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   })();
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.change(screen.getByLabelText('Date'), { target: { value: tomorrow } });
@@ -257,13 +261,13 @@ test('blocks future dates client-side without calling the API', async () => {
   // backstop for platforms where the browser does not enforce it
   fireEvent.submit(screen.getByLabelText('Date').closest('form')!);
 
-  expect(await screen.findByText('Date cannot be in the future')).toBeInTheDocument();
+  expect(await screen.findByText("The date can't be in the future.")).toBeInTheDocument();
   expect(mockedService.create).not.toHaveBeenCalled();
 });
 
 
 test('the toast live region is mounted before any submission', async () => {
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await screen.findByText('No sessions logged yet.'); // the page has finished loading
 
   const toast = screen.getByRole('status', { name: 'Notification' });
@@ -272,7 +276,7 @@ test('the toast live region is mounted before any submission', async () => {
 });
 
 test('Add entry shows a combobox with grouped Songs and Topics suggestions', async () => {
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
 
@@ -288,7 +292,7 @@ test('Add entry shows a combobox with grouped Songs and Topics suggestions', asy
 test('submitting with entries sends decoded song/topic items', async () => {
   mockedService.create.mockResolvedValue({ uid: 's1', date: todayLocalDate(), instrumentType: 'Bass' });
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   await addEntry(1, `song:${SONG_UID}`, '15');
@@ -309,7 +313,7 @@ test('submitting with entries sends decoded song/topic items', async () => {
 });
 
 test('FR13 (Epic 8): the read-only Total is the sum when every entry has minutes', async () => {
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await addEntry(1, `song:${SONG_UID}`, '15');
   await addEntry(2, `topic:${TOPIC_UID}`, '25');
@@ -318,7 +322,7 @@ test('FR13 (Epic 8): the read-only Total is the sum when every entry has minutes
 });
 
 test('FR13 (Epic 8): the Total counts a partial sum (entries without minutes = 0)', async () => {
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await addEntry(1, `song:${SONG_UID}`, '15');
   await addEntry(2, `topic:${TOPIC_UID}`); // no minutes — counts as 0
@@ -330,7 +334,7 @@ test('8.1: selecting a song with a duration pre-fills the entry minutes (rounded
   mockedSongService.getAllSongs.mockResolvedValue([
     { uid: SONG_UID, title: 'Sweet Child', durationSeconds: 240 } as never, // 4:00 → 4 min
   ]);
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await addEntry(1, `song:${SONG_UID}`); // no manual minutes
 
@@ -341,7 +345,7 @@ test('8.1: a manually entered minutes value is not overwritten by the song durat
   mockedSongService.getAllSongs.mockResolvedValue([
     { uid: SONG_UID, title: 'Sweet Child', durationSeconds: 240 } as never,
   ]);
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   fireEvent.change(await screen.findByLabelText('Entry 1 minutes'), { target: { value: '10' } });
@@ -354,7 +358,7 @@ test('8.1: a pre-filled minutes value stays editable (user edit wins)', async ()
   mockedSongService.getAllSongs.mockResolvedValue([
     { uid: SONG_UID, title: 'Sweet Child', durationSeconds: 240 } as never, // pre-fills to 4
   ]);
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await addEntry(1, `song:${SONG_UID}`);
   const minutes = screen.getByLabelText('Entry 1 minutes');
@@ -365,13 +369,13 @@ test('8.1: a pre-filled minutes value stays editable (user edit wins)', async ()
 });
 
 test('8.1: a song without a duration leaves the minutes empty', async () => {
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>); // default fixture: SONG_UID has no durationSeconds
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>); // default fixture: SONG_UID has no durationSeconds
   await addEntry(1, `song:${SONG_UID}`);
   expect(screen.getByLabelText('Entry 1 minutes')).toHaveValue(null);
 });
 
 test('8.1: selecting a topic does not pre-fill minutes', async () => {
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await addEntry(1, `topic:${TOPIC_UID}`);
   expect(screen.getByLabelText('Entry 1 minutes')).toHaveValue(null);
 });
@@ -385,7 +389,7 @@ test('8.2: the Free practice system topic is pinned to the top of the Topics gro
     { uid: FREE_UID, name: 'Free practice', isSystem: true },
   ]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   await user.click(await screen.findByLabelText('Entry 1'));
   const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
@@ -402,7 +406,7 @@ test('8.2: search still surfaces the Free practice topic (matches "free")', asyn
     { uid: FREE_UID, name: 'Free practice', isSystem: true },
   ]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   const input = await screen.findByLabelText('Entry 1');
   await user.click(input);
@@ -416,7 +420,7 @@ test('8.2: search still surfaces the Free practice topic (matches "free")', asyn
 test('8.2: typing an unknown name offers "Create topic", which creates and selects it', async () => {
   mockedTopicService.create.mockResolvedValue({ uid: 'new-topic-uid', name: 'Sweep picking', isSystem: false });
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   const input = await screen.findByLabelText('Entry 1');
   await user.click(input);
@@ -436,7 +440,7 @@ test('8.2: typing an unknown name offers "Create topic", which creates and selec
 // #372: a topic created from the field shows in it, selected, once created: typing replaces it.
 test('8.2: the topic created from the field shows in it, selected', async () => {
   mockedTopicService.create.mockResolvedValue({ uid: 'new-topic-uid', name: 'Sweep picking', isSystem: false });
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   const input = await screen.findByLabelText('Entry 1') as HTMLInputElement;
   await user.click(input);
@@ -451,7 +455,7 @@ test('8.2: the topic created from the field shows in it, selected', async () => 
 });
 
 test('8.2: no "Create topic" option for a name that already matches a topic exactly', async () => {
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>); // default fixture: "Pentatonic scale"
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>); // default fixture: "Pentatonic scale"
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   const input = await screen.findByLabelText('Entry 1');
   await user.click(input);
@@ -470,7 +474,7 @@ test('8.2: a 409 on create selects the server-resolved existing topic (AC10)', a
     new TopicConflictError({ uid: 'server-uid', name: 'Sweep picking', isSystem: false }),
   );
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   const input = await screen.findByLabelText('Entry 1');
   await user.click(input);
@@ -484,7 +488,25 @@ test('8.2: a 409 on create selects the server-resolved existing topic (AC10)', a
   // Selected directly from the error payload — getAll fired only on initial load.
   expect(mockedTopicService.getAll).toHaveBeenCalledTimes(1);
   await waitFor(() => expect(screen.getByLabelText('Entry 1')).toHaveValue('Sweep picking'));
-  expect(screen.queryByText('Could not add topic')).not.toBeInTheDocument();
+  expect(screen.queryByText("Couldn't create the topic.")).not.toBeInTheDocument();
+});
+
+// #377: a failed Create topic is a red error toast that stays (#352), not a grey toast.
+test('a failed Create topic shows the error toast, and the entry stays empty for a retry', async () => {
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  mockedTopicService.create.mockRejectedValue(new Error('500'));
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
+  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
+  const input = await screen.findByLabelText('Entry 1');
+  await user.click(input);
+  await retype(input, 'Sweep picking');
+  const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
+  await user.click(within(within(listbox).getByRole('group', { name: 'Create' })).getByRole('option', { name: 'Create topic "Sweep picking"' }));
+
+  const message = await screen.findByText("Couldn't create the topic.");
+  expect(message.closest('[role="alert"]')).not.toBeNull();
+  expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
+  jest.restoreAllMocks();
 });
 
 test('8.2: a 409 without a resolved topic falls back to reloading the topics (AC10)', async () => {
@@ -494,7 +516,7 @@ test('8.2: a 409 without a resolved topic falls back to reloading the topics (AC
     .mockResolvedValueOnce([]) // initial page load: no topics yet
     .mockResolvedValueOnce([{ uid: 'server-uid', name: 'Sweep picking' }]); // reload after 409
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   const input = await screen.findByLabelText('Entry 1');
   await user.click(input);
@@ -506,7 +528,7 @@ test('8.2: a 409 without a resolved topic falls back to reloading the topics (AC
 
   await waitFor(() => expect(mockedTopicService.create).toHaveBeenCalled());
   await waitFor(() => expect(screen.getByLabelText('Entry 1')).toHaveValue('Sweep picking'));
-  expect(screen.queryByText('Could not add topic')).not.toBeInTheDocument();
+  expect(screen.queryByText("Couldn't create the topic.")).not.toBeInTheDocument();
 });
 
 test('8.2: selecting the Free practice topic does not pre-fill minutes (8.1 preserved)', async () => {
@@ -514,7 +536,7 @@ test('8.2: selecting the Free practice topic does not pre-fill minutes (8.1 pres
     { uid: FREE_UID, name: 'Free practice', isSystem: true },
   ]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   await user.click(await screen.findByLabelText('Entry 1'));
   const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
@@ -524,7 +546,7 @@ test('8.2: selecting the Free practice topic does not pre-fill minutes (8.1 pres
 });
 
 test('Remove entry deletes the row', async () => {
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await addEntry(1, `song:${SONG_UID}`);
   fireEvent.click(screen.getByRole('button', { name: 'Remove entry 1' }));
@@ -533,19 +555,19 @@ test('Remove entry deletes the row', async () => {
 });
 
 test('an entry row without a song/topic blocks submission instead of being dropped', async () => {
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   fireEvent.change(await screen.findByLabelText('Entry 1 minutes'), { target: { value: '30' } });
   fireEvent.submit(screen.getByLabelText('Date').closest('form')!);
 
-  expect(await screen.findByText('Each entry needs a song or topic — fill or remove empty entries')).toBeInTheDocument();
+  expect(await screen.findByText('Each entry needs a song or a topic. Fill or remove the empty ones.')).toBeInTheDocument();
   expect(mockedService.create).not.toHaveBeenCalled();
 });
 
 test('FR13 (Epic 8): the Total shows the raw entries sum even above 1440 (no cap)', async () => {
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await addEntry(1, `song:${SONG_UID}`, '800');
   await addEntry(2, `topic:${TOPIC_UID}`, '800');
@@ -569,7 +591,7 @@ test('the history lists sessions with date, instrument, the entries-sum minutes,
     },
   ]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   const history = await screen.findByRole('list', { name: 'Session history' });
   expect(within(history).getByText('2026-06-05')).toBeInTheDocument();
@@ -594,7 +616,7 @@ test('#16: the history shows the live name of a renamed topic, linked to its row
     },
   ]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   const history = await screen.findByRole('list', { name: 'Session history' });
   const link = await within(history).findByRole('link', { name: 'Pentatonic scale' });
@@ -619,7 +641,7 @@ test('the history shows "Artist — Title", resolved from the songlist', async (
     },
   ]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   const history = await screen.findByRole('list', { name: 'Session history' });
   // Story 5.5: the song entry reads "Artist — Title" — artist first, hyphen separator
@@ -636,7 +658,7 @@ test('the picker shows song options as "Artist — Title"', async () => {
     { uid: SONG_UID, title: 'Sweet Child', artist: "Guns N' Roses" } as never,
   ]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   await user.click(await screen.findByLabelText('Entry 1'));
   const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
@@ -649,7 +671,7 @@ test('the combobox input shows the SELECTED song as "Artist — Title" at rest (
     { uid: SONG_UID, title: 'Sweet Child', artist: "Guns N' Roses" } as never,
   ]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   const input = await screen.findByLabelText('Entry 1');
   await user.click(input);
@@ -662,7 +684,7 @@ test('the combobox input shows the SELECTED song as "Artist — Title" at rest (
 });
 
 test('shows the empty history state', async () => {
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   expect(await screen.findByText('No sessions logged yet.')).toBeInTheDocument();
 });
@@ -670,7 +692,7 @@ test('shows the empty history state', async () => {
 test('#223: a failed history says so, announced, never as empty; Retry reloads only the sessions', async () => {
   mockedService.getAll.mockRejectedValue(new Error('Failed to fetch sessions'));
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   expect((await screen.findByText("Couldn't load your sessions.")).closest('[role="alert"]')).toHaveAccessibleName('Loading error');
   expect(screen.queryByText('No sessions logged yet.')).not.toBeInTheDocument();
@@ -688,7 +710,7 @@ test('#223: a failed history says so, announced, never as empty; Retry reloads o
 test('#223: failed songs or topics say the menus may be incomplete; Retry reloads only them and keeps the form', async () => {
   mockedSongService.getAllSongs.mockRejectedValueOnce(new Error('down'));
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   const message = await screen.findByText("Couldn't load your songs and topics: the song and topic menus may be incomplete.");
   expect(message.closest('[role="alert"]')).not.toBeNull();
@@ -710,7 +732,7 @@ test('a newly logged session appears in the history', async () => {
     items: [{ uid: 'i1', sessionUid: 's-new', label: 'Sweet Child' }],
   });
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await screen.findByText('No sessions logged yet.');
 
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
@@ -726,7 +748,7 @@ test('#5: the form announces that entries will join the existing session of that
     { uid: 's-bass', date: todayLocalDate(), instrumentType: 'Bass', items: [] },
   ]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await screen.findByRole('list', { name: 'Session history' });
 
   const notice = 'You already have a Bass session that day — these entries will be added to it.';
@@ -754,13 +776,13 @@ test('#5: entries merged into an existing session replace its card, with a dedic
     ],
   });
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await screen.findByText('morning');
 
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
-  expect(await screen.findByText('Added to your Bass session')).toBeInTheDocument();
+  expect(await screen.findByText('Added to your Bass session.')).toBeInTheDocument();
   await screen.findByText(/Pentatonic scale/);
   // Still one Bass card for the day, not a second one
   const day = screen.getByRole('list', { name: `Sessions of ${todayLocalDate()}` });
@@ -780,7 +802,7 @@ test('a retroactive session is inserted at its chronological place, not on top',
     uid: 's-old', date: yesterday, instrumentType: 'Bass', items: [],
   });
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await screen.findByText(todayLocalDate());
 
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
@@ -801,7 +823,7 @@ test('a slow initial history load does not clobber a session logged meanwhile', 
     uid: 's-new', date: todayLocalDate(), instrumentType: 'Bass', items: [],
   });
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
@@ -820,7 +842,7 @@ test('a successful create recovers the history from a failed initial load', asyn
     uid: 's-new', date: todayLocalDate(), instrumentType: 'Bass', items: [],
   });
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await screen.findByText("Couldn't load your sessions.");
 
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
@@ -836,7 +858,7 @@ test('the initial history is sorted locally even if the server order regresses',
     { uid: 's-recent', date: '2026-06-05', instrumentType: 'Guitar', items: [] },
   ]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   const history = await screen.findByRole('list', { name: 'Session history' });
   const text = history.textContent || '';
@@ -857,7 +879,7 @@ test('#5: the history shows each day once, with its total, then one block per in
     ] },
   ]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   const history = await screen.findByRole('list', { name: 'Session history' });
   // One header per day, most recent first
@@ -887,7 +909,7 @@ test('a session logged today joins today\'s group at its alphabetical place', as
     uid: 's-fresh', date: todayLocalDate(), instrumentType: 'Bass', note: 'fresh run', items: [],
   });
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await screen.findByText('morning run');
 
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
@@ -918,7 +940,7 @@ function editableSession() {
 test('editing a session whose instrument is not in the list still shows that instrument', async () => {
   mockedService.getAll.mockResolvedValue([{ ...editableSession(), instrumentType: 'Banjo' }]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(await screen.findByRole('button', { name: 'Edit session of 2026-06-05' }));
 
   expect(screen.getByRole('combobox', { name: 'Instrument' })).toHaveTextContent('Banjo');
@@ -928,7 +950,7 @@ test('Edit populates the form, shows the banner, and Save sends a diff-by-uid pa
   mockedService.getAll.mockResolvedValue([editableSession()]);
   mockedService.update.mockResolvedValue({ ...editableSession(), note: 'new note' });
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(await screen.findByRole('button', { name: 'Edit session of 2026-06-05' }));
 
   expect(screen.getByText('Editing session of 2026-06-05')).toBeInTheDocument();
@@ -954,7 +976,7 @@ test('Edit populates the form, shows the banner, and Save sends a diff-by-uid pa
       items: [{ uid: ITEM_UID, songUid: SONG_UID, minutes: 15, note: 'at 30 BPM' }],
     });
   });
-  expect(await screen.findByText('Session updated')).toBeInTheDocument();
+  expect(await screen.findByText('Session updated.')).toBeInTheDocument();
   expect(screen.queryByText('Editing session of 2026-06-05')).not.toBeInTheDocument();
 });
 
@@ -971,7 +993,7 @@ test('#5: moving a session onto an existing day and instrument asks to merge, th
       items: [...guitar.items, { uid: ITEM_UID, sessionUid: 's-guitar', label: 'Sweet Child', minutes: 15 }],
     });
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   // Bass comes first in the day (alphabetical)
   fireEvent.click((await screen.findAllByRole('button', { name: 'Edit session of 2026-06-05' }))[0]);
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Guitar');
@@ -986,7 +1008,7 @@ test('#5: moving a session onto an existing day and instrument asks to merge, th
       instrumentType: 'Guitar', confirmMerge: true,
     }));
   });
-  expect(await screen.findByText('Merged into your Guitar session')).toBeInTheDocument();
+  expect(await screen.findByText('Merged into your Guitar session.')).toBeInTheDocument();
   // One Guitar block left for the day, carrying both entries; the Bass session is gone
   const day = screen.getByRole('list', { name: 'Sessions of 2026-06-05' });
   expect(within(day).queryByText('Bass')).not.toBeInTheDocument();
@@ -1003,7 +1025,7 @@ test('#5: cancelling the merge keeps the edit open and changes nothing', async (
     new SessionMergeRequiredError('This will merge into your existing Guitar session of 2026-06-05')
   );
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click((await screen.findAllByRole('button', { name: 'Edit session of 2026-06-05' }))[0]);
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Guitar');
   fireEvent.click(screen.getByRole('button', { name: 'Save session' }));
@@ -1018,7 +1040,7 @@ test('#5: cancelling the merge keeps the edit open and changes nothing', async (
 test('Cancel edit restores a blank form without calling the API', async () => {
   mockedService.getAll.mockResolvedValue([editableSession()]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(await screen.findByRole('button', { name: 'Edit session of 2026-06-05' }));
   fireEvent.click(screen.getByRole('button', { name: 'Cancel edit' }));
 
@@ -1037,7 +1059,7 @@ test('an orphan entry shows its snapshot label and is sent back without a ref (F
   mockedService.getAll.mockResolvedValue([orphanSession]);
   mockedService.update.mockResolvedValue(orphanSession);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(await screen.findByRole('button', { name: 'Edit session of 2026-06-05' }));
 
   // The combobox shows the FR4 snapshot as its value; the ref stays empty
@@ -1060,7 +1082,7 @@ test('reclassifying an orphan entry sends the new topic ref (FR4)', async () => 
   mockedService.getAll.mockResolvedValue([orphanSession]);
   mockedService.update.mockResolvedValue(orphanSession);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(await screen.findByRole('button', { name: 'Edit session of 2026-06-05' }));
   await pickEntry(1, 'Pentatonic scale');
   fireEvent.click(screen.getByRole('button', { name: 'Save session' }));
@@ -1076,7 +1098,7 @@ test('removing an entry in edit mode omits it from the payload', async () => {
   mockedService.getAll.mockResolvedValue([editableSession()]);
   mockedService.update.mockResolvedValue(editableSession());
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(await screen.findByRole('button', { name: 'Edit session of 2026-06-05' }));
   fireEvent.click(screen.getByRole('button', { name: 'Remove entry 1' }));
   fireEvent.click(screen.getByRole('button', { name: 'Save session' }));
@@ -1090,7 +1112,7 @@ test('FR13 (Epic 8) in edit mode: the Total tracks the entries and never sends d
   mockedService.getAll.mockResolvedValue([editableSession()]);
   mockedService.update.mockResolvedValue(editableSession());
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(await screen.findByRole('button', { name: 'Edit session of 2026-06-05' }));
 
   // The single entry has 15 min → Total shows 15, recomputed live as it changes
@@ -1109,7 +1131,7 @@ test('FR13 (Epic 8) in edit mode: the Total tracks the entries and never sends d
 test('clearing a non-orphan entry and blurring reverts to its selected song', async () => {
   mockedService.getAll.mockResolvedValue([editableSession()]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(await screen.findByRole('button', { name: 'Edit session of 2026-06-05' }));
 
   const input = screen.getByLabelText('Entry 1');
@@ -1125,7 +1147,7 @@ test('clearing a non-orphan entry and blurring reverts to its selected song', as
 test('entering edit mode moves focus to the Date field', async () => {
   mockedService.getAll.mockResolvedValue([editableSession()]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(await screen.findByRole('button', { name: 'Edit session of 2026-06-05' }));
 
   expect(screen.getByLabelText('Date')).toHaveFocus();
@@ -1135,24 +1157,60 @@ test('Delete session asks for confirmation naming the session, then removes it',
   mockedService.getAll.mockResolvedValue([editableSession()]);
   mockedService.remove.mockResolvedValue(undefined);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(await screen.findByRole('button', { name: 'Delete session of 2026-06-05' }));
 
   expect(screen.getByText('Are you sure you want to delete the session of 2026-06-05 (Bass)?')).toBeInTheDocument();
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
 
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  await waitFor(() => {
-    expect(mockedService.remove).toHaveBeenCalledWith('s-edit');
-  });
-  expect(await screen.findByText('Session deleted')).toBeInTheDocument();
+  // #377: the window closes once the delete went through.
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(mockedService.remove).toHaveBeenCalledWith('s-edit');
+  expect(await screen.findByText('Session deleted.')).toBeInTheDocument();
   expect(screen.queryByText('2026-06-05')).not.toBeInTheDocument();
+});
+
+// #377 / #352: the window sits in the top layer, so its error shows in it; it stays open for a retry.
+test('a failed Delete session shows its error in the window, which stays open, and keeps the session', async () => {
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  mockedService.getAll.mockResolvedValue([editableSession()]);
+  mockedService.remove.mockRejectedValueOnce(new Error('500'));
+
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete session of 2026-06-05' }));
+  const dialog = screen.getByRole('dialog');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't delete the session.");
+  expect(screen.getByRole('dialog', { name: 'Delete session' })).toBeInTheDocument();
+  expect(screen.getAllByText('2026-06-05').length).toBeGreaterThan(0);
+  jest.restoreAllMocks();
+});
+
+test('a failed merge shows its error in the Merge sessions window, which stays open', async () => {
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  const guitar = { uid: 's-guitar', date: '2026-06-05', instrumentType: 'Guitar', note: null, items: [] };
+  mockedService.getAll.mockResolvedValue([editableSession(), guitar]);
+  mockedService.update
+    .mockRejectedValueOnce(new SessionMergeRequiredError('This will merge into your existing Guitar session of 2026-06-05'))
+    .mockRejectedValueOnce(new Error('500'));
+
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Edit session of 2026-06-05' }))[0]);
+  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Guitar');
+  fireEvent.click(screen.getByRole('button', { name: 'Save session' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Merge sessions' });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Merge' }));
+
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't merge the sessions.");
+  expect(screen.getByRole('dialog', { name: 'Merge sessions' })).toBeInTheDocument();
+  jest.restoreAllMocks();
 });
 
 test('cancelling the session delete dialog keeps the session', async () => {
   mockedService.getAll.mockResolvedValue([editableSession()]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(await screen.findByRole('button', { name: 'Delete session of 2026-06-05' }));
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
 
@@ -1168,7 +1226,7 @@ test('FR12: the most recently logged instrument is pre-filled', async () => {
     { uid: 's-recent', date: '2026-01-15', instrumentType: 'Guitar', createdAt: '2026-06-07T09:00:00Z', items: [] },
   ]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await waitFor(() => {
     expect(screen.getByRole('combobox', { name: 'Instrument' })).toHaveTextContent('Guitar');
@@ -1179,7 +1237,7 @@ test('FR12: a manual instrument choice made before the data arrives is not overw
   let resolveGetAll!: (value: never[]) => void;
   mockedService.getAll.mockReturnValue(new Promise(resolve => { resolveGetAll = resolve; }));
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Drums');
 
   resolveGetAll([
@@ -1206,7 +1264,7 @@ test('FR12: recently logged songs and topics appear first, deduplicated, current
     },
   ]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await screen.findAllByText(/Sweet Child/);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
 
@@ -1224,7 +1282,7 @@ test('FR12: recently logged songs and topics appear first, deduplicated, current
 });
 
 test('FR12: instant search filters the picker suggestions and clearing restores them', async () => {
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   const input = await screen.findByLabelText('Entry 1');
   await user.click(input);
@@ -1241,7 +1299,7 @@ test('FR12: instant search filters the picker suggestions and clearing restores 
 test('FR12: a mismatched search does not lose the selected ref', async () => {
   mockedService.create.mockResolvedValue({ uid: 's1', date: todayLocalDate(), instrumentType: 'Bass' });
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   await addEntry(1, `song:${SONG_UID}`);
 
@@ -1269,7 +1327,7 @@ test('FR12: Recent is ordered by creation time, capped at 5', async () => {
       items: topicUids.slice(0, 5).map((uid, i) => ({ uid: `i${i}`, sessionUid: 's-fresh-log', topicUid: uid, label: `Topic ${i}` })) },
   ]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await screen.findByText(todayLocalDate());
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
 
@@ -1287,7 +1345,7 @@ test('FR12: search is accent-insensitive (French songlist)', async () => {
     { uid: SONG_UID, title: 'Étude en mi' } as never,
   ]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   const input = await screen.findByLabelText('Entry 1');
   await user.click(input);
@@ -1304,7 +1362,7 @@ test('FR12: a legacy instrument absent from the options is never pre-filled', as
     { uid: 's1', date: todayLocalDate(), instrumentType: 'Cello', createdAt: '2026-06-07T09:00:00Z', items: [] },
   ]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await screen.findByText(todayLocalDate());
 
   expect(screen.getByRole('combobox', { name: 'Instrument' })).toHaveTextContent('Select instrument');
@@ -1312,7 +1370,7 @@ test('FR12: a legacy instrument absent from the options is never pre-filled', as
 });
 
 test('FR12: Enter in the picker does not submit the session', async () => {
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   await addEntry(1, `song:${SONG_UID}`);
 
@@ -1336,7 +1394,7 @@ test('digitsOnly strips everything Safari lets through on number inputs', () => 
 test('the history is hidden while editing and comes back on cancel (3.2 field feedback)', async () => {
   mockedService.getAll.mockResolvedValue([editableSession()]);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await screen.findByRole('list', { name: 'Session history' });
 
   fireEvent.click(screen.getByRole('button', { name: 'Edit session of 2026-06-05' }));
@@ -1353,7 +1411,7 @@ test('the edit banner offers a confirmed Delete session (3.2 field feedback)', a
   mockedService.getAll.mockResolvedValue([editableSession()]);
   mockedService.remove.mockResolvedValue(undefined);
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   fireEvent.click(await screen.findByRole('button', { name: 'Edit session of 2026-06-05' }));
 
   // The banner's Delete is the only one visible (history is hidden)
@@ -1379,7 +1437,7 @@ describe('heatmap deep-links (3.2)', () => {
   test('?date= pre-fills the date field and cleans the URL (AC5)', async () => {
     window.history.pushState({}, '', '/my-sessions?date=2026-02-15');
 
-    render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+    render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
     expect(screen.getByLabelText('Date')).toHaveValue('2026-02-15');
     expect(window.location.search).toBe('');
@@ -1389,7 +1447,7 @@ describe('heatmap deep-links (3.2)', () => {
   test('URL cleanup removes only the consumed params, keeping the rest and the hash', async () => {
     window.history.pushState({}, '', '/my-sessions?date=2026-02-15&tab=stats#anchor');
 
-    render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+    render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
     expect(screen.getByLabelText('Date')).toHaveValue('2026-02-15');
     expect(window.location.search).toBe('?tab=stats');
@@ -1400,7 +1458,7 @@ describe('heatmap deep-links (3.2)', () => {
   test('a future or non-calendar ?date= is silently ignored', async () => {
     for (const param of ['2099-01-01', '2026-02-31', '1899-12-31', 'garbage']) {
       window.history.pushState({}, '', `/my-sessions?date=${param}`);
-      const { unmount } = render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+      const { unmount } = render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
       expect(screen.getByLabelText('Date')).toHaveValue(todayLocalDate());
       unmount();
@@ -1411,7 +1469,7 @@ describe('heatmap deep-links (3.2)', () => {
     mockedService.getAll.mockResolvedValue([editableSession()]);
     window.history.pushState({}, '', '/my-sessions?edit=s-edit');
 
-    render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+    render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
     expect(await screen.findByText('Editing session of 2026-06-05')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Instrument' })).toHaveTextContent('Bass');
@@ -1422,7 +1480,7 @@ describe('heatmap deep-links (3.2)', () => {
     mockedService.getAll.mockResolvedValue([editableSession()]);
     window.history.pushState({}, '', '/my-sessions?edit=does-not-exist');
 
-    render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+    render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
     await screen.findByText('2026-06-05');
     expect(screen.queryByText(/Editing session of/)).not.toBeInTheDocument();
@@ -1437,7 +1495,7 @@ test('Epic 8 (option B): logging with no entry falls back to a Free practice ent
   ]);
   mockedService.create.mockResolvedValue({ uid: 's1', date: todayLocalDate(), instrumentType: 'Guitar' });
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   // Wait for topics (incl. the system one) to load before submitting
   await screen.findByText('No sessions logged yet.');
 
@@ -1451,7 +1509,7 @@ test('Epic 8 (option B): logging with no entry falls back to a Free practice ent
       expect.objectContaining({ items: [{ topicUid: FREE_UID, minutes: 1 }] })
     );
   });
-  expect(await screen.findByText('Logged as Free practice')).toBeInTheDocument();
+  expect(await screen.findByText('Logged as Free practice.')).toBeInTheDocument();
 });
 
 test('#5: Free practice added to the existing session says both in one toast', async () => {
@@ -1460,19 +1518,19 @@ test('#5: Free practice added to the existing session says both in one toast', a
   ]);
   mockedService.create.mockResolvedValue({ uid: 's1', date: todayLocalDate(), instrumentType: 'Bass', merged: true, items: [] });
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await screen.findByText('No sessions logged yet.');
 
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
-  expect(await screen.findByText('Added Free practice to your Bass session')).toBeInTheDocument();
+  expect(await screen.findByText('Added Free practice to your Bass session.')).toBeInTheDocument();
 });
 
 test('Epic 8: a session whose entries have no minutes is floored to 1 minute on the first entry', async () => {
   mockedService.create.mockResolvedValue({ uid: 's1', date: todayLocalDate(), instrumentType: 'Bass' });
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   await addEntry(1, `song:${SONG_UID}`); // a song entry, but no minutes entered
 
@@ -1492,7 +1550,7 @@ test('logging with no entry and no system topic available degrades to an empty s
   // Default fixture: only a normal topic, no isSystem → nothing to fall back to
   mockedService.create.mockResolvedValue({ uid: 's1', date: todayLocalDate(), instrumentType: 'Guitar' });
 
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Guitar');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
@@ -1502,13 +1560,13 @@ test('logging with no entry and no system topic available degrades to an empty s
       expect.objectContaining({ items: undefined })
     );
   });
-  expect(await screen.findByText('Session logged')).toBeInTheDocument();
+  expect(await screen.findByText('Session logged.')).toBeInTheDocument();
 });
 
 describe('#84: the entry picker finds a song or topic as the Songlist does', () => {
   // Types in a fresh entry's picker and returns its open listbox.
   async function searchEntry(text: string) {
-    render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+    render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
     fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
     const input = await screen.findByLabelText('Entry 1');
     await user.click(input);
@@ -1616,7 +1674,7 @@ describe('#84: the entry picker finds a song or topic as the Songlist does', () 
 // playlist": after a pick its label is selected, so typing replaces it ("Sweet Childpen" found
 // nothing); Escape puts the label back over what was typed.
 test('after a pick, typing replaces the entry label; Escape puts it back', async () => {
-  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await screen.findByText('No sessions logged yet.');
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
   const input = await screen.findByLabelText('Entry 1') as HTMLInputElement;

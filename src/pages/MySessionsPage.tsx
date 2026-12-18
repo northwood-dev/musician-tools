@@ -13,10 +13,10 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { instrumentTypeOptions } from '../constants/instrumentTypes';
 import { digitsOnly } from '../utils/digitsOnly';
 import { secondsToWholeMinutes } from '../utils/duration';
-import { ErrorBanner } from '../components/ErrorBanner';
+import { FormError } from '../components/FormError';
 import { LiveNotice } from '../components/LiveNotice';
 import { LoadFailed } from '../components/LoadFailed';
-import { Toast } from '../components/Toast';
+import { useToast } from '../contexts/ToastContext';
 import { Page } from '../components/Page';
 import { songLabel } from '../utils/songLabel';
 import { Card } from '../components/Card';
@@ -170,9 +170,11 @@ function MySessionsPage() {
   const [instrumentType, setInstrumentType] = useState('');
   const [note, setNote] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
+  // #377: the New session form's own errors show in its card, above its button (#352).
+  const [formError, setFormError] = useState<string | null>(null);
+  // Bumped on each press, so a repeated identical validation error is announced again.
+  const [submitAttempt, setSubmitAttempt] = useState(0);
+  const toast = useToast();
   const [entries, setEntries] = useState<EntryDraft[]>([]);
   const [songs, setSongs] = useState<Song[]>([]);
   const artistAliases = useArtistAliases();
@@ -197,12 +199,6 @@ function MySessionsPage() {
   const submitInFlightRef = useRef(false);
 
   const today = todayLocalDate();
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    };
-  }, []);
 
   // Heatmap deep-links (3.2). Read from window.location instead of
   // react-router's useSearchParams: the hook would require a <Router>
@@ -403,18 +399,12 @@ function MySessionsPage() {
           setTopics(prev => prev.some(t => t.uid === existing.uid) ? prev : [existing, ...prev]);
           updateEntry(key, { ref: `topic:${existing.uid}` });
         } else {
-          showToast(`A topic matching "${name}" already exists`);
+          toast.error(`Couldn't create the topic: "${name}" already exists.`);
         }
       } else {
-        showToast('Could not add topic');
+        toast.error("Couldn't create the topic.");
       }
     }
-  };
-
-  const showToast = (message: string) => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToastMessage(message);
-    toastTimerRef.current = window.setTimeout(() => setToastMessage(null), 2500);
   };
 
   const resetForm = () => {
@@ -424,6 +414,7 @@ function MySessionsPage() {
     setInstrumentType('');
     setNote('');
     setEntries([]);
+    setFormError(null);
   };
 
   const startEditSession = (session: PracticeSession) => {
@@ -448,27 +439,24 @@ function MySessionsPage() {
         note: item.note ?? '',
       };
     }));
-    setError(null);
+    setFormError(null);
     // Move focus into the form: without it a keyboard/screen-reader user gets
     // no perceivable cue that the top form switched to edit mode
     document.getElementById('session-date')?.focus();
   };
 
+  // #377: the window stays open during the request (it blocks a second press itself) and
+  // closes on success; a failure rejects, so it shows in the window (#352).
   const handleDeleteSession = async () => {
     if (!deleteSessionUid) return;
     const uid = deleteSessionUid;
-    // Close the dialog before the request: prevents a double-click from firing
-    // a duplicate DELETE, and keeps the error banner visible if the call fails.
-    setDeleteSessionUid(null);
     try {
       setLoading(true);
-      setError(null);
       await practiceSessionService.remove(uid);
+      setDeleteSessionUid(null);
       setSessions(prev => (prev ?? []).filter(s => s.uid !== uid));
       if (editingSessionUid === uid) resetForm();
-      showToast('Session deleted');
-    } catch {
-      setError('Failed to delete session');
+      toast.success('Session deleted.');
     } finally {
       setLoading(false);
     }
@@ -483,19 +471,18 @@ function MySessionsPage() {
     ]));
     setSessionsFailed(false);
     resetForm();
-    showToast(updated.merged ? `Merged into your ${updated.instrumentType} session` : 'Session updated');
+    toast.success(updated.merged ? `Merged into your ${updated.instrumentType} session.` : 'Session updated.');
   };
 
+  // #377: like Delete, the window stays open until the merge succeeds; a failure shows in it.
   const handleConfirmMerge = async () => {
     if (!pendingMerge || !editingSessionUid) return;
     const { payload } = pendingMerge;
-    setPendingMerge(null);
     try {
       setLoading(true);
-      setError(null);
-      finishUpdate(await practiceSessionService.update(editingSessionUid, { ...payload, confirmMerge: true }));
-    } catch {
-      setError('Failed to update session');
+      const updated = await practiceSessionService.update(editingSessionUid, { ...payload, confirmMerge: true });
+      setPendingMerge(null);
+      finishUpdate(updated);
     } finally {
       setLoading(false);
     }
@@ -504,11 +491,12 @@ function MySessionsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!date || !instrumentType) return;
+    setSubmitAttempt(n => n + 1);
     // Recompute "today" at submit time: the render-time value goes stale if
     // the page stays open across local midnight.
     const submitToday = todayLocalDate();
     if (date > submitToday) {
-      setError('Date cannot be in the future');
+      setFormError("The date can't be in the future.");
       return;
     }
     // An entry row without a song/topic would be silently dropped — refuse
@@ -516,13 +504,13 @@ function MySessionsPage() {
     // label, refs deleted) legitimately has no ref — "no ref" means "keep its
     // snapshot label".
     if (entries.some(e => e.ref === '' && !(e.uid && e.label))) {
-      setError('Each entry needs a song or topic — fill or remove empty entries');
+      setFormError('Each entry needs a song or a topic. Fill or remove the empty ones.');
       return;
     }
     try {
       setLoading(true);
       submitInFlightRef.current = true;
-      setError(null);
+      setFormError(null);
       const decodeRef = (ref: string) => {
         const separator = ref.indexOf(':');
         const kind = ref.slice(0, separator);
@@ -605,15 +593,15 @@ function MySessionsPage() {
         setEntries([]);
         // Tell the user we logged unstructured time, not silently — the entry
         // they didn't add is now visible as a Free practice entry.
-        showToast(created.merged
-          ? `Added ${loggedAsFreePractice ? 'Free practice ' : ''}to your ${created.instrumentType} session`
+        toast.success(created.merged
+          ? `Added ${loggedAsFreePractice ? 'Free practice ' : ''}to your ${created.instrumentType} session.`
           : loggedAsFreePractice
-            ? 'Logged as Free practice'
-            : 'Session logged');
+            ? 'Logged as Free practice.'
+            : 'Session logged.');
       }
     } catch (err) {
-      const generic = editingSessionUid ? 'Failed to update session' : 'Failed to log session';
-      setError(err instanceof Error
+      const generic = editingSessionUid ? "Couldn't save the session. Try again." : "Couldn't log the session. Try again.";
+      setFormError(err instanceof Error
         && err.message !== 'Failed to create session'
         && err.message !== 'Failed to update session'
         ? err.message
@@ -638,6 +626,7 @@ function MySessionsPage() {
         confirmText="Delete"
         cancelText="Cancel"
         isDangerous
+        errorMessage="Couldn't delete the session."
         onConfirm={handleDeleteSession}
         onCancel={() => setDeleteSessionUid(null)}
       />
@@ -647,12 +636,10 @@ function MySessionsPage() {
         message={pendingMerge ? `${pendingMerge.message}.` : ''}
         confirmText="Merge"
         cancelText="Cancel"
+        errorMessage="Couldn't merge the sessions."
         onConfirm={handleConfirmMerge}
         onCancel={() => setPendingMerge(null)}
       />
-      {/* The shared toast keeps its live region mounted itself (#153). */}
-      <Toast message={toastMessage} />
-      <ErrorBanner message={error} onDismiss={() => setError(null)} />
       <Page width="wide" title="My sessions" className="space-y-between-xl">
         <LiveNotice
           tone="error"
@@ -841,6 +828,9 @@ function MySessionsPage() {
                 Add entry
               </button>
             </fieldset>
+
+            {/* #377: the form's errors sit by its button, where the press was (#352). */}
+            {formError && <div className="md:col-span-3"><FormError message={formError} attempt={submitAttempt} /></div>}
 
             {/* Primary action at the very bottom, below the entries — full width */}
             <div className="md:col-span-3 pt-inside-sm">
