@@ -1395,8 +1395,12 @@ function Songs() {
     const ok = await flushAutoSave();
     // A genuine save FAILURE toasts. A `false` from an in-flight create/save (savingRef
     // held) isn't a failure — that op is still resolving on its own.
-    if (!ok && !savingRef.current) {
-      toast.error("Couldn't save some changes.");
+    // A save skipped on purpose isn't one (#390): an emptied title is the "This song has no
+    // title" window's business; a duplicate really loses the changes, so it says why.
+    if (!ok && !savingRef.current && form.title?.trim()) {
+      toast.error(liveDuplicate || conflictKeyRef.current === foldedTitleArtistKey()
+        ? "Your changes weren't saved: this song is already in your songlist."
+        : "Couldn't save some changes.");
     }
     navigate('/songs');
   };
