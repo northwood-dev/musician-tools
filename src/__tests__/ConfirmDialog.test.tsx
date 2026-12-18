@@ -20,9 +20,10 @@ test('renders title/message and triggers confirm/cancel', async () => {
   expect(screen.getByText('Delete')).toBeInTheDocument();
   expect(screen.getByText('Are you sure?')).toBeInTheDocument();
 
-  fireEvent.click(screen.getByText('Yes'));
+  await act(async () => { fireEvent.click(screen.getByText('Yes')); });
   expect(onConfirm).toHaveBeenCalled();
 
+  // Once the action is done (a press while it runs is ignored, see below).
   fireEvent.click(screen.getByText('No'));
   expect(onCancel).toHaveBeenCalled();
 });
@@ -75,7 +76,7 @@ describe('a confirm that fails', () => {
       onCancel: jest.fn(), errorMessage: "Couldn't delete the song.",
     };
     const utils = render(<ConfirmDialog isOpen={isOpen} {...props} />);
-    return { ...utils, rerenderOpen: (open: boolean) => utils.rerender(<ConfirmDialog isOpen={open} {...props} />) };
+    return { ...utils, onCancel: props.onCancel, rerenderOpen: (open: boolean) => utils.rerender(<ConfirmDialog isOpen={open} {...props} />) };
   };
 
   beforeEach(() => { jest.spyOn(console, 'error').mockImplementation(() => {}); });
@@ -106,6 +107,18 @@ describe('a confirm that fails', () => {
     await act(async () => { resolve(); });
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(onConfirm).toHaveBeenCalledTimes(2);
+  });
+
+  test('while the action runs, Cancel and Escape do nothing: a closed window would hide its failure', async () => {
+    let reject!: (e: Error) => void;
+    const onConfirm = jest.fn(() => new Promise<void>((_, r) => { reject = r; }));
+    const { getByRole, onCancel } = renderFailing(onConfirm);
+    fireEvent.click(getByRole('button', { name: 'Delete' }));
+    fireEvent.click(getByRole('button', { name: 'Cancel' }));
+    fireEvent.keyDown(getByRole('dialog'), { key: 'Escape' });
+    expect(onCancel).not.toHaveBeenCalled();
+    await act(async () => { reject(new Error('500')); });
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't delete the song.");
   });
 
   test('a window reopened after a failure starts without the old error', async () => {
