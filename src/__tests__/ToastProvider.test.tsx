@@ -129,6 +129,7 @@ describe('a page change', () => {
         <button onClick={() => toast.error('Couldn\'t do it.')}>fail here</button>
         <button onClick={() => { toast.error('Couldn\'t save on the way out.'); navigate('/b'); }}>fail and leave</button>
         <button onClick={() => navigate('/a?page=2')}>next page of the list</button>
+        <button onClick={() => navigate('/a2', { replace: true })}>rewrite the address</button>
         <button onClick={() => toast.success('Saved.')}>succeed</button>
         <Link to="/b">go to B</Link>
       </>
@@ -147,6 +148,7 @@ describe('a page change', () => {
       children: [
         { path: '/a', element: <PageA /> },
         { path: '/abandon', element: <PageAbandoning /> },
+        { path: '/a2', element: <PageA /> },
         { path: '/b', element: <p>page B</p> },
       ],
     }], { future: DATA_ROUTER_FUTURE });
@@ -188,6 +190,20 @@ describe('a page change', () => {
     await settle();
     expect(window.location.search).toBe('?page=2');
     expect(alert()).toHaveTextContent("Couldn't do it.");
+  });
+
+  // #387 review: a form's address gets its new uid (/songs/new → /songs/:uid) — same page.
+  test('an address rewritten in place (replace) keeps it, and a later move still takes it', async () => {
+    renderRoutes('/a');
+    click('fail here');
+    await settle();
+    click('rewrite the address');
+    await settle();
+    expect(window.location.pathname).toBe('/a2');
+    expect(alert()).toHaveTextContent("Couldn't do it.");
+    await act(async () => { screen.getByRole('link', { name: 'go to B' }).click(); });
+    await screen.findByText('page B');
+    noAlert();
   });
 
   test('a success raised before leaving still shows on the next page', async () => {

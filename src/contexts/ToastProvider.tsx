@@ -19,7 +19,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const pageRef = useRef<string | null>(null);
   const pageTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const clearTimer = () => {
+  const clearTimers = () => { // the dismiss timer, and the error's page with its timer
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = null;
     if (pageTimerRef.current) clearTimeout(pageTimerRef.current);
@@ -29,7 +29,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   const show = useCallback((message: string, tone: ToastTone) => {
     // The newest replaces the previous one, and a pending timer must not clear it.
-    clearTimer();
+    clearTimers();
     countRef.current += 1;
     shownRef.current = message;
     setToast({ message, tone, key: countRef.current });
@@ -38,19 +38,22 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     else pageTimerRef.current = setTimeout(() => { pageRef.current = window.location.pathname; }, 0);
   }, []);
 
-  const close = useCallback(() => { clearTimer(); shownRef.current = null; setToast(null); }, []);
+  const close = useCallback(() => { clearTimers(); shownRef.current = null; setToast(null); }, []);
   const dismissMessage = useCallback((message: string) => {
     if (shownRef.current === message) close();
   }, [close]);
 
   // A page change takes away an error raised on another page (#387).
-  const pageShown = useCallback((pathname: string) => {
-    if (pageRef.current !== null && pageRef.current !== pathname) close();
+  // The same page under a rewritten address (a replace) adopts the error instead.
+  const onPageChange = useCallback((pathname: string, rewritten: boolean) => {
+    if (pageRef.current === null || pageRef.current === pathname) return;
+    if (rewritten) pageRef.current = pathname;
+    else close();
   }, [close]);
 
   // StrictMode mounts twice in dev and in this project's tests; without this cleanup the first
   // unmount would leave a timer that clears a message the second mount has just set.
-  useEffect(() => clearTimer, []);
+  useEffect(() => clearTimers, []);
 
   // Memoised so every consumer does not re-render each time the message changes.
   const value = useMemo(() => ({
@@ -61,7 +64,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <ToastContext.Provider value={value}>
-      <ToastPageContext.Provider value={pageShown}>
+      <ToastPageContext.Provider value={onPageChange}>
         {children}
       </ToastPageContext.Provider>
       <Toast message={toast?.message} tone={toast?.tone} messageKey={toast?.key} onDismiss={close} />
