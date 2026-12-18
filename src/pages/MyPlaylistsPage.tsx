@@ -136,17 +136,13 @@ function MyPlaylistsPage() {
     setDeleteDialogOpen(true);
   };
 
-  // #378: a failure rejects, so the window shows it and stays open for a retry (#352).
+  // #378: a failure rejects, so the window shows it and stays open for a retry (#352). No page
+  // `loading`: it would swap the list for its skeleton behind the open window.
   const handleConfirmDelete = async (uidToDelete: string) => {
-    try {
-      setLoading(true);
-      await playlistService.deletePlaylist(uidToDelete);
-      setPlaylists(prev => prev.filter(p => p.uid !== uidToDelete));
-      setDeleteDialogOpen(false);
-      setDeleteUid(null);
-    } finally {
-      setLoading(false);
-    }
+    await playlistService.deletePlaylist(uidToDelete);
+    setPlaylists(prev => prev.filter(p => p.uid !== uidToDelete));
+    setDeleteDialogOpen(false);
+    setDeleteUid(null);
   };
 
   const getSongTitle = (uid: string): string => {

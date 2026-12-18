@@ -43,6 +43,9 @@ function renderPage(path = '/my-topics') {
   );
 }
 
+// The console.error silencing of the failure tests must not leak, even when one fails.
+afterEach(() => { jest.restoreAllMocks(); });
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockedService.getAll.mockResolvedValue([existingTopic]);
@@ -205,7 +208,7 @@ test('shows a duplicate-specific message when a rename hits 409', async () => {
   fireEvent.change(screen.getByLabelText('Edit name'), { target: { value: 'Walking bass' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-  expect(await screen.findByText("Couldn't save the topic: that name already exists.")).toBeInTheDocument();
+  expect(await screen.findByText("Couldn't save the topic: it already exists.")).toBeInTheDocument();
 });
 
 test('Delete asks for confirmation before removing', async () => {
@@ -243,7 +246,6 @@ test('a failed Delete shows its error in the window, which stays open, and keeps
   expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't delete the topic.");
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   expect(screen.getAllByText('Pentatonic scale').length).toBeGreaterThan(0);
-  jest.restoreAllMocks();
 });
 
 test('cancelling the confirmation dialog keeps the topic', async () => {
@@ -422,7 +424,7 @@ describe('#44: what you type in an open row is kept', () => {
     typeName('Walking bass');
     await openRow('Walking bass');
 
-    expect(await screen.findByText("Couldn't save the topic: that name already exists.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't save the topic: it already exists.")).toBeInTheDocument();
     expect(screen.getByLabelText('Edit category')).toHaveValue('Technique');
   });
 

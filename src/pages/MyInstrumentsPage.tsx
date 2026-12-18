@@ -92,17 +92,14 @@ function MyInstrumentsPage() {
     }
   };
 
-  // #378: a failure rejects, so the window shows it and stays open for a retry (#352).
+  // #378: a failure rejects, so the window shows it and stays open for a retry (#352). No page
+  // `loading`: it would swap the list for its skeleton behind the open window; the window
+  // itself blocks a second press.
   const handleDelete = async () => {
     if (!deleteUid) return;
-    try {
-      setLoading(true);
-      await instrumentService.remove(deleteUid);
-      setList(prev => prev.filter(i => i.uid !== deleteUid));
-      setDeleteUid(null);
-    } finally {
-      setLoading(false);
-    }
+    await instrumentService.remove(deleteUid);
+    setList(prev => prev.filter(i => i.uid !== deleteUid));
+    setDeleteUid(null);
   };
 
   return (

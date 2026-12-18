@@ -35,6 +35,11 @@ export function useInlineRowSave<TForm>(opts: UseInlineRowSaveOptions<TForm>) {
     lastErrorRef.current = message;
     toast.error(message);
   };
+  // A fresh outcome replaces the row's old error (#352): a save that went through, or Cancel.
+  const clearError = () => {
+    if (lastErrorRef.current) toast.dismiss(lastErrorRef.current);
+    lastErrorRef.current = null;
+  };
 
   useEffect(() => {
     mountedRef.current = true;
@@ -54,6 +59,7 @@ export function useInlineRowSave<TForm>(opts: UseInlineRowSaveOptions<TForm>) {
     onUpdate: async (uid, current, snapshot) => {
       await save(uid, current);
       setBaseline(snapshot);
+      clearError();
     },
     onError: err => {
       if (mountedRef.current) showError(toErrorMessage(err));
@@ -69,7 +75,10 @@ export function useInlineRowSave<TForm>(opts: UseInlineRowSaveOptions<TForm>) {
       showError(invalid);
       return false;
     }
-    return flush();
+    const saved = await flush();
+    // Valid and saved (or nothing to save): the row's old error no longer holds.
+    if (saved) clearError();
+    return saved;
   };
 
   // Resolves true once the row is open. An already open row stays as it is: reloading it
@@ -92,8 +101,7 @@ export function useInlineRowSave<TForm>(opts: UseInlineRowSaveOptions<TForm>) {
   };
 
   const cancel = () => {
-    if (lastErrorRef.current) toast.dismiss(lastErrorRef.current);
-    lastErrorRef.current = null;
+    clearError();
     setEditingUid(null);
   };
 

@@ -196,6 +196,37 @@ describe('#43: moving to another row', () => {
     expect(screen.queryByDisplayValue('Standard')).not.toBeInTheDocument();
   });
 
+  // #378 review: a fresh outcome replaces the old error (#352) — never "Couldn't save" next to a saved row.
+  test('a retry that goes through takes the row\'s error away', async () => {
+    mockedService.update
+      .mockRejectedValueOnce(new Error('Failed to update instrument'))
+      .mockResolvedValueOnce({ ...jazzBass, model: 'Vintage' });
+    renderPage();
+    await openRow('Jazz Bass');
+    fireEvent.change(screen.getByDisplayValue('Player'), { target: { value: 'Vintage' } });
+    await openRow('Telecaster');
+    expect(await screen.findByText("Couldn't save the instrument.")).toBeInTheDocument();
+
+    await openRow('Telecaster');
+    await waitFor(() => expect(screen.queryByText("Couldn't save the instrument.")).not.toBeInTheDocument());
+    expect(mockedService.update).toHaveBeenCalledTimes(2);
+  });
+
+  test('an empty name fixed and saved takes its error away', async () => {
+    mockedService.update.mockResolvedValue({ ...jazzBass, name: 'J Bass' });
+    renderPage();
+    await openRow('Jazz Bass');
+    const name = screen.getByDisplayValue('Jazz Bass');
+    fireEvent.change(name, { target: { value: '' } });
+    await openRow('Telecaster');
+    expect(await screen.findByText("The name can't be empty.")).toBeInTheDocument();
+
+    fireEvent.change(name, { target: { value: 'J Bass' } });
+    await openRow('Telecaster');
+    await waitFor(() => expect(mockedService.update).toHaveBeenCalled());
+    expect(screen.queryByText("The name can't be empty.")).not.toBeInTheDocument();
+  });
+
   test('Edit on another row can not start a second save during a save', async () => {
     let finishSave: (value: Instrument) => void = () => {};
     mockedService.update.mockReturnValue(new Promise(resolve => { finishSave = resolve; }));

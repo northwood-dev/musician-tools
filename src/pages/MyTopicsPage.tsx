@@ -18,6 +18,9 @@ type TopicRowForm = { name: string; category: string };
 
 const rowFormOf = (item: Topic): TopicRowForm => ({ name: item.name, category: item.category || '' });
 
+// The server's answer when the name is taken (case and accents aside).
+const isDuplicateTopic = (err: unknown) => err instanceof Error && err.message === 'Topic already exists';
+
 function MyTopicsPage() {
   const [list, setList] = useState<Topic[]>([]);
   const [loading, setLoading] = useState(false);
@@ -41,8 +44,8 @@ function MyTopicsPage() {
       setList(prev => prev.map(t => (t.uid === uid ? updated : t)));
     },
     validationError: form => (form.name.trim() ? null : "The name can't be empty."),
-    toErrorMessage: err => (err instanceof Error && err.message === 'Topic already exists'
-      ? "Couldn't save the topic: that name already exists."
+    toErrorMessage: err => (isDuplicateTopic(err)
+      ? "Couldn't save the topic: it already exists."
       : "Couldn't save the topic."),
     leftPageErrorMessage: "Couldn't save your topic changes.",
   });
@@ -103,7 +106,7 @@ function MyTopicsPage() {
       setName('');
       setCategory('');
     } catch (err) {
-      setAddError(err instanceof Error && err.message === 'Topic already exists'
+      setAddError(isDuplicateTopic(err)
         ? "Couldn't add the topic: it already exists."
         : "Couldn't add the topic. Try again.");
     } finally {
@@ -112,18 +115,14 @@ function MyTopicsPage() {
   };
 
   // #378: the window stays open during the request (it blocks a second press itself) and
-  // closes on success; a failure rejects, so it shows in the window (#352).
+  // closes on success; a failure rejects, so it shows in the window (#352). No page `loading`:
+  // it would swap the list for its skeleton behind the open window.
   const handleDelete = async () => {
     if (!deleteUid) return;
     const uid = deleteUid;
-    try {
-      setLoading(true);
-      await topicService.remove(uid);
-      setList(prev => prev.filter(t => t.uid !== uid));
-      setDeleteUid(null);
-    } finally {
-      setLoading(false);
-    }
+    await topicService.remove(uid);
+    setList(prev => prev.filter(t => t.uid !== uid));
+    setDeleteUid(null);
   };
 
   return (
