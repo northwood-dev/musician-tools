@@ -1397,7 +1397,7 @@ function Songs() {
     // title ('idle') is the "This song has no title" window's business; a duplicate
     // ('conflict', live or a server 409) really loses the changes, so it says why.
     const reason = ok ? null : notSavedReasonRef.current;
-    if (reason === 'conflict') toast.error("Your changes weren't saved: this song is already in your songlist.");
+    if (reason === 'conflict') toast.error("Couldn't save your changes: this song is already in your songlist.");
     else if (reason !== null && reason !== 'busy' && reason !== 'idle') toast.error("Couldn't save some changes.");
     navigate('/songs');
   };

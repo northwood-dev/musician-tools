@@ -110,7 +110,7 @@ describe('Songs — auto-save (story 13.1)', () => {
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Beta' } }); // Beta + A → live duplicate
     fireEvent.click(screen.getByRole('button', { name: /back to songlist/i }));
 
-    expect(await screen.findByText("Your changes weren't saved: this song is already in your songlist.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't save your changes: this song is already in your songlist.")).toBeInTheDocument();
     expect(updateSong).not.toHaveBeenCalled();
   });
 
@@ -122,7 +122,7 @@ describe('Songs — auto-save (story 13.1)', () => {
     fireEvent.change(screen.getByLabelText('Artist'), { target: { value: 'Other' } });
     fireEvent.click(screen.getByRole('button', { name: /back to songlist/i }));
 
-    expect(await screen.findByText("Your changes weren't saved: this song is already in your songlist.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't save your changes: this song is already in your songlist.")).toBeInTheDocument();
   });
 
   test('leaving after a failed save still says "Couldn\'t save some changes."', async () => {
