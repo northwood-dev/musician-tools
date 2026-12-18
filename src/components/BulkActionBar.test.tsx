@@ -113,6 +113,19 @@ describe('the bar by roles (#351)', () => {
     expect(empty.container).toBeEmptyDOMElement();
   });
 
+  // #380: on a phone the copies' line is wider than the page; invisible, it still widened it
+  // (sideways scroll). jsdom lays nothing out, so the structure is locked: the copies sit in a
+  // box that clips them, out of the flow. Seen in Chrome at 390 px: scrollWidth 509 → 371.
+  test('the measured copies sit in a clipping box, so they never widen the page', () => {
+    const { container } = renderBar(
+      <BulkActionBar count={2} noun="song" onClear={noop} secondary={[action('Set instrument')]} />,
+    );
+    const clip = container.querySelector('[inert]');
+    expect(clip).toHaveClass('absolute', 'inset-0', 'overflow-hidden', 'invisible');
+    expect(clip).toHaveAttribute('aria-hidden');
+    expect(clip!.querySelector('.btn-secondary')).toHaveTextContent('Set instrument');
+  });
+
   // #362, priority+: jsdom lays nothing out, so sizes are given — the actions' area 250 px, every
   // button 100 px (the copies measured), no gap. Two secondaries and Actions need 300: the last
   // secondary leaves for the menu.
