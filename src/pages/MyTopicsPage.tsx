@@ -4,7 +4,7 @@ import { topicService, type Topic, type CreateTopicDTO, type UpdateTopicDTO } fr
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { TOPIC_EDIT_PARAM } from '../utils/liveNames';
 import { useInlineRowSave } from '../hooks/useInlineRowSave';
-import { ErrorBanner } from '../components/ErrorBanner';
+import { FormError } from '../components/FormError';
 import { Page } from '../components/Page';
 import { Card } from '../components/Card';
 import { Field } from '../components/Field';
@@ -21,7 +21,8 @@ const rowFormOf = (item: Topic): TopicRowForm => ({ name: item.name, category: i
 function MyTopicsPage() {
   const [list, setList] = useState<Topic[]>([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // #378: the Add bar's error shows in the card, under the bar (#352).
+  const [addError, setAddError] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [name, setName] = useState('');
   const [category, setCategory] = useState('');
@@ -39,12 +40,11 @@ function MyTopicsPage() {
       const updated = await topicService.update(uid, payload);
       setList(prev => prev.map(t => (t.uid === uid ? updated : t)));
     },
-    setError,
-    validationError: form => (form.name.trim() ? null : 'Name is required'),
+    validationError: form => (form.name.trim() ? null : "The name can't be empty."),
     toErrorMessage: err => (err instanceof Error && err.message === 'Topic already exists'
-      ? 'Topic already exists'
-      : 'Failed to update topic'),
-    leftPageErrorMessage: 'Your topic changes could not be saved.',
+      ? "Couldn't save the topic: that name already exists."
+      : "Couldn't save the topic."),
+    leftPageErrorMessage: "Couldn't save your topic changes.",
   });
   const { openRow, savingRow } = row;
 
@@ -96,34 +96,31 @@ function MyTopicsPage() {
     if (!name.trim()) return;
     try {
       setLoading(true);
-      setError(null);
+      setAddError(null);
       const payload: CreateTopicDTO = { name: name.trim(), category: category.trim() || undefined };
       const created = await topicService.create(payload);
       setList(prev => [created, ...prev]);
       setName('');
       setCategory('');
     } catch (err) {
-      setError(err instanceof Error && err.message === 'Topic already exists'
-        ? 'Topic already exists'
-        : 'Failed to add topic');
+      setAddError(err instanceof Error && err.message === 'Topic already exists'
+        ? "Couldn't add the topic: it already exists."
+        : "Couldn't add the topic. Try again.");
     } finally {
       setLoading(false);
     }
   };
 
+  // #378: the window stays open during the request (it blocks a second press itself) and
+  // closes on success; a failure rejects, so it shows in the window (#352).
   const handleDelete = async () => {
     if (!deleteUid) return;
     const uid = deleteUid;
-    // Close the dialog before the request: prevents a double-click from firing
-    // a duplicate DELETE, and keeps the error banner visible if the call fails.
-    setDeleteUid(null);
     try {
       setLoading(true);
-      setError(null);
       await topicService.remove(uid);
       setList(prev => prev.filter(t => t.uid !== uid));
-    } catch {
-      setError('Failed to delete topic');
+      setDeleteUid(null);
     } finally {
       setLoading(false);
     }
@@ -138,10 +135,10 @@ function MyTopicsPage() {
         confirmText="Delete"
         cancelText="Cancel"
         isDangerous
+        errorMessage="Couldn't delete the topic."
         onConfirm={handleDelete}
         onCancel={() => setDeleteUid(null)}
       />
-      <ErrorBanner message={error} onDismiss={() => setError(null)} />
       <Page width="wide" title="My topics" className="space-y-between-xl">
 
         <Card className="space-y-between-lg">
@@ -182,6 +179,7 @@ function MyTopicsPage() {
               </button>
             </div>
           </form>
+          <FormError message={addError} />
 
           <LoadFailed failed={loadFailed} onRetry={loadList}>Couldn't load your topics.</LoadFailed>
           {loading ? (

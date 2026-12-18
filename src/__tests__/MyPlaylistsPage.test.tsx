@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import MyPlaylistsPage from '../pages/MyPlaylistsPage';
 import { playlistService } from '../services/playlistService';
 import { songService } from '../services/songService';
@@ -171,5 +171,38 @@ describe('a failed playlists load (#224)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('My set')).toBeInTheDocument();
     expect(screen.queryByText("Couldn't load your playlists.")).toBeNull();
+  });
+});
+
+// #378 / #352: the form's failure shows in it, above its buttons; a delete's in its window.
+describe('#378: where the errors show', () => {
+  afterEach(() => { jest.restoreAllMocks(); });
+
+  test('a failed Create shows its error in the form, above its buttons', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockedPlaylist.createPlaylist.mockRejectedValue(new Error('500'));
+    render(<MyPlaylistsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /create playlist/i }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Warm-up' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+
+    const error = (await screen.findByText("Couldn't save the playlist. Try again.")).closest('[role="alert"]');
+    expect(error).not.toBeNull();
+    expect(error!.closest('form')).toContainElement(screen.getByRole('button', { name: 'Create' }));
+  });
+
+  test('a failed Delete shows its error in the window, which stays open, and keeps the playlist', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockedPlaylist.getAllPlaylists.mockResolvedValue([{ uid: 'pl-1', name: 'My set', songUids: [] } as never]);
+    mockedPlaylist.deletePlaylist.mockRejectedValueOnce(new Error('500'));
+    render(<MyPlaylistsPage />);
+    const row = (await screen.findByText('My set')).closest('tr') as HTMLElement;
+    fireEvent.click(within(row).getByRole('button', { name: 'Delete' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete playlist' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't delete the playlist.");
+    expect(screen.getByRole('dialog', { name: 'Delete playlist' })).toBeInTheDocument();
+    expect(screen.getByText('My set')).toBeInTheDocument();
   });
 });

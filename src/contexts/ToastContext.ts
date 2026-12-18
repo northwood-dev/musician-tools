@@ -27,6 +27,9 @@ export interface ToastValue {
   success: (message: string) => void;
   /** A failed action: red, stays until its ✕ or the next toast. */
   error: (message: string) => void;
+  /** Takes this message away if it is still the one shown: the error of something the user
+   *  then cancelled (an inline row, #378) must not linger. Any newer toast stays. */
+  dismiss: (message: string) => void;
 }
 
 // A no-op default so a component used outside the provider (an isolated test, a story) does
@@ -34,6 +37,7 @@ export interface ToastValue {
 export const ToastContext = createContext<ToastValue>({
   success: () => {},
   error: () => {},
+  dismiss: () => {},
 });
 
 export function useToast(): ToastValue {

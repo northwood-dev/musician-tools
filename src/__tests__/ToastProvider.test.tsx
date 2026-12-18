@@ -89,3 +89,25 @@ test('un composant hors provider ne casse pas — il se tait', () => {
   render(<Raiser text="ignoré" />);
   expect(() => screen.getByRole('button', { name: 'raise success' }).click()).not.toThrow();
 });
+
+test('dismiss(message) takes that toast away, but never a newer one', () => {
+  function Row() {
+    const toast = useToast();
+    return (
+      <>
+        <button onClick={() => toast.error("The name can't be empty.")}>fail</button>
+        <button onClick={() => toast.success('Saved.')}>other</button>
+        <button onClick={() => toast.dismiss("The name can't be empty.")}>cancel</button>
+      </>
+    );
+  }
+  renderWithProvider(<Row />);
+  click('fail');
+  click('cancel');
+  noAlert();
+
+  click('fail');
+  click('other');
+  click('cancel');
+  expect(status()).toHaveTextContent('Saved.');
+});

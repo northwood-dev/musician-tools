@@ -26,6 +26,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const dismiss = useCallback(() => { clearTimer(); setToast(null); }, []);
+  const dismissMessage = useCallback((message: string) => {
+    setToast(current => {
+      if (current?.message !== message) return current;
+      clearTimer();
+      return null;
+    });
+  }, []);
 
   // StrictMode mounts twice in dev and in this project's tests; without this cleanup the first
   // unmount would leave a timer that clears a message the second mount has just set.
@@ -35,7 +42,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo(() => ({
     success: (message: string) => show(message, 'success'),
     error: (message: string) => show(message, 'error'),
-  }), [show]);
+    dismiss: dismissMessage,
+  }), [show, dismissMessage]);
 
   return (
     <ToastContext.Provider value={value}>
