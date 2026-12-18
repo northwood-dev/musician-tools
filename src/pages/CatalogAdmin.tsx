@@ -197,6 +197,14 @@ export default function CatalogAdmin() {
       }
       return 'error';
     },
+    // #392: an edit that fails once the editor is gone (saved on leaving, or still in flight)
+    // is said on the page the curator arrives on.
+    onNotSavedAfterLeaving: (reason, f) => {
+      const name = songLabel({ title: f.title ?? '', artist: f.artist });
+      // 'idle' is the duplicate here (blockedStatus, or the server's 409); 'block' an emptied title.
+      if (reason === 'idle') toast.error(`Couldn't save your changes to "${name}": this artist and title already exist in the Catalog.`);
+      else if (reason === 'error') toast.error(`Couldn't save your changes to "${name}".`);
+    },
   });
 
   // Distinct catalog artists/albums for the field autocomplete (19.6 QA — parity with

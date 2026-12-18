@@ -110,7 +110,7 @@ describe('Songs — auto-save (story 13.1)', () => {
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Beta' } }); // Beta + A → live duplicate
     fireEvent.click(screen.getByRole('button', { name: /back to songlist/i }));
 
-    expect(await screen.findByText("Couldn't save your changes: this song is already in your songlist.")).toBeInTheDocument();
+    expect(await screen.findByText(`Couldn't save your changes to "A — Beta": this song is already in your songlist.`)).toBeInTheDocument();
     expect(updateSong).not.toHaveBeenCalled();
   });
 
@@ -122,17 +122,88 @@ describe('Songs — auto-save (story 13.1)', () => {
     fireEvent.change(screen.getByLabelText('Artist'), { target: { value: 'Other' } });
     fireEvent.click(screen.getByRole('button', { name: /back to songlist/i }));
 
-    expect(await screen.findByText("Couldn't save your changes: this song is already in your songlist.")).toBeInTheDocument();
+    expect(await screen.findByText(`Couldn't save your changes to "Other — Alpha": this song is already in your songlist.`)).toBeInTheDocument();
   });
 
-  test('leaving after a failed save still says "Couldn\'t save some changes."', async () => {
-    updateSong.mockRejectedValueOnce(new Error('network'));
+  test('leaving after a failed save names the song', async () => {
+    updateSong.mockRejectedValue(new Error('network'));
     renderSongs();
     fireEvent.click(await screen.findByText('Alpha'));
     fireEvent.change(screen.getByLabelText('Artist'), { target: { value: 'Boom' } });
     fireEvent.click(screen.getByRole('button', { name: /back to songlist/i }));
 
-    expect(await screen.findByText("Couldn't save some changes.")).toBeInTheDocument();
+    expect(await screen.findByText(`Couldn't save your changes to "Boom — Alpha".`)).toBeInTheDocument();
+  });
+
+  // #392: a save still running when the user leaves, that fails after — said on the list.
+  test('a save still running when the user leaves, failing after, is said on the list', async () => {
+    let fail: (e: Error) => void = () => {};
+    updateSong.mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }));
+    updateSong.mockRejectedValue(new Error('network'));
+    renderSongs();
+    fireEvent.click(await screen.findByText('Alpha'));
+    fireEvent.change(screen.getByLabelText('Artist'), { target: { value: 'Slow' } });
+    await waitFor(() => expect(updateSong).toHaveBeenCalledTimes(1), { timeout: 2500 }); // the debounced save is running
+    fireEvent.click(screen.getByRole('button', { name: /back to songlist/i }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /back to songlist/i })).not.toBeInTheDocument());
+
+    await act(async () => { fail(new Error('network')); });
+    expect(await screen.findByText(`Couldn't save your changes to "Slow — Alpha".`)).toBeInTheDocument();
+  });
+
+  // #392: the browser's Back used to drop an edit not saved yet, without even trying.
+  test('Back saves an edit not saved yet, and says so when that fails', async () => {
+    updateSong.mockRejectedValue(new Error('network'));
+    const { router } = renderSongs();
+    fireEvent.click(await screen.findByText('Alpha'));
+    fireEvent.change(screen.getByLabelText('Artist'), { target: { value: 'Boom' } });
+    await act(async () => { await router.navigate(-1); }); // before the debounce
+
+    await waitFor(() => expect(updateSong).toHaveBeenCalledWith('song-a', expect.objectContaining({ artist: 'Boom' })));
+    expect(await screen.findByText(`Couldn't save your changes to "Boom — Alpha".`)).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.pathname).toBe('/songs'));
+  });
+
+  test('Escape leaves like "← Songlist": a failed save is said', async () => {
+    updateSong.mockRejectedValue(new Error('network'));
+    renderSongs();
+    fireEvent.click(await screen.findByText('Alpha'));
+    fireEvent.change(screen.getByLabelText('Artist'), { target: { value: 'Boom' } });
+    fireEvent.keyDown(screen.getByLabelText('Artist'), { key: 'Escape' });
+
+    expect(await screen.findByText(`Couldn't save your changes to "Boom — Alpha".`)).toBeInTheDocument();
+    expect(updateSong).toHaveBeenCalledTimes(1); // one leave, one try
+  });
+
+  // #392 review: a save still running for A, failing once B is open, names A — not B — and
+  // B's form doesn't show A's failure.
+  test('a save still running when the user opens another song names the right song', async () => {
+    let fail: (e: Error) => void = () => {};
+    updateSong.mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }));
+    const { router } = renderSongs();
+    fireEvent.click(await screen.findByText('Alpha'));
+    fireEvent.change(screen.getByLabelText('Artist'), { target: { value: 'Slow' } });
+    await waitFor(() => expect(updateSong).toHaveBeenCalledTimes(1), { timeout: 2500 }); // running
+    await act(async () => { await router.navigate('/songs/song-b'); });
+    await waitFor(() => expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Beta'));
+
+    await act(async () => { fail(new Error('network')); });
+    expect(await screen.findByText(`Couldn't save your changes to "Slow — Alpha".`)).toBeInTheDocument();
+  });
+
+  // #392 review: back on the list, the page kept the form's last state and saved it again as a
+  // NEW song 1.2 s later (or, same title and artist, said "already in your songlist").
+  test('back on the list after a failed save, nothing is created and the failure is said once', async () => {
+    updateSong.mockRejectedValue(new Error('network'));
+    renderSongs();
+    fireEvent.click(await screen.findByText('Alpha'));
+    fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'practice the bridge' } });
+    fireEvent.click(screen.getByRole('button', { name: /back to songlist/i }));
+
+    expect(await screen.findByText(`Couldn't save your changes to "A — Alpha".`)).toBeInTheDocument();
+    await act(async () => { await new Promise(r => setTimeout(r, 1600)); }); // past the debounce
+    expect(createSong).not.toHaveBeenCalled();
+    expect(screen.getByText(`Couldn't save your changes to "A — Alpha".`)).toBeInTheDocument();
   });
 
   test('a failed save surfaces the "Not saved" status', async () => {
