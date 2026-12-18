@@ -8,7 +8,6 @@ import { BulkActionBar } from '../components/BulkActionBar';
 import { ListSkeleton } from '../components/ListSkeleton';
 import { LoadFailed } from '../components/LoadFailed';
 import { Pagination } from '../components/Pagination';
-import { Toast } from '../components/Toast';
 import { RowSelectionCheckbox, SelectAllCheckbox } from '../components/SelectionCheckbox';
 import { selectionCell } from '../utils/selectionCell';
 import { useRowSelection } from '../hooks/useRowSelection';
@@ -72,12 +71,9 @@ export default function CatalogManage() {
   const { selected } = selection; // the live Set — selected.size / .has / Array.from stay as-is
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const showToast = (message: string) => {
-    setToastMessage(message);
-    setTimeout(() => setToastMessage(null), 2500);
-  };
+  // #379: Delete selected's outcome, a recap above the list as Compose's Remove selected: the
+  // failed entries stay selected for a retry.
+  const [deleteRecap, setDeleteRecap] = useState<{ deleted: number; failed: number } | null>(null);
 
   // Story 22.2: bulk "Add to collection". The list is fetched lazily — never with the
   // page, the Entries tab has no other use for it — but on EVERY open, not once:
@@ -115,13 +111,16 @@ export default function CatalogManage() {
   // AC4 — the recap closes on the ✕ OR at the next selection the user makes. The
   // fingerprint is what tells a USER change apart from the batch's own removeMany.
   useEffect(() => {
-    if (!addRecap) return;
-    if (Array.from(selected).sort().join(',') !== recapSelectionRef.current) setAddRecap(null);
-  }, [selected, addRecap]);
+    if (!addRecap && !deleteRecap) return;
+    if (Array.from(selected).sort().join(',') !== recapSelectionRef.current) {
+      setAddRecap(null);
+      setDeleteRecap(null);
+    }
+  }, [selected, addRecap, deleteRecap]);
 
   // A recap describes one batch on one result set: keep it from hanging over an
   // unrelated search, page or tab (where it would even be re-announced by role=alert).
-  useEffect(() => { setAddRecap(null); }, [search, page, tab]);
+  useEffect(() => { setAddRecap(null); setDeleteRecap(null); }, [search, page, tab]);
 
   // A SEARCH changes the working set, so the selection goes with it — northwood, QA
   // 2026-08-10: a "5 entries selected" bar hanging over an empty table is confusing.
@@ -203,7 +202,7 @@ export default function CatalogManage() {
       setNewName('');
       navigate(`/catalog/manage/collections/${created.uid}`);
     } catch {
-      showToast('Could not create the collection.');
+      toast.error("Couldn't create the collection. Try again.");
     } finally {
       setCreating(false);
       creatingRef.current = false;
@@ -275,6 +274,7 @@ export default function CatalogManage() {
     addingRef.current = true;
     setAdding(true);
     setAddRecap(null); // the previous batch's numbers must not linger over this one
+    setDeleteRecap(null);
     const uids = Array.from(selected);
 
     // Best-effort, non-atomic (same regime as the 20.3 import): one failing entry must
@@ -336,6 +336,8 @@ export default function CatalogManage() {
     if (selected.size === 0 || deleting || adding) return;
     const uids = Array.from(selected);
     setDeleting(true);
+    setAddRecap(null);
+    setDeleteRecap(null);
     const deleteController = new AbortController();
     batchAbortRef.current = deleteController;
     // Was Promise.allSettled: unbounded AND uncancellable. runBounded gives it the same queue
@@ -363,9 +365,7 @@ export default function CatalogManage() {
       }
       return;
     }
-    showToast(failedCount
-      ? `${failedCount} ${plural(failedCount, 'entry', 'entries')} could not be deleted.`
-      : `${removed.length} ${plural(removed.length, 'entry', 'entries')} deleted`);
+    setDeleteRecap({ deleted: removed.length, failed: failedCount });
 
     const removedSet = new Set(removed);
     const remainingOnPage = data?.items.filter(i => !removedSet.has(i.uid)).length ?? 0;
@@ -385,6 +385,7 @@ export default function CatalogManage() {
         : prev);
     }
     selection.removeMany(removed);
+    recapSelectionRef.current = uids.filter(u => !removed.includes(u)).sort().join(',');
     setDeleting(false);
     setConfirmOpen(false);
   };
@@ -579,6 +580,22 @@ export default function CatalogManage() {
           />
         )}
 
+        {deleteRecap && (
+          <BulkRecap
+            key={deleteRecap.failed > 0 ? 'recap-alert' : 'recap-status'}
+            negative={deleteRecap.failed > 0}
+            onDismiss={() => setDeleteRecap(null)}
+            className="mt-between-lg"
+            message={<>
+              {[
+                `${deleteRecap.deleted} deleted`,
+                deleteRecap.failed > 0 ? `${deleteRecap.failed} failed` : null,
+              ].filter(Boolean).join(' · ')}.
+              {deleteRecap.failed > 0 && ' The failed entries are still selected, so you can retry.'}
+            </>}
+          />
+        )}
+
         <SectionTitle className="mt-between-xl mb-between-sm" aria-live="polite">
           {search.trim() ? `Results (${total})` : `All entries (${total})`}
         </SectionTitle>
@@ -679,8 +696,6 @@ export default function CatalogManage() {
         onConfirm={handleDeleteSelected}
         onCancel={() => { if (!deleting) setConfirmOpen(false); }}
       />
-
-      <Toast message={toastMessage} />
     </Page>
   );
 }

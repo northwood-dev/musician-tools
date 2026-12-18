@@ -6,7 +6,6 @@ import type { CatalogCollectionDetail, CatalogSong } from '../services/catalogSe
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ListSkeleton } from '../components/ListSkeleton';
 import { LoadFailed } from '../components/LoadFailed';
-import { Toast } from '../components/Toast';
 import { BulkActionBar } from '../components/BulkActionBar';
 import { RowSelectionCheckbox, SelectAllCheckbox } from '../components/SelectionCheckbox';
 import { selectionCell } from '../utils/selectionCell';
@@ -79,12 +78,6 @@ export default function CatalogCollectionCompose() {
   const [searchInput, setSearchInput] = useState('');
   const [results, setResults] = useState<CatalogSong[]>([]);
   const searchAbortRef = useRef<AbortController | null>(null);
-
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const showToast = (message: string) => {
-    setToastMessage(message);
-    setTimeout(() => setToastMessage(null), 2500);
-  };
 
   // Story 22.3: members are a selectable table. Ephemeral selection (no persistKey) and
   // NOT paginated, so select-all REPLACES the selection instead of unioning a page in.
@@ -175,11 +168,11 @@ export default function CatalogCollectionCompose() {
     setCollection(prev => (prev && !prev.songs.some(s => s.uid === entry.uid)) ? { ...prev, songs: [...prev.songs, entry] } : prev);
     try {
       await catalogService.addSongToCollection(collection.uid, entry.uid);
-      showToast(`Added "${songLabel(entry)}"`);
+      toast.success(`Added "${songLabel(entry)}".`);
     } catch {
       // revert on failure
       setCollection(prev => prev ? { ...prev, songs: prev.songs.filter(s => s.uid !== entry.uid) } : prev);
-      showToast('Could not add that entry.');
+      toast.error(`Couldn't add "${songLabel(entry)}" to the collection.`);
     }
   };
 
@@ -249,28 +242,28 @@ export default function CatalogCollectionCompose() {
       const updated = await catalogService.updateCollection(collection.uid, { name });
       setCollection(prev => prev ? { ...prev, name: updated.name } : prev);
       setRenaming(false);
-      showToast('Collection renamed');
+      toast.success('Collection renamed.');
     } catch {
-      showToast('Could not rename the collection.');
+      toast.error("Couldn't rename the collection. Try again.");
     } finally {
       setSavingName(false);
       savingNameRef.current = false;
     }
   };
 
+  // #379: a failure rejects, so it shows in the window, which stays open for a retry (#352).
   const handleDelete = async () => {
     // `removing` too: confirming a delete while a removal batch is in flight would
     // navigate away mid-batch. Freezing the header button is not enough — a dialog
     // opened BEFORE the batch started stays live.
-    if (!collection || deleting || removing) return;
+    if (!collection || removing) return;
     setDeleting(true);
     try {
       await catalogService.deleteCollection(collection.uid);
       navigate('/catalog/manage?tab=collections');
-    } catch {
-      showToast('Could not delete the collection.');
+    } catch (err) {
       setDeleting(false);
-      setConfirmOpen(false);
+      throw err;
     }
   };
 
@@ -474,10 +467,10 @@ export default function CatalogCollectionCompose() {
         cancelText="Cancel"
         isDangerous
         onConfirm={handleDelete}
-        onCancel={() => { if (!deleting) setConfirmOpen(false); }}
+        onCancel={() => setConfirmOpen(false)}
+        errorMessage="Couldn't delete the collection."
       />
 
-      <Toast message={toastMessage} />
     </Page>
   );
 }

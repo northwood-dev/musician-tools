@@ -1,8 +1,7 @@
 import { createContext, useContext } from 'react';
 
 // The app's one toast system (#352). Pages raise their toasts here instead of keeping their
-// own `useState` + `setTimeout` + `<Toast>` (the Songlist since #376; Sessions, Catalog,
-// Profile still carry their own until #377–#379):
+// own `useState` + `setTimeout` + `<Toast>` (every page since #379):
 //
 //   success  dark, gone after 2.5 s, announced politely (status)
 //   error    red with a ✕, stays until dismissed or replaced, announced at once (alert)

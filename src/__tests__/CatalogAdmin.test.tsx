@@ -7,6 +7,7 @@ import { songService } from '../services/songService';
 import { catalogService, CatalogConflictError, CatalogNotFoundError } from '../services/catalogService';
 import { ROUTER_FUTURE } from '../routerFuture';
 import { chooseOption } from '../test/chooseOption';
+import { ToastProvider } from '../contexts/ToastProvider';
 
 jest.mock('../contexts/AuthContext', () => ({ useAuth: jest.fn() }));
 // Keep the real error classes (needed for `instanceof`), mock the methods.
@@ -41,7 +42,9 @@ const routeTree = (
 );
 const renderAt = (path: string) => render(
   <StrictMode>
-    <MemoryRouter future={ROUTER_FUTURE} initialEntries={[path]}>{routeTree}</MemoryRouter>
+    <ToastProvider>
+      <MemoryRouter future={ROUTER_FUTURE} initialEntries={[path]}>{routeTree}</MemoryRouter>
+    </ToastProvider>
   </StrictMode>
 );
 
@@ -439,6 +442,64 @@ describe('the three official links of a Catalog entry (#109)', () => {
 });
 
 // #232: the confirmation names the entry artist first.
+// #379 / #352: where each failure of the entry form shows.
+describe('#379: where the errors show', () => {
+  afterEach(() => { jest.restoreAllMocks(); });
+  const errorToast = async (text: string) => {
+    expect((await screen.findByText(text)).closest('[role="alert"]')).not.toBeNull();
+  };
+  const loaded = async (title: string) =>
+    waitFor(() => expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe(title));
+
+  test('a failed load in edit mode says so in place, with a Retry that works', async () => {
+    mockedUseAuth.mockReturnValue({ user: { isCurator: true } });
+    cat.getCatalogEntry.mockRejectedValue(new Error('500'));
+    renderAt('/catalog/admin/c1');
+    expect((await screen.findByText("Couldn't load the catalog entry.")).closest('[role="alert"]')).not.toBeNull();
+    expect(screen.queryByLabelText('Title')).toBeNull();
+
+    cat.getCatalogEntry.mockResolvedValue({ uid: 'c1', title: 'Zombie', publishedAt: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await loaded('Zombie');
+  });
+
+  test('a failed Publish is the error toast, and the entry stays a draft', async () => {
+    mockedUseAuth.mockReturnValue({ user: { isCurator: true } });
+    cat.getCatalogEntry.mockResolvedValue({ uid: 'c1', title: 'Zombie', artist: 'X', publishedAt: null });
+    cat.updateCatalogEntry.mockResolvedValue({ uid: 'c1', title: 'Zombie' });
+    cat.publishCatalogEntry.mockRejectedValue(new Error('500'));
+    renderAt('/catalog/admin/c1');
+    await loaded('Zombie');
+    fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    await errorToast("Couldn't publish the catalog entry. Try again.");
+    expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled();
+  });
+
+  test('a failed auto-fill is the error toast', async () => {
+    mockedUseAuth.mockReturnValue({ user: { isCurator: true } });
+    cat.getCatalogEntry.mockResolvedValue({ uid: 'c1', title: 'Creep', artist: 'Radiohead', publishedAt: null, streamingLinks: [] });
+    (songService.lookupMetadata as jest.Mock).mockRejectedValue(new Error('down'));
+    renderAt('/catalog/admin/c1');
+    fireEvent.click(await screen.findByRole('button', { name: /Auto-fill/ }));
+    await errorToast("Couldn't auto-fill the metadata. Try again later.");
+  });
+
+  test('a failed Delete shows its error in the window, which stays open', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockedUseAuth.mockReturnValue({ user: { isCurator: true } });
+    cat.getCatalogEntry.mockResolvedValue({ uid: 'c1', title: 'Zombie', publishedAt: null });
+    cat.deleteCatalogEntry.mockRejectedValue(new Error('500'));
+    renderAt('/catalog/admin/c1');
+    await loaded('Zombie');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't delete the catalog entry.");
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByText('manage-marker')).toBeNull();
+  });
+});
+
 test('the delete confirmation names the entry artist first', async () => {
   mockedUseAuth.mockReturnValue({ user: { isCurator: true } });
   cat.getCatalogEntry.mockResolvedValue({ uid: 'c1', title: 'Zombie', artist: 'The Cranberries', publishedAt: null });

@@ -34,16 +34,21 @@ const twoEntries = {
 // StrictMode so the fetch effect's double-mount can't regress (lesson from 19.4).
 const renderManage = () => render(
   <StrictMode>
-    <MemoryRouter future={ROUTER_FUTURE} initialEntries={['/catalog/manage']}>
-      <Routes>
-        <Route path="/catalog/manage" element={<CatalogManage />} />
-        <Route path="/catalog/admin/:uid" element={<div>edit-marker</div>} />
-        <Route path="/catalog/admin" element={<div>create-marker</div>} />
-        <Route path="/" element={<div>home-marker</div>} />
-      </Routes>
-    </MemoryRouter>
+    <ToastProvider>
+      <MemoryRouter future={ROUTER_FUTURE} initialEntries={['/catalog/manage']}>
+        <Routes>
+          <Route path="/catalog/manage" element={<CatalogManage />} />
+          <Route path="/catalog/admin/:uid" element={<div>edit-marker</div>} />
+          <Route path="/catalog/admin" element={<div>create-marker</div>} />
+          <Route path="/" element={<div>home-marker</div>} />
+        </Routes>
+      </MemoryRouter>
+    </ToastProvider>
   </StrictMode>
 );
+
+// #379: Delete selected's outcome is the recap above the list, as Compose's Remove selected.
+const recap = () => screen.findByRole('status', { name: 'Bulk action result' });
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -126,7 +131,21 @@ test('bulk delete asks confirmation, then removes the selected rows', async () =
   await waitFor(() => expect(cat.deleteCatalogEntry).toHaveBeenCalledWith('c1'));
   await waitFor(() => expect(screen.queryByText('Zombie')).toBeNull());
   expect(screen.getByText('Creep')).toBeInTheDocument();
-  expect(await screen.findByText('1 entry deleted')).toBeInTheDocument();
+  expect(await recap()).toHaveTextContent('1 deleted.');
+});
+
+test('a failed delete says so in the recap, and the failed entry stays selected for a retry', async () => {
+  cat.deleteCatalogEntry.mockRejectedValue(new Error('500'));
+  renderManage();
+  await screen.findByText('Zombie');
+  fireEvent.click(screen.getByLabelText('Select The Cranberries — Zombie'));
+  await bulkAction('Delete selected');
+  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
+
+  const result = await screen.findByRole('alert', { name: 'Bulk action result' });
+  expect(result).toHaveTextContent('0 deleted · 1 failed. The failed entries are still selected, so you can retry.');
+  expect(screen.getByText('Zombie')).toBeInTheDocument();
+  expect(screen.getByLabelText('Select The Cranberries — Zombie')).toBeChecked();
 });
 
 test('select-all then delete removes every displayed entry', async () => {
@@ -151,7 +170,7 @@ test('select-all then delete removes every displayed entry', async () => {
   expect(cat.deleteCatalogEntry).toHaveBeenCalledWith('c2');
   await waitFor(() => expect(screen.queryByText('Zombie')).toBeNull());
   expect(screen.queryByText('Creep')).toBeNull();
-  expect(await screen.findByText('2 entries deleted')).toBeInTheDocument();
+  expect(await recap()).toHaveTextContent('2 deleted.');
 });
 
 // Emptying page 1 of a MULTI-page catalog used to be a dead end: the step-back was guarded by

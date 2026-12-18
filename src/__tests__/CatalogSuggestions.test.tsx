@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { catalogService } from '../services/catalogService';
 import type { CatalogSuggestionLine } from '../services/catalogService';
 import { ROUTER_FUTURE } from '../routerFuture';
+import { ToastProvider } from '../contexts/ToastProvider';
 
 jest.mock('../contexts/AuthContext', () => ({ useAuth: jest.fn() }));
 jest.mock('../services/catalogService', () => {
@@ -30,15 +31,27 @@ const line = (overrides: Partial<CatalogSuggestionLine> & { title?: string; arti
 
 const renderPage = () => render(
   <StrictMode>
-    <MemoryRouter future={ROUTER_FUTURE} initialEntries={['/catalog/manage/suggestions']}>
-      <Routes>
-        <Route path="/catalog/manage/suggestions" element={<CatalogSuggestions />} />
-        <Route path="/catalog/admin/:uid" element={<div>admin-marker</div>} />
-        <Route path="/" element={<div>home-marker</div>} />
-      </Routes>
-    </MemoryRouter>
+    <ToastProvider>
+      <MemoryRouter future={ROUTER_FUTURE} initialEntries={['/catalog/manage/suggestions']}>
+        <Routes>
+          <Route path="/catalog/manage/suggestions" element={<CatalogSuggestions />} />
+          <Route path="/catalog/admin/:uid" element={<div>admin-marker</div>} />
+          <Route path="/" element={<div>home-marker</div>} />
+        </Routes>
+      </MemoryRouter>
+    </ToastProvider>
   </StrictMode>
 );
+
+// The console.error of a rejected confirm (ConfirmDialog logs it) must not leak.
+afterEach(() => { jest.restoreAllMocks(); });
+
+// #379: a failure without a window is the red toast (#352).
+const errorToast = async (text: string) => {
+  const toast = (await screen.findByText(text)).closest('[role="alert"]');
+  expect(toast).not.toBeNull();
+  expect(toast!.closest('[role="dialog"]')).toBeNull();
+};
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -133,23 +146,31 @@ describe('Reject (#213)', () => {
     await dialogClosed();
   });
 
-  test('a suggestion no longer waiting says so and reloads the queue', async () => {
+  // #379: a failure shows in the window, which stays open (#352); Cancel then closes it.
+  const failedInWindow = async (text: string) => {
+    const dialog = screen.getByRole('dialog');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(text);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await dialogClosed();
+  };
+
+  test('a suggestion no longer waiting says so in the window and reloads the queue', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
     const { SuggestionGoneError } = jest.requireActual('../services/catalogService');
     cat.rejectSuggestion.mockImplementation(async () => { waiting = []; throw new SuggestionGoneError(); });
     renderPage();
     await reject();
-    expect(await screen.findByText('This suggestion is no longer waiting.')).toBeInTheDocument();
     expect(await screen.findByText('No suggestions waiting.')).toBeInTheDocument();
-    await dialogClosed();
+    await failedInWindow(`Couldn't reject "Oasis — Wonderwall": this suggestion is no longer waiting.`);
   });
 
-  test('a failure says so and keeps the line', async () => {
+  test('a failure says so in the window and keeps the line', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
     cat.rejectSuggestion.mockRejectedValue(new Error('down'));
     renderPage();
     await reject();
-    expect(await screen.findByText('Could not reject "Oasis — Wonderwall".')).toBeInTheDocument();
+    await failedInWindow(`Couldn't reject "Oasis — Wonderwall".`);
     expect(screen.getByText('Wonderwall')).toBeInTheDocument();
-    await dialogClosed();
   });
 });
 
@@ -344,7 +365,7 @@ describe('Merge (#214, #236)', () => {
     renderPage();
     const button = await mergeButton();
     await act(async () => { fireEvent.click(button); });
-    expect(await screen.findByText('The Catalog entry is no longer published.')).toBeInTheDocument();
+    await errorToast(`Couldn't merge "Oasis — Wonderwall": the Catalog entry is no longer published.`);
   });
 
   test('a suggestion no longer waiting says so and reloads', async () => {
@@ -353,7 +374,7 @@ describe('Merge (#214, #236)', () => {
     renderPage();
     const button = await mergeButton();
     await act(async () => { fireEvent.click(button); });
-    expect(await screen.findByText('This suggestion is no longer waiting.')).toBeInTheDocument();
+    await errorToast(`Couldn't merge "Oasis — Wonderwall": this suggestion is no longer waiting.`);
     expect(await screen.findByText('No suggestions waiting.')).toBeInTheDocument();
   });
 
@@ -362,8 +383,23 @@ describe('Merge (#214, #236)', () => {
     renderPage();
     const button = await mergeButton();
     await act(async () => { fireEvent.click(button); });
-    expect(await screen.findByText('Could not merge "Oasis — Wonderwall".')).toBeInTheDocument();
+    await errorToast(`Couldn't merge "Oasis — Wonderwall".`);
     expect(screen.getByText('Wonderwall')).toBeInTheDocument();
+  });
+
+  // #379: from the Merge dialog, a failure shows in it, and it stays open (#352).
+  test('a failure from the Merge dialog shows in it, and it stays open', async () => {
+    waiting = [line({ catalog: { uid: 'cat-1', published: true, differences: [
+      { field: 'bpm', catalog: 94, suggested: [{ value: 120, users: 1 }] },
+    ] } })];
+    cat.mergeSuggestion.mockRejectedValue(new Error('down'));
+    renderPage();
+    fireEvent.click(await mergeButton());
+    const dialog = await screen.findByRole('dialog', { name: 'Merge into the Catalog entry' });
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Accept 120 (1 user)' }));
+    await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Merge' })); });
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(`Couldn't merge "Oasis — Wonderwall".`);
+    expect(screen.getByRole('dialog', { name: 'Merge into the Catalog entry' })).toBeInTheDocument();
   });
 });
 
@@ -413,7 +449,7 @@ describe('Review and drafts (#215, #230)', () => {
     renderPage();
     const button = await reviewButton();
     await act(async () => { fireEvent.click(button); });
-    expect(await screen.findByText('Could not review "Oasis — Wonderwall".')).toBeInTheDocument();
+    await errorToast(`Couldn't review "Oasis — Wonderwall".`);
     expect(screen.getByText('Wonderwall')).toBeInTheDocument();
   });
 
@@ -426,7 +462,7 @@ describe('Review and drafts (#215, #230)', () => {
     renderPage();
     const button = await reviewButton();
     await act(async () => { fireEvent.click(button); });
-    expect(await screen.findByText('This song is already in the Catalog.')).toBeInTheDocument();
+    await errorToast(`Couldn't review "Oasis — Wonderwall": this song is already in the Catalog.`);
     expect(await screen.findByText('Already in the Catalog')).toBeInTheDocument();
   });
 });

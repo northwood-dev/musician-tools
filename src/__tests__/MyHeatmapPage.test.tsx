@@ -6,6 +6,7 @@ import { songService } from '../services/songService';
 import { topicService } from '../services/topicService';
 import { buildYearGrid, formatLocalDate } from '../utils/heatmap';
 import { ROUTER_FUTURE } from '../routerFuture';
+import { ToastProvider } from '../contexts/ToastProvider';
 
 jest.mock('../services/practiceSessionService', () => ({
   // Keep the real pure helpers (e.g. sumSessionMinutes); only the API object is mocked
@@ -50,8 +51,11 @@ beforeEach(() => {
 
 // <Link> requires a Router context since 3.2
 function renderPage() {
-  return render(<MemoryRouter future={ROUTER_FUTURE}><MyHeatmapPage /></MemoryRouter>);
+  return render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MyHeatmapPage /></MemoryRouter></ToastProvider>);
 }
+
+// The console.error of a rejected confirm (ConfirmDialog logs it) must not leak.
+afterEach(() => { jest.restoreAllMocks(); });
 
 test('today\'s cell carries a discreet marker, other days do not (field feedback)', async () => {
   renderPage();
@@ -407,12 +411,12 @@ test('deleting a session from the day detail confirms, removes it and refreshes 
   const heatmapCallsBefore = mockedService.getHeatmap.mock.calls.length;
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
 
-  // Dialog closed before the request (house pattern), session gone, grid refetched
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  await waitFor(() => {
-    expect(mockedService.remove).toHaveBeenCalledWith('s1');
-  });
+  // #379: the window closes once the delete went through (as on Sessions); session gone, the
+  // success said, grid refetched
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(mockedService.remove).toHaveBeenCalledWith('s1');
   expect(await screen.findByText(`No practice on ${YEAR}-03-10.`)).toBeInTheDocument();
+  expect(screen.getByRole('status', { name: 'Notification' })).toHaveTextContent('Session deleted.');
   await waitFor(() => {
     expect(mockedService.getHeatmap.mock.calls.length).toBeGreaterThan(heatmapCallsBefore);
   });
@@ -470,7 +474,9 @@ test('cancelling the day-detail delete keeps the session', async () => {
   expect(within(screen.getByRole('list', { name: 'Day sessions' })).getByText('Bass')).toBeInTheDocument();
 });
 
-test('a failed deletion shows an error and keeps the session listed', async () => {
+// #379 / #352: as on Sessions, the failure shows in the window, which stays open.
+test('a failed deletion shows its error in the window, which stays open, and keeps the session listed', async () => {
+  jest.spyOn(console, 'error').mockImplementation(() => {});
   mockedService.getHeatmap.mockResolvedValue([
     { date: `${YEAR}-03-10`, totalMinutes: 40, sessionCount: 1 },
   ]);
@@ -482,9 +488,11 @@ test('a failed deletion shows an error and keeps the session listed', async () =
   renderPage();
   fireEvent.click(await screen.findByLabelText(`${YEAR}-03-10 — 40 minutes, 1 session`));
   fireEvent.click(await screen.findByRole('button', { name: `Delete session of ${YEAR}-03-10` }));
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+  const dialog = screen.getByRole('dialog');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
 
-  expect(await screen.findByText('Session could not be deleted.')).toBeInTheDocument();
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't delete the session.");
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
   // The session is NOT removed from the panel on failure
   expect(within(screen.getByRole('list', { name: 'Day sessions' })).getByText('Bass')).toBeInTheDocument();
 });

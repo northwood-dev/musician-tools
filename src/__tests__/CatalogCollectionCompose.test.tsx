@@ -1,5 +1,5 @@
 import { StrictMode, useState } from 'react';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import CatalogCollectionCompose from '../pages/CatalogCollectionCompose';
@@ -34,13 +34,15 @@ const detail = {
 
 const renderCompose = () => render(
   <StrictMode>
-    <MemoryRouter future={ROUTER_FUTURE} initialEntries={['/catalog/manage/collections/col1']}>
-      <Routes>
-        <Route path="/catalog/manage/collections/:uid" element={<CatalogCollectionCompose />} />
-        <Route path="/catalog/manage" element={<div>hub-marker</div>} />
-        <Route path="/" element={<div>home-marker</div>} />
-      </Routes>
-    </MemoryRouter>
+    <ToastProvider>
+      <MemoryRouter future={ROUTER_FUTURE} initialEntries={['/catalog/manage/collections/col1']}>
+        <Routes>
+          <Route path="/catalog/manage/collections/:uid" element={<CatalogCollectionCompose />} />
+          <Route path="/catalog/manage" element={<div>hub-marker</div>} />
+          <Route path="/" element={<div>home-marker</div>} />
+        </Routes>
+      </MemoryRouter>
+    </ToastProvider>
   </StrictMode>
 );
 
@@ -96,7 +98,7 @@ test('searching then clicking a result adds it to the collection', async () => {
   const option = await screen.findByText('Radiohead — Creep');
   await user.click(option);
   await waitFor(() => expect(cat.addSongToCollection).toHaveBeenCalledWith('col1', 's2'));
-  expect(await screen.findByText('Added "Radiohead — Creep"')).toBeInTheDocument(); // #232
+  expect(await screen.findByRole('status', { name: 'Notification' })).toHaveTextContent('Added "Radiohead — Creep".'); // #232
   // Adding a member must NOT refetch the search nor reopen the dropdown (patch 20.2).
   expect(cat.listCatalog).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole('option')).toBeNull();
@@ -121,6 +123,53 @@ test('Delete collection confirms then deletes and returns to the hub', async () 
   fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(cat.deleteCollection).toHaveBeenCalledWith('col1'));
   await screen.findByText('hub-marker');
+});
+
+// #379 / #352: where each failure of the composer shows.
+describe('#379: where the errors show', () => {
+  afterEach(() => { jest.restoreAllMocks(); });
+  const errorToast = async (text: string) => {
+    expect((await screen.findByText(text)).closest('[role="alert"]')).not.toBeNull();
+  };
+
+  test('a failed add from the search is the error toast, and the entry leaves the table again', async () => {
+    cat.listCatalog.mockResolvedValue({
+      items: [{ uid: 's2', title: 'Creep', artist: 'Radiohead', publishedAt: '2026-01-01' }],
+      total: 1, page: 1, limit: 10,
+    });
+    cat.addSongToCollection.mockRejectedValue(new Error('500'));
+    renderCompose();
+    await screen.findByText('Rock 90s');
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Add an entry'), 'creep');
+    await user.click(await screen.findByText('Radiohead — Creep'));
+    await errorToast(`Couldn't add "Radiohead — Creep" to the collection.`);
+    expect(screen.queryByLabelText('Select Radiohead — Creep')).toBeNull();
+  });
+
+  test('a failed rename is the error toast, and the name field stays to retry', async () => {
+    cat.updateCollection.mockRejectedValue(new Error('500'));
+    renderCompose();
+    await screen.findByText('Rock 90s');
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
+    fireEvent.change(screen.getByLabelText('Collection name'), { target: { value: 'Rock 00s' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await errorToast("Couldn't rename the collection. Try again.");
+    expect(screen.getByLabelText('Collection name')).toHaveValue('Rock 00s');
+  });
+
+  test('a failed Delete collection shows its error in the window, which stays open', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    cat.deleteCollection.mockRejectedValue(new Error('500'));
+    renderCompose();
+    await screen.findByText('Rock 90s');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete collection' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't delete the collection.");
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByText('hub-marker')).toBeNull();
+  });
 });
 
 // ---------------------------------------------------------------------------

@@ -8,6 +8,7 @@ import { CATALOG_ENTRY_GONE_MESSAGE } from '../constants/catalogMessages';
 import type { AddAsInstrument } from '../hooks/useAddAsInstrument';
 import { songLabel } from '../utils/songLabel';
 import { cn } from '../utils/cn';
+import { useToast } from '../contexts/ToastContext';
 
 // "Add to my songlist" — 3 states (DL-8/DL-11), story 19.4:
 //   default  → btn-primary "Add to my songlist"
@@ -15,7 +16,8 @@ import { cn } from '../utils/cn';
 //   already  → green "✓ Already in your songlist" (clickable → the existing Song)
 // Never red, never a disabled-grey failure. The button is a SIBLING of the row/title
 // link (never nested in an <a>). Outcomes are announced
-// via role="status" (aria-live).
+// via role="status" (aria-live). A failed add is the red toast (#379, #352); the button stays
+// to retry.
 
 // Two heights, like every button (#287): normal on the entry's page, small (`size="sm"`) in a
 // list (a Catalog row, a Songlist suggestion). The add button is btn-primary at that size; the
@@ -49,7 +51,7 @@ export default function CatalogAddButton({
   const [duplicateNoLink, setDuplicateNoLink] = useState(false);
   const [flashing, setFlashing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const toast = useToast();
   const [gone, setGone] = useState(false);
 
   const savingRef = useRef(false); // synchronous double-click guard (state lags a render)
@@ -76,7 +78,6 @@ export default function CatalogAddButton({
     if (!chosen) return;
     savingRef.current = true;
     setSaving(true);
-    setFailed(false);
     try {
       const song = await catalogService.addToSonglist(entry.uid, chosen.instrument);
       if (!mountedRef.current) return;
@@ -99,7 +100,7 @@ export default function CatalogAddButton({
         if (onGone) onGone(entry.uid);
         else setGone(true);
       } else {
-        setFailed(true); // re-tentable
+        toast.error(`Couldn't add "${songLabel(entry)}" to your songlist.`); // the button stays: retryable
       }
     } finally {
       savingRef.current = false;
@@ -128,17 +129,14 @@ export default function CatalogAddButton({
   }
 
   return (
-    <span className="inline-flex items-center gap-between-sm">
-      <button
-        type="button"
-        className={cn('btn-primary', size === 'sm' && 'btn-sm')}
-        onClick={handleAdd}
-        disabled={saving}
-        aria-label={`Add "${songLabel(entry)}" to my songlist`}
-      >
-        {saving ? 'Adding…' : 'Add to my songlist'}
-      </button>
-      {failed && <span role="status" aria-live="polite" className="text-xs text-text-subtle">Couldn’t add — try again.</span>}
-    </span>
+    <button
+      type="button"
+      className={cn('btn-primary', size === 'sm' && 'btn-sm')}
+      onClick={handleAdd}
+      disabled={saving}
+      aria-label={`Add "${songLabel(entry)}" to my songlist`}
+    >
+      {saving ? 'Adding…' : 'Add to my songlist'}
+    </button>
   );
 }

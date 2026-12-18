@@ -4,16 +4,23 @@ import { profileService, type Profile } from '../services/profileService';
 import { RateLimitError } from '../services/rateLimit';
 import { FormError } from '../components/FormError';
 import { Notice } from '../components/Notice';
+import { useToast } from '../contexts/ToastContext';
 import { Page } from '../components/Page';
 import { Section } from '../components/Section';
 import { Field } from '../components/Field';
 import { LoadFailed } from '../components/LoadFailed';
 
+// A server's own words are passed through (they say what to fix); a network failure's
+// "Failed to fetch" is not, so it falls back to the form's sentence (#352).
+const serverMessage = (err: unknown, fallback: string) =>
+  err instanceof Error && !(err instanceof TypeError) && err.message ? err.message : fallback;
+
 function ProfilePage() {
   const { patchUser } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  // #379: a success is a toast from the system (#352); errors stay in their form.
+  const toast = useToast();
 
   // Display name
   const [name, setName] = useState('');
@@ -40,11 +47,6 @@ function ProfilePage() {
   const [pwRateLimited, setPwRateLimited] = useState(false);
   const [savingPw, setSavingPw] = useState(false);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 2500);
-  };
-
   const loadProfile = () => {
     setLoadFailed(false);
     profileService.getProfile()
@@ -70,7 +72,7 @@ function ProfilePage() {
     setNameError(null);
     setNameAttempt(n => n + 1);
     if (!name.trim()) {
-      setNameError('Name is required');
+      setNameError("The name can't be empty.");
       return;
     }
     try {
@@ -78,9 +80,9 @@ function ProfilePage() {
       const updated = await profileService.updateName(name.trim());
       setProfile((prev) => (prev ? { ...prev, name: updated.name, discriminator: updated.discriminator, handle: updated.handle } : prev));
       patchUser({ name: updated.name, discriminator: updated.discriminator, handle: updated.handle });
-      showToast('Display name updated');
+      toast.success('Display name updated.');
     } catch (err) {
-      setNameError(err instanceof Error ? err.message : 'Failed to update name');
+      setNameError(serverMessage(err, "Couldn't update your name. Try again."));
     } finally {
       setSavingName(false);
     }
@@ -102,7 +104,7 @@ function ProfilePage() {
         setEmailRateLimited(true);
         setEmailError(err.message);
       } else {
-        setEmailError(err instanceof Error ? err.message : 'Failed to request the change');
+        setEmailError(serverMessage(err, "Couldn't request the change. Try again."));
       }
     } finally {
       setSavingEmail(false);
@@ -115,11 +117,11 @@ function ProfilePage() {
     setPwAttempt(n => n + 1);
     setPwRateLimited(false);
     if (newPassword.length < 10) {
-      setPwError('New password must be at least 10 characters');
+      setPwError('The new password must be at least 10 characters.');
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPwError('New password and confirmation do not match');
+      setPwError("The new password and its confirmation don't match.");
       return;
     }
     try {
@@ -128,13 +130,13 @@ function ProfilePage() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      showToast('Password changed — your other sessions were signed out');
+      toast.success('Password changed. Your other sessions were signed out.');
     } catch (err) {
       if (err instanceof RateLimitError) {
         setPwRateLimited(true);
         setPwError(err.message);
       } else {
-        setPwError(err instanceof Error ? err.message : 'Failed to change password');
+        setPwError(serverMessage(err, "Couldn't change your password. Try again."));
       }
     } finally {
       setSavingPw(false);
@@ -144,10 +146,6 @@ function ProfilePage() {
   return (
     <Page width="content" title="Profile">
       <div className="flex flex-col gap-section">
-
-      {toast && (
-        <Notice tone="success">{toast}</Notice>
-      )}
 
       {/* Display name */}
       <Section title="Display name">

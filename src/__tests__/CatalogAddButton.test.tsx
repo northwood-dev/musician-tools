@@ -7,6 +7,7 @@ import { SongConflictError } from '../services/songService';
 import type { CatalogSong } from '../services/catalogService';
 import type { Song } from '../services/songService';
 import { ROUTER_FUTURE } from '../routerFuture';
+import { ToastProvider } from '../contexts/ToastProvider';
 
 jest.mock('../services/catalogService', () => {
   const actual = jest.requireActual('../services/catalogService');
@@ -24,9 +25,11 @@ const SONG = { uid: 'song-1', title: 'Zombie' } as Song;
 const renderBtn = (existingSong: Song | null = null) =>
   render(
     <StrictMode>
-      <MemoryRouter future={ROUTER_FUTURE}>
-        <CatalogAddButton entry={ENTRY} existingSong={existingSong} addAs={{ requireChoice: () => ({ instrument: 'Bass' }) }} />
-      </MemoryRouter>
+      <ToastProvider>
+        <MemoryRouter future={ROUTER_FUTURE}>
+          <CatalogAddButton entry={ENTRY} existingSong={existingSong} addAs={{ requireChoice: () => ({ instrument: 'Bass' }) }} />
+        </MemoryRouter>
+      </ToastProvider>
     </StrictMode>,
   );
 
@@ -56,11 +59,13 @@ test('a 409 on add flips to "Already in your songlist" with the existing song', 
   expect(already.closest('a')).toHaveAttribute('href', '/songs/song-1');
 });
 
-test('a network error reverts to Add and is retryable', async () => {
+// #379 / #352: a failed add is the red toast, naming the song; the button stays to retry.
+test('a network error is the error toast, and Add stays retryable', async () => {
   cat.addToSonglist.mockRejectedValue(new Error('boom'));
   renderBtn();
   fireEvent.click(screen.getByRole('button', { name: /Add/i }));
-  await screen.findByText(/Couldn’t add — try again/i);
+  const toast = (await screen.findByText(`Couldn't add "The Cranberries — Zombie" to your songlist.`)).closest('[role="alert"]');
+  expect(toast).not.toBeNull();
   // still an Add button (re-tentable), not a red/disabled dead-end
   expect(screen.getByRole('button', { name: /Add/i })).toBeEnabled();
 });

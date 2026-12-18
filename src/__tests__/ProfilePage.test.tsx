@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import ProfilePage from '../pages/ProfilePage';
 import { useAuth } from '../contexts/AuthContext';
 import { profileService } from '../services/profileService';
+import { ToastProvider } from '../contexts/ToastProvider';
 
 jest.mock('../contexts/AuthContext', () => ({ useAuth: jest.fn() }));
 jest.mock('../services/profileService', () => ({
@@ -30,7 +31,7 @@ beforeEach(() => {
 });
 
 test('loads the profile and shows the handle + email with a change-email control (story 7.11)', async () => {
-  render(<ProfilePage />);
+  render(<ToastProvider><ProfilePage /></ToastProvider>);
   await screen.findByText('Ada#0042');
   expect(screen.getByText('ada@example.com')).toBeInTheDocument();
   expect(screen.getByPlaceholderText(/new email address/i)).toBeInTheDocument();
@@ -38,14 +39,14 @@ test('loads the profile and shows the handle + email with a change-email control
 
 test('rehydrates the curator flag into the auth user on profile load (story 19.2)', async () => {
   svc.getProfile.mockResolvedValue({ ...PROFILE, isCurator: true });
-  render(<ProfilePage />);
+  render(<ToastProvider><ProfilePage /></ToastProvider>);
   await screen.findByText('Ada#0042');
   expect(patchUser).toHaveBeenCalledWith({ isCurator: true });
 });
 
 test('requesting an email change shows the generic message (never reveals availability)', async () => {
   svc.requestEmailChange.mockResolvedValue(undefined);
-  render(<ProfilePage />);
+  render(<ToastProvider><ProfilePage /></ToastProvider>);
   await screen.findByText('Ada#0042');
 
   fireEvent.change(screen.getByPlaceholderText(/new email address/i), { target: { value: 'new@example.com' } });
@@ -58,7 +59,7 @@ test('requesting an email change shows the generic message (never reveals availa
 
 test('saving a new name updates the handle and patches the auth user', async () => {
   svc.updateName.mockResolvedValue({ name: 'Bea', discriminator: '0042', handle: 'Bea#0042' });
-  render(<ProfilePage />);
+  render(<ToastProvider><ProfilePage /></ToastProvider>);
   await screen.findByText('Ada#0042');
 
   fireEvent.change(screen.getByPlaceholderText('Display name'), { target: { value: 'Bea' } });
@@ -70,7 +71,7 @@ test('saving a new name updates the handle and patches the auth user', async () 
 });
 
 test('password change is blocked client-side when shorter than 10 chars', async () => {
-  render(<ProfilePage />);
+  render(<ToastProvider><ProfilePage /></ToastProvider>);
   await screen.findByText('Ada#0042');
 
   fireEvent.change(screen.getByPlaceholderText('Current password'), { target: { value: 'oldpass123' } });
@@ -84,7 +85,7 @@ test('password change is blocked client-side when shorter than 10 chars', async 
 
 test('a valid password change calls the service and clears the fields', async () => {
   svc.changePassword.mockResolvedValue(undefined);
-  render(<ProfilePage />);
+  render(<ToastProvider><ProfilePage /></ToastProvider>);
   await screen.findByText('Ada#0042');
 
   fireEvent.change(screen.getByPlaceholderText('Current password'), { target: { value: 'oldpass123' } });
@@ -93,7 +94,31 @@ test('a valid password change calls the service and clears the fields', async ()
   fireEvent.click(screen.getByRole('button', { name: /change password/i }));
 
   await waitFor(() => expect(svc.changePassword).toHaveBeenCalledWith('oldpass123', 'brandnewpass', 'brandnewpass'));
-  await screen.findByText(/other sessions were signed out/i);
+  // #379: the success is the system's toast (#352).
+  await waitFor(() => expect(screen.getByRole('status', { name: 'Notification' }))
+    .toHaveTextContent('Password changed. Your other sessions were signed out.'));
+});
+
+// #379: a saved name is the system's toast; a network failure isn't shown raw.
+test('a saved name says so in the toast', async () => {
+  svc.updateName.mockResolvedValue({ name: 'Bob', discriminator: '0042', handle: 'Bob#0042' } as never);
+  render(<ToastProvider><ProfilePage /></ToastProvider>);
+  await screen.findByText('Ada#0042');
+  const nameInput = screen.getByDisplayValue('Ada');
+  fireEvent.change(nameInput, { target: { value: 'Bob' } });
+  fireEvent.submit(nameInput.closest('form')!);
+  await waitFor(() => expect(screen.getByRole('status', { name: 'Notification' })).toHaveTextContent('Display name updated.'));
+});
+
+test('a network failure on a name save says the form\'s sentence, not "Failed to fetch"', async () => {
+  svc.updateName.mockRejectedValue(new TypeError('Failed to fetch'));
+  render(<ToastProvider><ProfilePage /></ToastProvider>);
+  await screen.findByText('Ada#0042');
+  const nameInput = screen.getByDisplayValue('Ada');
+  fireEvent.change(nameInput, { target: { value: 'Bob' } });
+  fireEvent.submit(nameInput.closest('form')!);
+  expect(await screen.findByText("Couldn't update your name. Try again.")).toBeInTheDocument();
+  expect(screen.queryByText('Failed to fetch')).toBeNull();
 });
 
 // The page always holds the (empty) loading-error region (#224): an action's error is the other alert.
@@ -102,13 +127,13 @@ const actionAlert = () => screen.findByRole('alert', { name: (name: string) => n
 describe('Profile errors are announced at once (#127)', () => {
   test('a failed load', async () => {
     svc.getProfile.mockRejectedValue(new Error('boom'));
-    render(<ProfilePage />);
+    render(<ToastProvider><ProfilePage /></ToastProvider>);
     await screen.findByText("Couldn't load your profile.");
     expect(screen.getByRole('alert', { name: 'Loading error' })).toHaveTextContent("Couldn't load your profile.");
   });
 
   test('a refused password change', async () => {
-    render(<ProfilePage />);
+    render(<ToastProvider><ProfilePage /></ToastProvider>);
     await screen.findByText('Ada#0042');
     fireEvent.change(screen.getByPlaceholderText('Current password'), { target: { value: 'oldpass123' } });
     fireEvent.change(screen.getByPlaceholderText('New password (at least 10 characters)'), { target: { value: 'short' } });
@@ -119,7 +144,7 @@ describe('Profile errors are announced at once (#127)', () => {
 
   test('a refused name', async () => {
     svc.updateName.mockRejectedValue(new Error('Name already taken'));
-    render(<ProfilePage />);
+    render(<ToastProvider><ProfilePage /></ToastProvider>);
     await screen.findByText('Ada#0042');
     const nameInput = screen.getByDisplayValue('Ada');
     fireEvent.change(nameInput, { target: { value: 'Bob' } });
@@ -129,7 +154,7 @@ describe('Profile errors are announced at once (#127)', () => {
 
   test('a refused email change', async () => {
     svc.requestEmailChange.mockRejectedValue(new Error('Invalid email'));
-    render(<ProfilePage />);
+    render(<ToastProvider><ProfilePage /></ToastProvider>);
     await screen.findByText('Ada#0042');
     fireEvent.change(screen.getByPlaceholderText('New email address'), { target: { value: 'new@example.com' } });
     fireEvent.click(screen.getByRole('button', { name: /change email/i }));
@@ -137,7 +162,7 @@ describe('Profile errors are announced at once (#127)', () => {
   });
 
   test('the same password mistake twice is announced twice (a new alert each time)', async () => {
-    render(<ProfilePage />);
+    render(<ToastProvider><ProfilePage /></ToastProvider>);
     await screen.findByText('Ada#0042');
     fireEvent.change(screen.getByPlaceholderText('Current password'), { target: { value: 'oldpass123' } });
     fireEvent.change(screen.getByPlaceholderText('New password (at least 10 characters)'), { target: { value: 'short' } });
@@ -157,7 +182,7 @@ describe('Profile errors are announced at once (#127)', () => {
 describe('a failed profile load (#224)', () => {
   test('offers Retry instead of the name and email forms; the password form stays', async () => {
     svc.getProfile.mockRejectedValueOnce(new Error('boom'));
-    render(<ProfilePage />);
+    render(<ToastProvider><ProfilePage /></ToastProvider>);
     expect(await screen.findByText("Couldn't load your profile.")).toBeInTheDocument();
     expect(screen.queryByPlaceholderText('Display name')).toBeNull();
     // Email too: without the profile, the page can't tell a current address to verify first.
@@ -167,7 +192,7 @@ describe('a failed profile load (#224)', () => {
 
   test('Retry loads the profile and brings the name form back', async () => {
     svc.getProfile.mockRejectedValueOnce(new Error('boom'));
-    render(<ProfilePage />);
+    render(<ToastProvider><ProfilePage /></ToastProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('Ada#0042')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Display name')).toHaveValue('Ada');

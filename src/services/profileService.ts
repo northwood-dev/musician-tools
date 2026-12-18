@@ -48,7 +48,7 @@ export const profileService = {
       credentials: 'include',
     });
     if (res.status === 409) throw new Error('This display name is full, please choose another.');
-    if (!res.ok) throw new Error('Failed to update name');
+    if (!res.ok) throw new Error("Couldn't update your name. Try again.");
     return res.json();
   },
 
@@ -61,7 +61,7 @@ export const profileService = {
       body: JSON.stringify({ newEmail }),
       credentials: 'include',
     });
-    if (!res.ok) throw new Error('Could not request the email change');
+    if (!res.ok) throw new Error("Couldn't request the change. Try again.");
   },
 
   async changePassword(currentPassword: string, newPassword: string, confirmPassword: string): Promise<void> {
@@ -73,7 +73,7 @@ export const profileService = {
     });
     if (!res.ok) {
       // Surface the server's message (e.g. "Current password is incorrect") when present.
-      let message = 'Failed to change password';
+      let message = "Couldn't change your password. Try again.";
       try {
         const body = await res.json();
         if (body && body.message) message = body.message;

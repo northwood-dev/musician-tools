@@ -5,6 +5,7 @@ import CatalogArtistAliases from '../pages/CatalogArtistAliases';
 import { useAuth } from '../contexts/AuthContext';
 import { artistAliasService, ArtistAliasConflictError } from '../services/artistAliasService';
 import { ROUTER_FUTURE } from '../routerFuture';
+import { ToastProvider } from '../contexts/ToastProvider';
 
 jest.mock('../contexts/AuthContext', () => ({ useAuth: jest.fn() }));
 jest.mock('../services/artistAliasService', () => {
@@ -23,12 +24,14 @@ const BROKEN = { uid: 'b', alias: 'XYZ', artist: 'Renamed Band', entryCount: 0 }
 
 const renderPage = () => render(
   <StrictMode>
-    <MemoryRouter future={ROUTER_FUTURE} initialEntries={['/catalog/manage/aliases']}>
-      <Routes>
-        <Route path="/catalog/manage/aliases" element={<CatalogArtistAliases />} />
-        <Route path="/" element={<div>home-marker</div>} />
-      </Routes>
-    </MemoryRouter>
+    <ToastProvider>
+      <MemoryRouter future={ROUTER_FUTURE} initialEntries={['/catalog/manage/aliases']}>
+        <Routes>
+          <Route path="/catalog/manage/aliases" element={<CatalogArtistAliases />} />
+          <Route path="/" element={<div>home-marker</div>} />
+        </Routes>
+      </MemoryRouter>
+    </ToastProvider>
   </StrictMode>
 );
 
@@ -36,6 +39,16 @@ const add = (alias: string, artist: string) => {
   fireEvent.change(screen.getByLabelText('Alias'), { target: { value: alias } });
   fireEvent.change(screen.getByLabelText('Artist'), { target: { value: artist } });
   fireEvent.click(screen.getByRole('button', { name: 'Add alias' }));
+};
+
+// The console.error of a rejected confirm (ConfirmDialog logs it) must not leak.
+afterEach(() => { jest.restoreAllMocks(); });
+
+// #379: the Add bar's error shows in its card, under the bar (#352).
+const addError = async (text: string) => {
+  const error = (await screen.findByText(text)).closest('[role="alert"]');
+  expect(error).not.toBeNull();
+  expect(error!.previousElementSibling).toContainElement(screen.getByRole('button', { name: 'Add alias' }));
 };
 
 beforeEach(() => {
@@ -74,7 +87,7 @@ test('adding sends the values, reloads the list and announces it', async () => {
 
   await waitFor(() => expect(svc.create).toHaveBeenCalledWith({ alias: 'QN', artist: 'Queen' }));
   await screen.findByText('QN');
-  expect(screen.getByRole('status')).toHaveTextContent('Alias "QN" added.');
+  expect(screen.getByRole('status', { name: 'Notification' })).toHaveTextContent('Alias "QN" added.');
   expect(screen.getByLabelText('Alias')).toHaveValue('');
   expect(screen.getByLabelText('Artist')).toHaveValue('');
 });
@@ -86,7 +99,7 @@ test('a duplicate names the existing alias and keeps what was typed', async () =
 
   add('r.h.c.p', 'Someone');
 
-  expect(await screen.findByRole('alert', { name: '' })).toHaveTextContent('"RHCP" already exists, for Red Hot Chili Peppers.');
+  await addError(`Couldn't add this alias: "RHCP" already exists, for Red Hot Chili Peppers.`);
   expect(screen.getByLabelText('Alias')).toHaveValue('r.h.c.p');
 });
 
@@ -96,7 +109,7 @@ test('an empty value sends nothing and says why', async () => {
 
   add('  ', 'Queen');
 
-  expect(await screen.findByRole('alert', { name: '' })).toHaveTextContent('Enter an alias and an artist, with at least one letter or digit.');
+  await addError('Enter an alias and an artist, with at least one letter or digit.');
   expect(svc.create).not.toHaveBeenCalled();
 });
 
@@ -106,27 +119,23 @@ test('a value of only punctuation sends nothing and says why', async () => {
 
   add('...', 'Queen');
 
-  expect(await screen.findByRole('alert', { name: '' })).toHaveTextContent('Enter an alias and an artist, with at least one letter or digit.');
+  await addError('Enter an alias and an artist, with at least one letter or digit.');
   expect(svc.create).not.toHaveBeenCalled();
 });
 
-test('the announcement regions are there before any message, so that screen readers announce it', async () => {
-  renderPage();
-  await screen.findByText('RHCP');
-  expect(screen.getByRole('status')).toBeEmptyDOMElement();
-  expect(screen.getByRole('alert', { name: '' })).toBeEmptyDOMElement();
-});
-
-test('a failed removal says so and reloads the list', async () => {
+test('a failed removal says so in the window, which stays open, and reloads the list', async () => {
+  jest.spyOn(console, 'error').mockImplementation(() => {});
   svc.remove.mockRejectedValue(new Error('gone'));
   renderPage();
   await screen.findByText('RHCP');
   const loads = svc.listWithCounts.mock.calls.length;
 
   fireEvent.click(screen.getByRole('button', { name: 'Remove alias RHCP' }));
-  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' }));
+  const dialog = await screen.findByRole('dialog');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
 
-  await waitFor(() => expect(screen.getByRole('alert', { name: '' })).toHaveTextContent('Could not remove "RHCP".'));
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent(`Couldn't remove "RHCP".`);
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
   await waitFor(() => expect(svc.listWithCounts.mock.calls.length).toBeGreaterThan(loads));
 });
 
@@ -137,7 +146,7 @@ test('a failed add says so and keeps what was typed', async () => {
 
   add('QN', 'Queen');
 
-  expect(await screen.findByRole('alert', { name: '' })).toHaveTextContent('Could not add this alias.');
+  await addError("Couldn't add this alias. Try again.");
   expect(screen.getByLabelText('Alias')).toHaveValue('QN');
 });
 
@@ -156,7 +165,8 @@ test('removing asks for confirmation first', async () => {
 
   await waitFor(() => expect(svc.remove).toHaveBeenCalledWith('a'));
   await waitFor(() => expect(screen.queryByText('RHCP')).toBeNull());
-  expect(screen.getByRole('status')).toHaveTextContent('Alias "RHCP" removed.');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByRole('status', { name: 'Notification' })).toHaveTextContent('Alias "RHCP" removed.');
 });
 
 test('cancelling a removal removes nothing', async () => {

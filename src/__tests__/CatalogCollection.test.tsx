@@ -7,6 +7,7 @@ import { catalogService, CatalogNotFoundError, CollectionNotFoundError } from '.
 import type { Song } from '../services/songService';
 import { ROUTER_FUTURE } from '../routerFuture';
 import { bulkAction } from '../test/bulkAction';
+import { ToastProvider } from '../contexts/ToastProvider';
 
 // Story 20.4 — user-facing Collection detail + whole-collection import.
 jest.mock('../services/catalogService', () => {
@@ -28,14 +29,19 @@ const detail = {
 
 const renderDetail = () => render(
   <StrictMode>
-    <MemoryRouter future={ROUTER_FUTURE} initialEntries={['/catalog/collections/col1']}>
-      <Routes>
-        <Route path="/catalog/collections/:uid" element={<CatalogCollection />} />
-        <Route path="/catalog" element={<div>catalog-marker</div>} />
-      </Routes>
-    </MemoryRouter>
+    <ToastProvider>
+      <MemoryRouter future={ROUTER_FUTURE} initialEntries={['/catalog/collections/col1']}>
+        <Routes>
+          <Route path="/catalog/collections/:uid" element={<CatalogCollection />} />
+          <Route path="/catalog" element={<div>catalog-marker</div>} />
+        </Routes>
+      </MemoryRouter>
+    </ToastProvider>
   </StrictMode>
 );
+
+// The console.error of a rejected confirm (ConfirmDialog logs it) must not leak.
+afterEach(() => { jest.restoreAllMocks(); });
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -141,8 +147,19 @@ test('import: confirm dialog then recap toast', async () => {
   expect(screen.getByText(/Add 2 songs to your Songlist\?/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Add to my songlist' }));
   await waitFor(() => expect(cat.importCollection).toHaveBeenCalledWith('col1', undefined));
-  // Persistent inline result banner with the clarified copy.
-  await screen.findByText('Added 18 songs · 2 already in your songlist');
+  // #379: the window closes and the recap is a toast (dark: nothing failed).
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(screen.getByRole('status', { name: 'Notification' })).toHaveTextContent('Added 18 songs · 2 already in your songlist.');
+});
+
+test('an import where some songs failed: the recap is the red toast', async () => {
+  cat.importCollection.mockResolvedValue({ added: 1, skipped: 0, failed: 1, playlistUid: 'p1' });
+  renderDetail();
+  await screen.findByText('Rock 90s');
+  fireEvent.click(screen.getByRole('button', { name: 'Add collection to my songlist' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Add to my songlist' }));
+  expect((await screen.findByText('Added 1 song · 1 failed.')).closest('[role="alert"]')).not.toBeNull();
+  expect(screen.queryByRole('dialog')).toBeNull();
 });
 
 test('re-import (all already owned) reads clearly, no "Added 0"', async () => {
@@ -151,19 +168,33 @@ test('re-import (all already owned) reads clearly, no "Added 0"', async () => {
   await screen.findByText('Rock 90s');
   fireEvent.click(screen.getByRole('button', { name: 'Add collection to my songlist' }));
   fireEvent.click(screen.getByRole('button', { name: 'Add to my songlist' }));
-  const banner = await screen.findByText('3 already in your songlist');
+  const banner = await screen.findByText('3 already in your songlist.');
   expect(banner).toBeInTheDocument();
   expect(screen.queryByText(/Added 0/)).toBeNull();
 });
 
-test('import failure surfaces an assertive error toast (role=alert)', async () => {
+// #379 / #352: an import that failed outright says so in its window, which stays open.
+test('a failed import says so in the window, which stays open', async () => {
+  jest.spyOn(console, 'error').mockImplementation(() => {});
   cat.importCollection.mockRejectedValue(new Error('network'));
   renderDetail();
   await screen.findByText('Rock 90s');
   fireEvent.click(screen.getByRole('button', { name: 'Add collection to my songlist' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Add to my songlist' }));
-  const alert = await screen.findByRole('alert');
-  expect(alert).toHaveTextContent('Could not import the collection.');
+  const dialog = screen.getByRole('dialog');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Add to my songlist' }));
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't add the collection to your songlist. Try again.");
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+});
+
+test('a collection gone meanwhile says so in the window', async () => {
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  cat.importCollection.mockRejectedValue(new CollectionNotFoundError());
+  renderDetail();
+  await screen.findByText('Rock 90s');
+  fireEvent.click(screen.getByRole('button', { name: 'Add collection to my songlist' }));
+  const dialog = screen.getByRole('dialog');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Add to my songlist' }));
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't add the collection: it no longer exists.");
 });
 
 // ---------------------------------------------------------------------------

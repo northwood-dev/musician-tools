@@ -8,7 +8,7 @@ import { LoadFailed } from '../components/LoadFailed';
 import { Page } from '../components/Page';
 import { EmptyState } from '../components/EmptyState';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { LiveNotice } from '../components/LiveNotice';
+import { useToast } from '../contexts/ToastContext';
 import { Tag } from '../components/Chip';
 import { MergeSuggestionDialog } from '../components/MergeSuggestionDialog';
 import { SongName } from '../components/SongName';
@@ -44,9 +44,10 @@ export default function CatalogSuggestions() {
   const [toReject, setToReject] = useState<CatalogSuggestionLine | null>(null);
   const [toMerge, setToMerge] = useState<CatalogSuggestionLine | null>(null);
   const [mergeNotice, setMergeNotice] = useState<string | null>(null);
+  const [mergeError, setMergeError] = useState<string | null>(null);
+  const [rejectError, setRejectError] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [doneMessage, setDoneMessage] = useState<string | null>(null);
+  const toast = useToast();
 
   const load = useCallback(async () => {
     setLoadFailed(false);
@@ -65,44 +66,46 @@ export default function CatalogSuggestions() {
     return <Navigate to="/" replace />;
   }
 
-  // The three actions share their bookkeeping: one at a time, the outcome announced, then the
+  // The three actions share their bookkeeping: one at a time, the success a toast, then the
   // queue reloaded — it may have changed under the curator (an owner opting out meanwhile).
-  // `act` returns the success message, or null when it navigated away.
-  const runAction = async (verb: string, line: CatalogSuggestionLine, act: () => Promise<string | null>) => {
-    if (busy) return;
+  // `act` returns the success message, or null when it navigated away. A failure's message is
+  // returned, for the caller to show where the press was (#379, #352): a toast for Review and a
+  // direct Merge, the window for Reject and the Merge dialog. Null: done, or already handled.
+  const runAction = async (verb: string, line: CatalogSuggestionLine, act: () => Promise<string | null>): Promise<string | null> => {
+    if (busy) return null;
     setBusy(true);
-    setError(null);
-    setDoneMessage(null);
+    let failure: string | null = null;
     try {
       const done = await act();
-      if (done === null) return; // left the page
-      setDoneMessage(done);
+      if (done === null) return null; // left the page
+      toast.success(done);
     } catch (err) {
       if (err instanceof SuggestionDifferencesError && err.differences.length > 0 && line.catalog) {
         // The group changed under the curator: decide again, on the values as they are now.
         setToMerge({ ...line, catalog: { ...line.catalog, differences: err.differences } });
         setMergeNotice(GROUP_CHANGED);
       } else {
-        setError(
-          err instanceof SuggestionInCatalogError ? 'This song is already in the Catalog.'
-            : err instanceof SuggestionGoneError ? 'This suggestion is no longer waiting.'
-              : err instanceof SuggestionNotPublishedError ? 'The Catalog entry is no longer published.'
-                : err instanceof SuggestionDifferencesError ? GROUP_CHANGED
-                  : `Could not ${verb} "${songLabel(line.song)}".`
-        );
+        const name = `"${songLabel(line.song)}"`;
+        failure = err instanceof SuggestionInCatalogError ? `Couldn't ${verb} ${name}: this song is already in the Catalog.`
+          : err instanceof SuggestionGoneError ? `Couldn't ${verb} ${name}: this suggestion is no longer waiting.`
+            : err instanceof SuggestionNotPublishedError ? `Couldn't ${verb} ${name}: the Catalog entry is no longer published.`
+              : err instanceof SuggestionDifferencesError ? GROUP_CHANGED
+                : `Couldn't ${verb} ${name}.`;
       }
     }
     await load();
     setBusy(false);
+    return failure;
   };
+  const toastFailure = (failure: string | null) => { if (failure) toast.error(failure); };
 
   // #215 / #230 (Review): a pre-filled Catalog draft, opened in the entry form with this line:
   // publishing it there links the suggesters' songs. Nothing is published before that.
-  const handleReview = (line: CatalogSuggestionLine) => runAction('review', line, async () => {
+  const handleReview = async (line: CatalogSuggestionLine) => toastFailure(await runAction('review', line, async () => {
     const { catalogUid } = await catalogService.acceptSuggestion(line.id);
     navigate(draftPath(line, catalogUid));
     return null;
-  });
+  }));
 
   // #214 / #236: the song is already published in the Catalog — Merge ties the line's songs to
   // that entry. Values that differ are decided first, in the Merge dialog (#237).
@@ -110,32 +113,44 @@ export default function CatalogSuggestions() {
     const { linked } = await catalogService.mergeSuggestion(line.id, decisions);
     return `"${songLabel(line.song)}" merged into the Catalog entry (${linked} ${plural(linked, 'song')}).`;
   });
-  const handleMerge = (line: CatalogSuggestionLine) => {
+  const handleMerge = async (line: CatalogSuggestionLine) => {
     setMergeNotice(null);
+    setMergeError(null);
     if (line.catalog?.differences?.length) setToMerge(line);
-    else merge(line);
+    else toastFailure(await merge(line));
   };
   const closeMerge = () => {
     setToMerge(null);
     setMergeNotice(null);
+    setMergeError(null);
   };
   const handleMergeDecided = async (decisions: MergeDecisions) => {
     if (!toMerge) return;
     const decided = toMerge;
     setMergeNotice(null);
-    await merge(decided, decisions);
+    setMergeError(null);
+    const failure = await merge(decided, decisions);
+    // A failure stays in the dialog, open for a retry or Cancel — except a group that no longer
+    // differs at all: there is nothing left to decide in it, so it closes and the toast says why.
+    if (failure === GROUP_CHANGED) { setToMerge(null); toast.error(failure); return; }
+    if (failure) { setMergeError(failure); return; }
     // Closed once done — unless the group changed and the dialog was shown again (a new line).
     setToMerge(current => (current === decided ? null : current));
   };
 
   // #213: the line's songs leave the queue for good; their owners aren't told.
+  // #379: a failure rejects, so it shows in the window, which stays open (#352).
   const handleReject = async () => {
     if (!toReject) return;
     const line = toReject;
-    await runAction('reject', line, async () => {
+    const failure = await runAction('reject', line, async () => {
       await catalogService.rejectSuggestion(line.id);
       return `"${songLabel(line.song)}" rejected.`;
     });
+    if (failure) {
+      setRejectError(failure);
+      throw new Error(failure);
+    }
     setToReject(null);
   };
 
@@ -145,8 +160,6 @@ export default function CatalogSuggestions() {
       title="Suggestions"
       description="Songs typed into a Songlist and suggested to the Catalog by their owners. Identical songs are grouped; who suggested them is never shown. Review opens a draft you can correct: nothing is published until you click Publish. Merge combines a suggestion with the Catalog entry that already exists: you accept or reject each different value, then the suggesters' songs are tied to that entry."
     >
-      <LiveNotice tone="error" className="mb-between-lg">{error}</LiveNotice>
-      <LiveNotice tone="success" className="mb-between-lg">{doneMessage}</LiveNotice>
       <LoadFailed failed={loadFailed} onRetry={load}>Couldn't load the suggestions.</LoadFailed>
       {!loadFailed && suggestions === null && <ListSkeleton rows={6} />}
       {!loadFailed && suggestions?.length === 0 && (
@@ -251,6 +264,7 @@ export default function CatalogSuggestions() {
       <MergeSuggestionDialog
         line={toMerge}
         notice={mergeNotice}
+        error={mergeError}
         busy={busy}
         onCancel={closeMerge}
         onMerge={handleMergeDecided}
@@ -263,7 +277,8 @@ export default function CatalogSuggestions() {
         cancelText="Cancel"
         isDangerous
         onConfirm={handleReject}
-        onCancel={() => { if (!busy) setToReject(null); }}
+        onCancel={() => setToReject(null)}
+        errorMessage={rejectError}
       />
     </Page>
   );
