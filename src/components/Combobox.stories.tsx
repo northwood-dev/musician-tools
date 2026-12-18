@@ -69,6 +69,23 @@ function WithSuffix() {
   );
 }
 
+// A name longer than the list (#370): it ends in "…", no sideways scroll; a badge keeps its size.
+function LongNames() {
+  const [text, setText] = useState('');
+  const options = matching([
+    { value: 'p1', label: 'Songs for the long winter rehearsals before the spring tour' },
+    { value: 'p2', label: 'Gig Friday' },
+    { value: 'p3', label: 'The Cranberries — Zombie (live acoustic version, slower tempo)', suffix: <span className="ml-between-sm"><Tag>Draft</Tag></span> },
+  ], text);
+  return (
+    <div className="max-w-60">
+      <Field label="Filter by playlist">
+        {c => <Combobox {...c} placeholder="All playlists" value={text} onValueChange={setText} options={options} onPick={o => setText(o.label)} openOnFocus />}
+      </Field>
+    </div>
+  );
+}
+
 export const Cases: Story = {
   render: () => (
     <div className="max-w-md flex flex-col gap-between-lg">
@@ -76,6 +93,7 @@ export const Cases: Story = {
       <Grouped />
       <WithEmptyMessage />
       <WithSuffix />
+      <LongNames />
     </div>
   ),
 };

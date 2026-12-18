@@ -257,3 +257,29 @@ test('↓ with nothing to show leaves no highlight waiting for the next results'
   expect(screen.getAllByRole('option')).toHaveLength(2);
   expect(input).not.toHaveAttribute('aria-activedescendant');
 });
+
+// #370: the screen's own onKeyDown comes after the brick's keys: on Escape the list is already
+// closed (the playlist filter puts the chosen name back then).
+test("the screen's onKeyDown runs after the brick has closed the list on Escape", async () => {
+  const seen: Array<string | null> = [];
+  render(
+    <Combobox aria-label="Artist" value="the" onValueChange={() => {}} options={bands} onPick={() => {}} openOnFocus
+      onKeyDown={e => { if (e.key === 'Escape') seen.push(e.currentTarget.getAttribute('aria-expanded')); }} />,
+  );
+  const input = screen.getByRole('combobox', { name: 'Artist' });
+  await act(async () => { input.focus(); });
+  expect(screen.getAllByRole('option')).toHaveLength(2);
+  expect(await key(input, 'Escape')).toBe(false); // used up by the brick, still seen by the screen
+  expect(seen).toHaveLength(1);
+  await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
+});
+
+// #370: a long label ends in "…" inside its own box; what follows it (a badge) keeps its size.
+test('a label truncates in its own box, the extra content after it does not shrink', async () => {
+  const long: ComboboxOption[] = [{ value: 'c1', label: 'A very long name '.repeat(8), suffix: <span>Draft</span> }];
+  render(<Harness options={long} openOnFocus />);
+  await act(async () => { screen.getByRole('combobox', { name: 'Artist' }).focus(); });
+  const [label, extra] = Array.from(screen.getByRole('option').children);
+  expect(label).toHaveClass('min-w-0', 'truncate');
+  expect(extra).toHaveClass('shrink-0');
+});

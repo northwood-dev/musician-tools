@@ -74,6 +74,10 @@ function PlaylistFilter({ playlists, loadStatus, onRetry, value, onValueChange }
   const options = playlists
     .filter(p => matchesTyped(p.name, typed))
     .map(p => ({ value: p.uid, label: p.name }));
+  // A filter restored from the browser, its playlist not known yet: never "All playlists" over a
+  // filtered list (#370).
+  const placeholder = !value || chosen ? 'All playlists'
+    : loadStatus === 'failed' ? 'Playlists not loaded' : 'Loading…';
   const emptyMessage = playlists.length === 0 && loadStatus !== 'loaded'
     ? <PlaylistsLoadMessage status={loadStatus} onRetry={onRetry} />
     : playlists.length === 0 ? 'No playlists yet' : 'No playlist matches';
@@ -82,7 +86,7 @@ function PlaylistFilter({ playlists, loadStatus, onRetry, value, onValueChange }
       <div className={FILTER_LABEL}>{label}</div>
       <Combobox
         aria-label={label}
-        placeholder="All playlists"
+        placeholder={placeholder}
         className="text-sm"
         value={typing ?? chosen}
         onValueChange={setTyping}
@@ -92,6 +96,8 @@ function PlaylistFilter({ playlists, loadStatus, onRetry, value, onValueChange }
         spellCheck={false}
         // Focused, the name is selected: typing replaces it rather than adding to it.
         onFocus={e => e.currentTarget.select()}
+        // Clicked again with the cursor already in (after a pick, or Escape): select it again.
+        onClick={e => { if (typing === null) e.currentTarget.select(); }}
         // Leaving without a pick, or Escape, puts the chosen name back: what is typed only searches.
         onBlur={() => setTyping(null)}
         onKeyDown={e => { if (e.key === 'Escape') setTyping(null); }}

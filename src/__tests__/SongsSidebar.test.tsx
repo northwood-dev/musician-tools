@@ -245,3 +245,25 @@ test('the playlist filter has no spell check', () => {
   render(<PlaylistHarness />);
   expect(playlistField()).toHaveAttribute('spellcheck', 'false');
 });
+
+// After a pick the cursor stays in the field: a second click selects the name again, so typing
+// replaces it rather than adding to it ("GigJazz" matched nothing).
+test('a click in the field already focused selects the chosen name again', async () => {
+  render(<PlaylistHarness />);
+  await openList();
+  await act(async () => { fireEvent.click(screen.getByRole('option', { name: 'Jazz standards' })); });
+  const field = playlistField() as HTMLInputElement;
+  field.setSelectionRange(field.value.length, field.value.length); // the caret at the end
+  await act(async () => { fireEvent.click(field); });
+  expect([field.selectionStart, field.selectionEnd]).toEqual([0, 'Jazz standards'.length]);
+});
+
+// A filter restored from the browser, its playlist not loaded yet: never "All playlists" over a
+// filtered list.
+test('a filter whose playlist is not loaded yet says so, not "All playlists"', () => {
+  const { unmount } = render(<PlaylistHarness playlists={[]} playlistFilter="p1" playlistsLoadStatus="loading" />);
+  expect(playlistField()).toHaveAttribute('placeholder', 'Loading…');
+  unmount();
+  render(<PlaylistHarness playlists={[]} playlistFilter="p1" playlistsLoadStatus="failed" />);
+  expect(playlistField()).toHaveAttribute('placeholder', 'Playlists not loaded');
+});

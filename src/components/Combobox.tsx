@@ -1,5 +1,5 @@
 import * as Ariakit from '@ariakit/react';
-import { Fragment, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { cn } from '../utils/cn';
 
 // The type-to-filter brick (#313): a field you type in, with a list of options under it.
@@ -59,6 +59,7 @@ interface ComboboxProps {
   onBlur?: (event: FocusEvent<HTMLInputElement>) => void;
   // After the brick's own keys: Escape has already closed the list (#370 puts the name back).
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
+  onClick?: (event: MouseEvent<HTMLInputElement>) => void;
 }
 
 export function Combobox({ value, onValueChange, options, onPick, openOnFocus = false, emptyMessage, className, listLabel, onFocus, ...field }: ComboboxProps) {
@@ -124,7 +125,8 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
             >
               {/* A long name ends in "…" at the list's width, never a sideways scroll (#370). */}
               <span className="min-w-0 truncate">{option.label}</span>
-              {option.suffix}
+              {/* The label gives way, never what follows it (a Draft badge). */}
+              {option.suffix && <span className="shrink-0">{option.suffix}</span>}
             </Ariakit.ComboboxItem>
           ));
           if (run.group === undefined) return <Fragment key={`run-${r}`}>{items}</Fragment>;
