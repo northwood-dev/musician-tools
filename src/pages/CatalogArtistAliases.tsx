@@ -7,7 +7,8 @@ import { LoadFailed } from '../components/LoadFailed';
 import { artistAliasService, ArtistAliasConflictError } from '../services/artistAliasService';
 import type { ArtistAliasWithCount } from '../services/artistAliasService';
 import { searchKey } from '../utils/searchKey';
-import { LiveNotice } from '../components/LiveNotice';
+import { FormError } from '../components/FormError';
+import { useToast } from '../contexts/ToastContext';
 import { Page } from '../components/Page';
 import { Card } from '../components/Card';
 import { Field } from '../components/Field';
@@ -27,8 +28,10 @@ export default function CatalogArtistAliases() {
   const [artist, setArtist] = useState('');
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState(false);
+  // #379: the Add bar's error, in its card (#352); `addAttempt` re-announces a repeated one.
   const [error, setError] = useState<string | null>(null);
-  const [doneMessage, setDoneMessage] = useState<string | null>(null);
+  const [addAttempt, setAddAttempt] = useState(0);
+  const toast = useToast();
   const [toRemove, setToRemove] = useState<ArtistAliasWithCount | null>(null);
 
   const load = useCallback(async () => {
@@ -51,7 +54,7 @@ export default function CatalogArtistAliases() {
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving) return;
-    setDoneMessage(null);
+    setAddAttempt(n => n + 1);
     const newAlias = alias.trim();
     const newArtist = artist.trim();
     if (!searchKey(newAlias) || !searchKey(newArtist)) {
@@ -64,36 +67,36 @@ export default function CatalogArtistAliases() {
       await artistAliasService.create({ alias: newAlias, artist: newArtist });
       setAlias('');
       setArtist('');
-      setDoneMessage(`Alias "${newAlias}" added.`);
+      toast.success(`Alias "${newAlias}" added.`);
       await load();
     } catch (err) {
       if (err instanceof ArtistAliasConflictError) {
         setError(err.existing
-          ? `"${err.existing.alias}" already exists, for ${err.existing.artist}.`
-          : 'This alias already exists.');
+          ? `Couldn't add this alias: "${err.existing.alias}" already exists, for ${err.existing.artist}.`
+          : "Couldn't add this alias: it already exists.");
       } else {
-        setError('Could not add this alias.');
+        setError("Couldn't add this alias. Try again.");
       }
     } finally {
       setSaving(false);
     }
   };
 
+  // #379: the window stays open during the request; a failure rejects, so it shows in the
+  // window (#352), and the window closes on success.
   const handleRemove = async () => {
-    if (!toRemove || removing) return;
+    if (!toRemove) return;
     setRemoving(true);
-    setDoneMessage(null);
-    setError(null);
     try {
       await artistAliasService.remove(toRemove.uid);
-      setDoneMessage(`Alias "${toRemove.alias}" removed.`);
+      setToRemove(null);
+      toast.success(`Alias "${toRemove.alias}" removed.`);
       await load();
-    } catch {
-      setError(`Could not remove "${toRemove.alias}".`);
-      await load(); // it may already be gone: show what is really there
+    } catch (err) {
+      load(); // it may already be gone: the list behind shows what is really there
+      throw err;
     } finally {
       setRemoving(false);
-      setToRemove(null);
     }
   };
 
@@ -105,20 +108,20 @@ export default function CatalogArtistAliases() {
       description="Typing an alias in full also searches for its artist, in the Catalog and in every Songlist. It never decides that two songs are the same."
     >
 
-      <Card as="form" onSubmit={handleAdd} noValidate className="mb-between-xl grid gap-between-md sm:grid-cols-short-long-action sm:items-end">
-        <Field label="Alias">
-          {control => <input {...control} className="input-base" value={alias} maxLength={255} onChange={e => setAlias(e.target.value)} placeholder="RHCP" />}
-        </Field>
-        <Field label="Artist">
-          {control => <input {...control} className="input-base" value={artist} maxLength={255} onChange={e => setArtist(e.target.value)} placeholder="Red Hot Chili Peppers" />}
-        </Field>
-        <button type="submit" className="btn-primary" disabled={saving}>
-          {saving ? 'Adding…' : 'Add alias'}
-        </button>
+      <Card className="mb-between-xl space-y-between-lg">
+        <form onSubmit={handleAdd} noValidate className="grid gap-between-md sm:grid-cols-short-long-action sm:items-end">
+          <Field label="Alias">
+            {control => <input {...control} className="input-base" value={alias} maxLength={255} onChange={e => setAlias(e.target.value)} placeholder="RHCP" />}
+          </Field>
+          <Field label="Artist">
+            {control => <input {...control} className="input-base" value={artist} maxLength={255} onChange={e => setArtist(e.target.value)} placeholder="Red Hot Chili Peppers" />}
+          </Field>
+          <button type="submit" className="btn-primary" disabled={saving}>
+            {saving ? 'Adding…' : 'Add alias'}
+          </button>
+        </form>
+        <FormError message={error} attempt={addAttempt} />
       </Card>
-
-      <LiveNotice tone="error" className="mb-between-lg">{error}</LiveNotice>
-      <LiveNotice tone="success" className="mb-between-lg">{doneMessage}</LiveNotice>
 
       <LoadFailed failed={loadFailed} onRetry={load}>Couldn't load the artist aliases.</LoadFailed>
 
@@ -173,7 +176,8 @@ export default function CatalogArtistAliases() {
         confirmText={removing ? 'Removing…' : 'Remove'}
         cancelText="Cancel"
         onConfirm={handleRemove}
-        onCancel={() => { if (!removing) setToRemove(null); }}
+        onCancel={() => setToRemove(null)}
+        errorMessage={toRemove ? `Couldn't remove "${toRemove.alias}".` : undefined}
       />
     </Page>
   );

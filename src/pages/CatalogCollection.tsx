@@ -14,7 +14,7 @@ import { BulkRecap } from '../components/BulkRecap';
 import { CATALOG_ENTRY_GONE_MESSAGE } from '../constants/catalogMessages';
 import AddAsInstrumentSelect from '../components/AddAsInstrumentSelect';
 import { useAddAsInstrument, describeAddAsChoice } from '../hooks/useAddAsInstrument';
-import { Notice } from '../components/Notice';
+import { useToast } from '../contexts/ToastContext';
 import { Page, PageTitle } from '../components/Page';
 import { EmptyState } from '../components/EmptyState';
 import { songLabel } from '../utils/songLabel';
@@ -38,9 +38,10 @@ export default function CatalogCollection() {
   const addAs = useAddAsInstrument();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [importing, setImporting] = useState(false);
-  // Persistent inline result banner (not a transient toast — the import recap must stay
-  // visible until the user acts/navigates).
-  const [result, setResult] = useState<{ message: string; isError: boolean } | null>(null);
+  // #379: a whole-collection import that failed outright says why in its window (#352); one
+  // that ran closes it, and its recap is a toast — red if any song failed (the #376 rule).
+  const [importError, setImportError] = useState<string | undefined>(undefined);
+  const toast = useToast();
 
   // Story 22.4: pick a subset instead of taking the whole collection. Not paginated →
   // select-all REPLACES. No duplicate-flag matcher on this page (epic 22, decision B):
@@ -69,7 +70,6 @@ export default function CatalogCollection() {
     if (importing) return;
     const chosen = addAs.requireChoice();
     if (!chosen) return;
-    setResult(null); // the whole-collection banner is about another action
     const res = await bulkAdd.run(Array.from(selection.selected), chosen.instrument);
     if (!res) return;
     selection.removeMany(res.settledUids);
@@ -102,22 +102,21 @@ export default function CatalogCollection() {
     setImporting(true);
     try {
       const recap = await catalogService.importCollection(collection.uid, chosen.instrument);
+      // Every song failed: nothing was imported, so it is a failure of the window (Q5).
+      if (recap.failed > 0 && !recap.added && !recap.skipped) throw new Error('Every song failed');
       // Build the recap from segments so an all-skipped re-import reads clearly
       // ("3 already in your songlist") instead of a confusing "Added 0 · …".
       const parts: string[] = [];
       if (recap.added) parts.push(`Added ${recap.added} ${plural(recap.added, 'song')}`);
       if (recap.skipped) parts.push(`${recap.skipped} already in your songlist`);
       if (recap.failed) parts.push(`${recap.failed} failed`);
-      setResult({ message: parts.length ? parts.join(' · ') : 'Nothing to import.', isError: false });
+      toast[recap.failed ? 'error' : 'success'](parts.length ? `${parts.join(' · ')}.` : 'Nothing to import.');
       setConfirmOpen(false);
     } catch (err) {
-      setResult({
-        message: err instanceof CollectionNotFoundError
-          ? 'This collection no longer exists.'
-          : 'Could not import the collection.',
-        isError: true,
-      });
-      setConfirmOpen(false);
+      setImportError(err instanceof CollectionNotFoundError
+        ? "Couldn't add the collection: it no longer exists."
+        : "Couldn't add the collection to your songlist. Try again.");
+      throw err;
     } finally {
       setImporting(false);
     }
@@ -175,14 +174,6 @@ export default function CatalogCollection() {
           </button>
         )}
       />
-
-      {/* Persistent inline result — stays visible after the import (not a fleeting toast). */}
-      {result && (
-        <Notice key={result.isError ? 'error' : 'success'} tone={result.isError ? 'error' : 'success'} className="mb-between-xl">
-          {!result.isError && <span aria-hidden="true">✓ </span>}
-          {result.message}
-        </Notice>
-      )}
 
       {/* Never inside the bar: a settled batch empties the selection and would take a recap
           living inside it down too. */}
@@ -278,7 +269,8 @@ export default function CatalogCollection() {
         confirmText={importing ? 'Adding…' : 'Add to my songlist'}
         cancelText="Cancel"
         onConfirm={handleImport}
-        onCancel={() => { if (!importing) setConfirmOpen(false); }}
+        onCancel={() => setConfirmOpen(false)}
+        errorMessage={importError}
       />
 
     </Page>

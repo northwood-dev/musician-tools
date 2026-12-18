@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Dialog } from './Dialog';
 import { Notice } from './Notice';
+import { FormError } from './FormError';
 import type { CatalogSuggestionLine, MergeDecision, MergeDecisions, SuggestionDifference } from '../services/catalogService';
 import { formatSecondsToMmss } from '../utils/duration';
 import { Card } from './Card';
@@ -40,6 +41,8 @@ const usersLabel = (users: number) => `${users} ${plural(users, 'user')}`;
 export function MergeSuggestionDialog({
   line,
   notice = null,
+  error = null,
+  errorAttempt,
   busy,
   onCancel,
   onMerge,
@@ -48,6 +51,10 @@ export function MergeSuggestionDialog({
   line: CatalogSuggestionLine | null;
   /** Why the dialog is shown again (the group changed), if it is. */
   notice?: string | null;
+  /** Why the last Merge failed: shown in the dialog, above its buttons (#379, #352). */
+  error?: string | null;
+  /** Bumped on each Merge, so a repeated failure is announced again (FormError's `attempt`). */
+  errorAttempt?: number;
   busy: boolean;
   onCancel: () => void;
   onMerge: (decisions: MergeDecisions) => void;
@@ -59,6 +66,8 @@ export function MergeSuggestionDialog({
           key={`${line.id} ${JSON.stringify(line.catalog?.differences)}`}
           line={line}
           notice={notice}
+          error={error}
+          errorAttempt={errorAttempt}
           busy={busy}
           onCancel={onCancel}
           onMerge={onMerge}
@@ -68,9 +77,11 @@ export function MergeSuggestionDialog({
   );
 }
 
-function MergeForm({ line, notice, busy, onCancel, onMerge }: {
+function MergeForm({ line, notice, error, errorAttempt, busy, onCancel, onMerge }: {
   line: CatalogSuggestionLine;
   notice: string | null;
+  error: string | null;
+  errorAttempt?: number;
   busy: boolean;
   onCancel: () => void;
   onMerge: (decisions: MergeDecisions) => void;
@@ -127,6 +138,7 @@ function MergeForm({ line, notice, busy, onCancel, onMerge }: {
           </Card>
         );
       })}
+      <FormError message={error} attempt={errorAttempt} />
       <div className="flex flex-wrap items-center justify-between gap-between-sm">
         <Link to={`/catalog/admin/${line.catalog?.uid}`} className="btn-link">Edit the Catalog entry</Link>
         <div className="flex gap-between-sm">

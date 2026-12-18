@@ -14,6 +14,7 @@ import { Card } from '../components/Card';
 import { SectionTitle } from '../components/Section';
 import { cn } from '../utils/cn';
 import { plural } from '../utils/plural';
+import { useToast } from '../contexts/ToastContext';
 
 // Non-punitive palette (FR18): empty days stay neutral, activity ramps green
 // (the heat-* tokens). No red, no streak counters, no guilt-tripping copy
@@ -49,8 +50,8 @@ function MyHeatmapPage() {
   const [dayFailed, setDayFailed] = useState(false);
   const [playsFailed, setPlaysFailed] = useState(false);
   const [deleteSessionUid, setDeleteSessionUid] = useState<string | null>(null);
-  const [deleteFailed, setDeleteFailed] = useState(false);
   const [deleteInFlight, setDeleteInFlight] = useState(false);
+  const toast = useToast();
   // Bumped after a deletion: the day's aggregate changed, the grid must refetch
   const [heatmapVersion, setHeatmapVersion] = useState(0);
   // Songlist and topics, loaded once: day-detail entries show their live names
@@ -113,7 +114,6 @@ function MyHeatmapPage() {
     setDayPlays(null);
     setDayFailed(false);
     setPlaysFailed(false);
-    setDeleteFailed(false);
     (async () => {
       const [sessionsResult, playsResult] = await Promise.allSettled([
         practiceSessionService.getAll(selectedDate),
@@ -132,12 +132,13 @@ function MyHeatmapPage() {
     if (!deleteSessionUid) return;
     const uid = deleteSessionUid;
     const dayAtDelete = selectedDateRef.current;
-    // Close the dialog before the request (anti double-submit, house pattern)
-    setDeleteSessionUid(null);
+    // #379: the window stays open during the request (it blocks a second press itself) and
+    // closes on success; a failure rejects, so it shows in the window (#352), as on Sessions.
+    setDeleteInFlight(true);
     try {
-      setDeleteFailed(false);
-      setDeleteInFlight(true);
       await practiceSessionService.remove(uid);
+      setDeleteSessionUid(null);
+      toast.success('Session deleted.');
       // The grid refetches regardless; the PANEL is only touched if the user
       // is still on the day the deletion was issued from (a null daySessions
       // means a fresh fetch is in flight — never fake an empty day)
@@ -154,10 +155,6 @@ function MyHeatmapPage() {
         } catch {
           // Keep the current list rather than blanking it; a reload reconciles
         }
-      }
-    } catch {
-      if (selectedDateRef.current === dayAtDelete) {
-        setDeleteFailed(true);
       }
     } finally {
       setDeleteInFlight(false);
@@ -304,6 +301,7 @@ function MyHeatmapPage() {
         isDangerous
         onConfirm={handleDeleteSession}
         onCancel={() => setDeleteSessionUid(null)}
+        errorMessage="Couldn't delete the session."
       />
       <Page width="wide" title="Practice heatmap" className="space-y-between-xl">
         <Card className="space-y-between-lg">
@@ -434,15 +432,13 @@ function MyHeatmapPage() {
                 ? dayPlays !== null && dayPlays.length > 0
                   ? 'Sessions could not be loaded.'
                   : 'Day detail could not be loaded.'
-                : deleteFailed
-                  ? 'Session could not be deleted.'
-                  : playsFailed
-                    ? 'Plays could not be loaded.'
-                    : daySessions === null || dayPlays === null
-                      ? 'Loading…'
-                      : daySessions.length === 0 && dayPlays.length === 0
-                        ? `No practice on ${selectedDate}.`
-                        : null}
+                : playsFailed
+                  ? 'Plays could not be loaded.'
+                  : daySessions === null || dayPlays === null
+                    ? 'Loading…'
+                    : daySessions.length === 0 && dayPlays.length === 0
+                      ? `No practice on ${selectedDate}.`
+                      : null}
             </div>
             {/* No dead-end CTA: a future day cannot be logged (the target form
                 rejects future dates), so the link is simply not offered */}

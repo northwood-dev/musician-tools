@@ -10,7 +10,8 @@ import { parseDurationToSeconds, formatSecondsToMmss } from '../utils/duration';
 import { keyOptions, modeOptions, timeSignatureOptions, genreOptions, languageOptions } from '../utils/songFieldOptions';
 import { DuplicateBanner } from '../components/DuplicateBanner';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { Toast } from '../components/Toast';
+import { LoadFailed } from '../components/LoadFailed';
+import { useToast } from '../contexts/ToastContext';
 import { StreamingLinksEditor } from '../components/StreamingLinksEditor';
 import { listOf } from '../utils/listOf';
 import { Page, PageTitle } from '../components/Page';
@@ -64,7 +65,7 @@ export default function CatalogAdmin() {
   const [form, setForm] = useState<CreateCatalogDTO>(emptyForm);
   const [metadataLoading, setMetadataLoading] = useState(false);
   const [metadataSource, setMetadataSource] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toast = useToast();
   const [conflictMessage, setConflictMessage] = useState<string | null>(null);
   // Duration is entered as m:ss (like the SongForm). durationText is the source while
   // typing; committed to form.durationSeconds on blur. Re-sync when the underlying
@@ -88,6 +89,9 @@ export default function CatalogAdmin() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(isEdit);
   const [notFound, setNotFound] = useState(false);
+  // #379: a failed load stays in place, with Retry (#352) — not a toast over an empty form.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -125,6 +129,7 @@ export default function CatalogAdmin() {
     let active = true;
     setLoading(true);
     setNotFound(false);
+    setLoadFailed(false);
     catalogService.getCatalogEntry(uid)
       .then(entry => {
         if (!active) return;
@@ -140,13 +145,12 @@ export default function CatalogAdmin() {
         if (err instanceof CatalogNotFoundError) {
           setNotFound(true);
         } else {
-          setToastMessage('Could not load the catalog entry.');
-          setTimeout(() => setToastMessage(null), 2500);
+          setLoadFailed(true);
         }
         setLoading(false);
       });
     return () => { active = false; };
-  }, [uid]);
+  }, [uid, reloadToken]);
 
   // Autosave (19.6) via the shared useAutosave engine (story 19.7). The FIRST non-empty
   // change in create mode lazily POSTs a draft, then we switch to edit mode (navigate
@@ -255,6 +259,13 @@ export default function CatalogAdmin() {
   if (isEdit && loading) {
     return <Page width="content"><PageTitle className="sr-only">Catalog entry</PageTitle><p className="text-text-subtle">Loading…</p></Page>;
   }
+  if (isEdit && loadFailed) {
+    return (
+      <Page width="content" title="Catalog entry" back={{ label: 'Manage the Catalog', to: '/catalog/manage' }}>
+        <LoadFailed failed onRetry={() => setReloadToken(t => t + 1)}>Couldn't load the catalog entry.</LoadFailed>
+      </Page>
+    );
+  }
   if (isEdit && notFound) {
     return (
       <Page width="content" title="Catalog entry not found" back={{ label: 'Manage the Catalog', to: '/catalog/manage' }}>
@@ -262,11 +273,6 @@ export default function CatalogAdmin() {
       </Page>
     );
   }
-
-  const showToast = (message: string) => {
-    setToastMessage(message);
-    setTimeout(() => setToastMessage(null), 2500);
-  };
 
   const setField = <K extends keyof CreateCatalogDTO>(key: K, value: CreateCatalogDTO[K]) => {
     setForm(prev => ({ ...prev, [key]: value }));
@@ -309,7 +315,7 @@ export default function CatalogAdmin() {
         };
       });
     } catch {
-      showToast('Auto-fill unavailable at the moment.');
+      toast.error("Couldn't auto-fill the metadata. Try again later.");
     } finally {
       setMetadataLoading(false);
     }
@@ -338,24 +344,24 @@ export default function CatalogAdmin() {
         const a = (form.artist || '').trim();
         setConflictMessage(a ? `A "${t}" by ${a} is already published in the Catalog.` : `A "${t}" is already published in the Catalog.`);
       } else {
-        showToast('Could not publish the catalog entry.');
+        toast.error("Couldn't publish the catalog entry. Try again.");
       }
       setPublishing(false);
     }
   };
 
-  // Delete the entry being edited (curator). A 404 (already gone) is treated as done.
+  // Delete the entry being edited (curator). A 404 (already gone) is treated as done. #379: a
+  // failure rejects, so it shows in the window, which stays open for a retry (#352).
   const handleDelete = async () => {
-    if (!uid || deleting) return;
+    if (!uid) return;
     setDeleting(true);
     try {
       await catalogService.deleteCatalogEntry(uid);
       navigate('/catalog/manage');
     } catch (err) {
       if (err instanceof CatalogNotFoundError) { navigate('/catalog/manage'); return; }
-      showToast('Could not delete the catalog entry.');
       setDeleting(false);
-      setDeleteOpen(false);
+      throw err;
     }
   };
 
@@ -543,11 +549,11 @@ export default function CatalogAdmin() {
           cancelText="Cancel"
           isDangerous
           onConfirm={handleDelete}
-          onCancel={() => { if (!deleting) setDeleteOpen(false); }}
+          onCancel={() => setDeleteOpen(false)}
+          errorMessage="Couldn't delete the catalog entry."
         />
       )}
 
-      <Toast message={toastMessage} />
     </Page>
   );
 }

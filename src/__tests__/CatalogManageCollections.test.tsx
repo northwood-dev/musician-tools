@@ -5,6 +5,7 @@ import CatalogManage from '../pages/CatalogManage';
 import { useAuth } from '../contexts/AuthContext';
 import { catalogService } from '../services/catalogService';
 import { ROUTER_FUTURE } from '../routerFuture';
+import { ToastProvider } from '../contexts/ToastProvider';
 
 // Story 20.2 — the Collections tab of the curator hub (/catalog/manage?tab=collections).
 jest.mock('../contexts/AuthContext', () => ({ useAuth: jest.fn() }));
@@ -20,13 +21,15 @@ const cat = catalogService as jest.Mocked<typeof catalogService>;
 // StrictMode so the fetch effect's double-mount can't regress (lesson from 19.4).
 const renderCollectionsTab = () => render(
   <StrictMode>
-    <MemoryRouter future={ROUTER_FUTURE} initialEntries={['/catalog/manage?tab=collections']}>
-      <Routes>
-        <Route path="/catalog/manage" element={<CatalogManage />} />
-        <Route path="/catalog/manage/collections/:uid" element={<div>compose-marker</div>} />
-        <Route path="/" element={<div>home-marker</div>} />
-      </Routes>
-    </MemoryRouter>
+    <ToastProvider>
+      <MemoryRouter future={ROUTER_FUTURE} initialEntries={['/catalog/manage?tab=collections']}>
+        <Routes>
+          <Route path="/catalog/manage" element={<CatalogManage />} />
+          <Route path="/catalog/manage/collections/:uid" element={<div>compose-marker</div>} />
+          <Route path="/" element={<div>home-marker</div>} />
+        </Routes>
+      </MemoryRouter>
+    </ToastProvider>
   </StrictMode>
 );
 
@@ -52,6 +55,17 @@ test('New collection creates it and navigates to the composer', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'New collection' }));
   await screen.findByText('compose-marker');
   expect(cat.createCollection).toHaveBeenCalledWith('Jazz');
+});
+
+// #379: a failed create is the red toast (#352), and the name stays to retry.
+test('a failed New collection says so in the error toast and keeps the name', async () => {
+  cat.createCollection.mockRejectedValue(new Error('500'));
+  renderCollectionsTab();
+  await screen.findByText('Rock 90s');
+  fireEvent.change(screen.getByLabelText('New collection name'), { target: { value: 'Jazz' } });
+  fireEvent.click(screen.getByRole('button', { name: 'New collection' }));
+  expect((await screen.findByText("Couldn't create the collection. Try again.")).closest('[role="alert"]')).not.toBeNull();
+  expect(screen.getByLabelText('New collection name')).toHaveValue('Jazz');
 });
 
 test('empty state when there are no collections', async () => {
