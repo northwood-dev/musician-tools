@@ -95,7 +95,7 @@ test('a failed mark shows the error and no notes', async () => {
 
   fireEvent.click(await screen.findByRole('button', { name: 'Mark as played' }));
 
-  await screen.findByText('Error while marking as played');
+  expect((await screen.findByText("Couldn't mark the song as played on Guitar.")).closest('[role="alert"]')).not.toBeNull();
   expect(notes()).toEqual([]);
 });
 
@@ -207,7 +207,7 @@ describe('#350: the selection bar', () => {
 
     fireEvent.click(button);
 
-    await screen.findByText('Error while updating songs');
+    expect((await screen.findByText("Couldn't mark 3 songs as played on Guitar. They are still selected.")).closest('[role="alert"]')).not.toBeNull();
     expect(notes()).toEqual([]);
   });
 
@@ -220,7 +220,7 @@ describe('#350: the selection bar', () => {
 
     fireEvent.click(button);
 
-    await screen.findByText('Error while updating songs: 1 of 3 marked as played on Guitar, the others are still selected.');
+    expect((await screen.findByText("Couldn't mark 2 of 3 songs as played on Guitar. They are still selected.")).closest('[role="alert"]')).not.toBeNull();
     expect(notes()).toEqual([]);
     // One was recorded: its Last played shows it, and it leaves the selection so a retry can't
     // mark it twice. Two and Three wait for the retry.

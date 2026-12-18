@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import CatalogCollectionCompose from '../pages/CatalogCollectionCompose';
-import { GlobalToastProvider } from '../contexts/GlobalToastProvider';
+import { ToastProvider } from '../contexts/ToastProvider';
 import { useAuth } from '../contexts/AuthContext';
 import { catalogService, CollectionNotFoundError } from '../services/catalogService';
 import { ROUTER_FUTURE } from '../routerFuture';
@@ -310,13 +310,13 @@ function ComposePage() {
 
 const renderAbandonableCompose = () => render(
   <StrictMode>
-    <GlobalToastProvider>
+    <ToastProvider>
       <MemoryRouter future={ROUTER_FUTURE} initialEntries={['/catalog/manage/collections/col1']}>
         <Routes>
           <Route path="/catalog/manage/collections/:uid" element={<ComposePage />} />
         </Routes>
       </MemoryRouter>
-    </GlobalToastProvider>
+    </ToastProvider>
   </StrictMode>
 );
 

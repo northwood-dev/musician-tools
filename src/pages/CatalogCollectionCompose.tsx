@@ -15,8 +15,8 @@ import { Field } from '../components/Field';
 import { SectionTitle } from '../components/Section';
 import { useRowSelection } from '../hooks/useRowSelection';
 import { runBounded, BatchSkippedError } from '../utils/runBounded';
-import { useGlobalToast } from '../contexts/GlobalToastContext';
-import { describeAbandonedWork, worthReporting } from '../hooks/useBulkAddToSonglist';
+import { useToast } from '../contexts/ToastContext';
+import { abandonedTone, describeAbandonedWork, worthReporting } from '../hooks/useBulkAddToSonglist';
 import { Combobox } from '../components/Combobox';
 import { BulkRecap } from '../components/BulkRecap';
 import { Page, PageTitle } from '../components/Page';
@@ -95,7 +95,7 @@ export default function CatalogCollectionCompose() {
   const [removeRecap, setRemoveRecap] = useState<RemoveRecap | null>(null);
   const mountedRef = useRef(true);
   const batchAbortRef = useRef<AbortController | null>(null);
-  const { showGlobalToast } = useGlobalToast();
+  const toast = useToast();
 
   useEffect(() => {
     mountedRef.current = true;
@@ -215,10 +215,11 @@ export default function CatalogCollectionCompose() {
         const failed = uids.length - removed.length - skipped;
         // Speaks on failures too: a failed removal may have reached the server.
         if (worthReporting(removed.length, failed)) {
-          showGlobalToast(describeAbandonedWork({
+          const work = {
             what: 'songs were being removed from the collection',
             landed: removed.length, skipped, failed,
-          }));
+          };
+          toast[abandonedTone(work)](describeAbandonedWork(work));
         }
         return;
       }

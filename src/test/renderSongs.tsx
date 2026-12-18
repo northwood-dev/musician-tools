@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import Songs from '../pages/Songs';
 import { DATA_ROUTER_FUTURE, PROVIDER_FUTURE } from '../routerFuture';
+import { ToastProvider } from '../contexts/ToastProvider';
 
 // Story 18.2 — the Songs page now uses useBlocker + useParams, so it must be rendered
 // inside a DATA router (createMemoryRouter), not <MemoryRouter>, with the same 3 song
@@ -23,6 +24,7 @@ export function renderSongs(initialPath = '/songs', { strict = true } = {}) {
     ],
     { initialEntries: [initialPath], future: DATA_ROUTER_FUTURE },
   );
-  const tree = <RouterProvider router={router} future={PROVIDER_FUTURE} />;
+  // #352: the page's toasts come from the app's toast system, mounted above the router.
+  const tree = <ToastProvider><RouterProvider router={router} future={PROVIDER_FUTURE} /></ToastProvider>;
   return { ...render(strict ? <StrictMode>{tree}</StrictMode> : tree), router };
 }

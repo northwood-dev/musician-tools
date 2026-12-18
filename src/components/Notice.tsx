@@ -64,7 +64,9 @@ export function Notice({
 }) {
   const body = (
     <>
-      <div className={cn('min-w-0 flex-1', bodyClassName)}>{children}</div>
+      {/* #352: next to the ✕ (a 36 px round pulled in by 4 px each side), the first line sits
+          at the ✕'s centre, not 4 px above it. Multi-line messages keep their top alignment. */}
+      <div className={cn('min-w-0 flex-1', onDismiss && !action && variant === 'box' && 'py-inside-xs', bodyClassName)}>{children}</div>
       {action && <div className="shrink-0">{action}</div>}
       {onDismiss && <CloseButton label={dismissLabel} onClick={onDismiss} tone="inherit" className="-my-between-xs" />}
     </>

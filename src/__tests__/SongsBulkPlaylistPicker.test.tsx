@@ -128,7 +128,7 @@ describe('#47: closing the picker without adding clears its checkmarks', () => {
     fireEvent.click(addButton());
 
     // In the window: the page's banner would sit under it (#360).
-    expect(await within(playlistWindow()!).findByText('Could not add to playlists. Try again.')).toBeInTheDocument();
+    expect(await within(playlistWindow()!).findByText("Couldn't add to the playlists. Try again.")).toBeInTheDocument();
     expect(isPicked('Warmups')).toBe(true);
   });
 });
@@ -341,7 +341,7 @@ describe('#360: a playlist created from the window', () => {
     mockedPlaylists.createPlaylist.mockRejectedValue(new Error('boom'));
     await typeName('Jazz night');
 
-    expect(await within(playlistWindow()!).findByText('Could not create playlist')).toBeInTheDocument();
+    expect(await within(playlistWindow()!).findByText("Couldn't create the playlist.")).toBeInTheDocument();
     expect(within(playlistWindow()!).queryByRole('checkbox', { name: /^Jazz night/ })).toBeNull();
   });
 });

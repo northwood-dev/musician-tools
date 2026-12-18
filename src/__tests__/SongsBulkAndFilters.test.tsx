@@ -132,7 +132,7 @@ describe('#96: Set instrument refuses empty input and fails cleanly', () => {
 
     await setInstrument('Bass');
 
-    expect(await screen.findByText('Could not set the instrument')).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't set the instrument. The songs are still selected.")).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Instrument to add' })).toHaveTextContent('Bass');
     expect(screen.getByText(/1 song selected/)).toBeInTheDocument();
     expect(screen.getByText('Alpha')).toBeInTheDocument(); // still without an instrument
@@ -184,7 +184,7 @@ describe('#71 review: Set instrument panel', () => {
 
     await setInstrument('Bass');
 
-    expect(await screen.findByText('Some selected songs no longer exist. Reload the songlist.')).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't set the instrument: some selected songs no longer exist. Reload the songlist.")).toBeInTheDocument();
   });
 
   test('when every selected song already had it, the message says so', async () => {
@@ -409,6 +409,50 @@ describe('#350: Delete selected still clears the selection', () => {
     await waitFor(() => expect(mockedSongs.deleteSong).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByText(/songs? selected/)).not.toBeInTheDocument());
     expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
+  });
+});
+
+// #352: the window is in the top layer — an error written to the page behind it was invisible.
+describe('#352: a failed Delete selected shows its error in the window', () => {
+  beforeEach(() => { jest.spyOn(console, 'error').mockImplementation(() => {}); });
+  afterEach(() => { jest.restoreAllMocks(); });
+
+  test('nothing deleted: the window stays open with its error, the songs stay listed and selected', async () => {
+    mockedSongs.deleteSong.mockRejectedValue(new Error('500'));
+    renderSongs();
+    await selectSong('Alpha');
+    await selectSong('Beta');
+
+    await bulkAction('Delete selected');
+    const dialog = await screen.findByRole('dialog', { name: 'Delete 2 songs' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't delete every song. The ones left are still selected.");
+    expect(screen.getByRole('dialog', { name: 'Delete 2 songs' })).toBeInTheDocument();
+    expect(screen.getByText('2 songs selected')).toBeInTheDocument();
+  });
+
+  test('half way: the deleted song leaves, the other stays selected, and a retry deletes only it', async () => {
+    mockedSongs.deleteSong.mockImplementation(async uid => { if (uid === 'song-b') throw new Error('500'); });
+    renderSongs();
+    await selectSong('Alpha');
+    await selectSong('Beta');
+
+    await bulkAction('Delete selected');
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
+
+    // The window now counts the one left, and says what failed.
+    const dialog = await screen.findByRole('dialog', { name: 'Delete 1 song' });
+    expect(within(dialog).getByRole('alert')).toHaveTextContent("Couldn't delete every song.");
+    expect(screen.queryByRole('checkbox', { name: /Alpha/ })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: /Beta/ })).toBeChecked();
+
+    mockedSongs.deleteSong.mockClear();
+    mockedSongs.deleteSong.mockResolvedValue(undefined);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(mockedSongs.deleteSong).toHaveBeenCalledTimes(1);
+    expect(mockedSongs.deleteSong).toHaveBeenCalledWith('song-b');
   });
 });
 

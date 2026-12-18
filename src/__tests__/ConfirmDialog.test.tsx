@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 
 test('renders title/message and triggers confirm/cancel', async () => {
@@ -65,4 +65,55 @@ test('the confirmation is named by its title, starts on Cancel, and has a ✕ th
 test('closed: nothing rendered', () => {
   render(<ConfirmDialog isOpen={false} title="T" message="M" onConfirm={() => {}} onCancel={() => {}} />);
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+// #352: the window is in the top layer, so an error written to the page behind it can't be seen.
+describe('a confirm that fails', () => {
+  const renderFailing = (onConfirm: () => Promise<void>, isOpen = true) => {
+    const props = {
+      title: 'Delete song', message: 'Are you sure?', confirmText: 'Delete', onConfirm,
+      onCancel: jest.fn(), errorMessage: "Couldn't delete the song.",
+    };
+    const utils = render(<ConfirmDialog isOpen={isOpen} {...props} />);
+    return { ...utils, rerenderOpen: (open: boolean) => utils.rerender(<ConfirmDialog isOpen={open} {...props} />) };
+  };
+
+  beforeEach(() => { jest.spyOn(console, 'error').mockImplementation(() => {}); });
+  afterEach(() => { jest.restoreAllMocks(); });
+
+  test('shows its error inside the window, as an alert, and the window stays open for a retry', async () => {
+    const onConfirm = jest.fn().mockRejectedValueOnce(new Error('500')).mockResolvedValueOnce(undefined);
+    renderFailing(onConfirm);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    const error = await screen.findByRole('alert');
+    expect(error).toHaveTextContent("Couldn't delete the song.");
+    expect(screen.getByRole('dialog', { name: 'Delete song' })).toContainElement(error);
+
+    // A retry clears the error while it runs, and a success leaves none.
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
+  test('a second press while the action runs does not fire it twice', async () => {
+    let resolve!: () => void;
+    const onConfirm = jest.fn(() => new Promise<void>(r => { resolve = r; }));
+    renderFailing(onConfirm);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    await act(async () => { resolve(); });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(onConfirm).toHaveBeenCalledTimes(2);
+  });
+
+  test('a window reopened after a failure starts without the old error', async () => {
+    const { rerenderOpen } = renderFailing(jest.fn().mockRejectedValue(new Error('500')));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await screen.findByRole('alert');
+    rerenderOpen(false);
+    rerenderOpen(true);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
 });

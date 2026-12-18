@@ -130,7 +130,7 @@ function PlaylistPicks({ playlists, playlistsLoadStatus, onRetryPlaylists, disab
         setTicked(prev => (prev.includes(created.uid) ? prev : [...prev, created.uid]));
         setFilter('');
       } else {
-        setFailure('Could not create playlist');
+        setFailure("Couldn't create the playlist.");
       }
     } finally {
       creatingRef.current = false;
@@ -140,7 +140,7 @@ function PlaylistPicks({ playlists, playlistsLoadStatus, onRetryPlaylists, disab
 
   const add = async () => {
     setFailure(null);
-    if (!(await onAdd(ticked))) setFailure('Could not add to playlists. Try again.');
+    if (!(await onAdd(ticked))) setFailure("Couldn't add to the playlists. Try again.");
   };
 
   return (

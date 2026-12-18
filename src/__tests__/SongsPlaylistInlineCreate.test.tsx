@@ -158,7 +158,7 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
     expect(await screen.findByTitle('Jazz')).toBeInTheDocument();
     await settle();
     expect(screen.getByTitle('Jazz')).toBeInTheDocument(); // still there after the reseed
-    expect(screen.queryByText('Could not create playlist')).not.toBeInTheDocument();
+    expect(screen.queryByText("Couldn't create the playlist.")).not.toBeInTheDocument();
   });
 
   test('a 409 whose add fails shows no chip, says so, and lists the playlist for a retry', async () => {
@@ -171,7 +171,7 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
 
     await user.click(await screen.findByText('Create playlist "Jazz"'));
 
-    expect(await screen.findByText('Could not update playlist')).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't update the playlist.")).toBeInTheDocument();
     expect(screen.queryByTitle('Jazz')).not.toBeInTheDocument();
     // The list closed on the pick (#313); reopened, it offers the playlist for a retry.
     await user.clear(screen.getByPlaceholderText(PLACEHOLDER));
@@ -185,7 +185,7 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
 
     await user.click(await screen.findByText('Create playlist "Jazz"'));
 
-    expect(await screen.findByText('Could not create playlist')).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't create the playlist.")).toBeInTheDocument();
     expect(mockedPlaylistService.addSongToPlaylist).not.toHaveBeenCalled();
     expect(screen.queryByTitle('Jazz')).not.toBeInTheDocument();
   });
@@ -218,7 +218,7 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
 
     await user.click(await screen.findByText('Create playlist "Jazz"'));
 
-    expect(await screen.findByText('Could not create playlist')).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't create the playlist.")).toBeInTheDocument();
     expect(screen.queryByTitle('Jazz')).not.toBeInTheDocument(); // no playlist chip added
   });
 
@@ -301,7 +301,7 @@ describe('Songs — create a playlist on the fly (story 10.2)', () => {
 
       await user.click(await screen.findByRole('option', { name: 'Keep' }));
 
-      expect(await screen.findByText('Could not update playlist')).toBeInTheDocument();
+      expect(await screen.findByText("Couldn't update the playlist.")).toBeInTheDocument();
       expect(screen.queryByTitle('Keep')).not.toBeInTheDocument();
     });
   });
