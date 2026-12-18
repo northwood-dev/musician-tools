@@ -49,12 +49,16 @@ interface ComboboxProps {
   'aria-describedby'?: string;
   'aria-invalid'?: boolean | 'true' | 'false';
   placeholder?: string;
+  // Off on a field that filters the user's own names (#370): the browser underlines them in red.
+  spellCheck?: boolean;
   disabled?: boolean;
   className?: string;
   // The list's accessible name ("Entry 1 suggestions"), when the field's own isn't enough.
   listLabel?: string;
   onFocus?: (event: FocusEvent<HTMLInputElement>) => void;
   onBlur?: (event: FocusEvent<HTMLInputElement>) => void;
+  // After the brick's own keys: Escape has already closed the list (#370 puts the name back).
+  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
 }
 
 export function Combobox({ value, onValueChange, options, onPick, openOnFocus = false, emptyMessage, className, listLabel, onFocus, ...field }: ComboboxProps) {
@@ -104,7 +108,7 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
       />
       {/* A list with nothing to show is never drawn. */}
       {hasContent && (
-      <Ariakit.ComboboxPopover aria-label={listLabel} gutter={4} sameWidth portal unmountOnHide className="z-50 max-h-96 overflow-y-auto p-inside-sm listbox-surface">
+      <Ariakit.ComboboxPopover aria-label={listLabel} gutter={4} sameWidth portal unmountOnHide className="z-50 max-h-96 overflow-y-auto overflow-x-hidden p-inside-sm listbox-surface">
         {runsOf(options).map((run, r) => {
           const items = run.options.map((option, i) => (
             <Ariakit.ComboboxItem
@@ -118,7 +122,8 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
               )}
               onClick={() => onPick(option)}
             >
-              {option.label}
+              {/* A long name ends in "…" at the list's width, never a sideways scroll (#370). */}
+              <span className="min-w-0 truncate">{option.label}</span>
               {option.suffix}
             </Ariakit.ComboboxItem>
           ));

@@ -86,3 +86,30 @@ test('the sidebar toggles hold the sidebar icon; collapse comes before the Filte
   const title = screen.getByRole('heading', { name: 'Filters' });
   expect(collapse.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
+
+// #370: a filter restored from the browser on a playlist that no longer exists is dropped once
+// the playlists are loaded: the field read "All playlists" over "No songs match your filters".
+// A playlist that does exist keeps its filter.
+describe('the restored playlist filter', () => {
+  const { playlistService } = jest.requireMock('../services/playlistService');
+  beforeEach(() => { localStorage.clear(); });
+  // The page loads the playlists twice under StrictMode: every load gives the same answer.
+  afterEach(() => { playlistService.getAllPlaylists.mockResolvedValue([]); });
+
+  test('is dropped when its playlist is gone', async () => {
+    localStorage.setItem('songsPlaylistFilter', 'gone');
+    playlistService.getAllPlaylists.mockResolvedValue([{ uid: 'p1', name: 'Gig', songUids: [] }]);
+    renderSongs();
+    await waitFor(() => expect(localStorage.getItem('songsPlaylistFilter')).toBe(''));
+    expect(await screen.findByText('Alpha')).toBeInTheDocument();
+  });
+
+  test('is kept when its playlist exists', async () => {
+    localStorage.setItem('songsPlaylistFilter', 'p1');
+    playlistService.getAllPlaylists.mockResolvedValue([{ uid: 'p1', name: 'Gig', songUids: ['song-1'] }]);
+    renderSongs();
+    const field = await screen.findByRole('combobox', { name: 'Filter by playlist' });
+    await waitFor(() => expect(field).toHaveValue('Gig'));
+    expect(localStorage.getItem('songsPlaylistFilter')).toBe('p1');
+  });
+});

@@ -325,6 +325,13 @@ function Songs() {
     const saved = typeof window !== 'undefined' ? window.localStorage.getItem('songsPlaylistFilter') : null;
     return saved ? saved : '';
   });
+  // The filter is restored from the browser, so it can name a playlist that no longer exists
+  // (deleted, another account): the field would read "All playlists" over an empty list (#370).
+  // Only once the playlists are loaded, as for the selection (#33).
+  useEffect(() => {
+    if (playlistsLoadStatus !== 'loaded' || !playlistFilter) return;
+    if (!playlists.some(p => p.uid === playlistFilter)) setPlaylistFilter('');
+  }, [playlistsLoadStatus, playlists, playlistFilter]);
   const [playlistAccordionOpen, setPlaylistAccordionOpen] = useState<boolean>(() => {
     const saved = typeof window !== 'undefined' ? window.localStorage.getItem('songsPlaylistAccordionOpen') : null;
     return saved === 'false' ? false : true;
@@ -2353,6 +2360,8 @@ function Songs() {
           setLanguageAccordionOpen={setLanguageAccordionOpen}
           languageFilterOptions={languageFilterOptions}
           playlists={playlists}
+          playlistsLoadStatus={playlistsLoadStatus}
+          onRetryPlaylists={() => { void loadPlaylists(); }}
           selectionBar={selectionBar}
           myInstruments={myInstruments}
           instrumentTypeOptions={instrumentTypeOptions}

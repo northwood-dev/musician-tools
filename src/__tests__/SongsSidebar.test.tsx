@@ -1,4 +1,5 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { useState } from 'react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import SongsSidebar, { type SongsSidebarProps } from '../components/SongsSidebar';
 
 function makeProps(overrides: Partial<SongsSidebarProps> = {}): SongsSidebarProps {
@@ -83,6 +84,8 @@ function makeProps(overrides: Partial<SongsSidebarProps> = {}): SongsSidebarProp
 
     // Data
     playlists: [],
+    playlistsLoadStatus: 'loaded',
+    onRetryPlaylists: jest.fn(),
     myInstruments: [],
     instrumentTypeOptions: [],
     tuningFilterOptions: [],
@@ -158,4 +161,87 @@ test('a module that filters shows "Clear", named after it, which clears that mod
   expect(props.clearTechniqueFilters).toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Clear Playlist' }));
   expect(props.setPlaylistFilter).toHaveBeenCalledWith('');
+});
+
+// #370: "Filter by playlist" is a field you type in, not a menu of every playlist.
+const PLAYLISTS = [
+  { uid: 'p1', name: 'Gig Friday' },
+  { uid: 'p2', name: 'Jazz standards' },
+  { uid: 'p3', name: 'Gig Saturday' },
+];
+function PlaylistHarness(overrides: Partial<SongsSidebarProps>) {
+  const [playlistFilter, setPlaylistFilter] = useState(overrides.playlistFilter ?? '');
+  return <SongsSidebar {...makeProps({
+    playlistAccordionOpen: true, playlists: PLAYLISTS, ...overrides, playlistFilter, setPlaylistFilter,
+  })} />;
+}
+const playlistField = () => screen.getByRole('combobox', { name: 'Filter by playlist' });
+const openList = async () => { await act(async () => { playlistField().focus(); }); };
+const typeIn = async (text: string) => {
+  await act(async () => { fireEvent.change(playlistField(), { target: { value: text } }); });
+};
+const optionNames = () => screen.queryAllByRole('option').map(o => o.textContent);
+
+test('the playlist filter reads "All playlists" with none chosen, and the chosen name otherwise', () => {
+  const { unmount } = render(<PlaylistHarness />);
+  expect(playlistField()).toHaveValue('');
+  expect(playlistField()).toHaveAttribute('placeholder', 'All playlists');
+  unmount();
+  render(<PlaylistHarness playlistFilter="p2" />);
+  expect(playlistField()).toHaveValue('Jazz standards');
+});
+
+test('a click lists every playlist; typing narrows it; a pick filters and shows its name', async () => {
+  render(<PlaylistHarness />);
+  await openList();
+  expect(optionNames()).toEqual(['Gig Friday', 'Jazz standards', 'Gig Saturday']);
+  await typeIn('gig');
+  expect(optionNames()).toEqual(['Gig Friday', 'Gig Saturday']);
+  await act(async () => { fireEvent.click(screen.getByRole('option', { name: 'Gig Saturday' })); });
+  expect(playlistField()).toHaveValue('Gig Saturday');
+  // Filtering, the module shows its Clear, which goes back to all.
+  fireEvent.click(screen.getByRole('button', { name: 'Clear Playlist' }));
+  expect(playlistField()).toHaveValue('');
+});
+
+test('leaving the field, or Escape, without a pick puts the chosen name back', async () => {
+  render(<PlaylistHarness playlistFilter="p1" />);
+  await openList();
+  await typeIn('jaz');
+  await act(async () => { playlistField().blur(); });
+  expect(playlistField()).toHaveValue('Gig Friday');
+
+  await openList();
+  await typeIn('jaz');
+  // One Escape closes the list and puts the name back.
+  await act(async () => { fireEvent.keyDown(playlistField(), { key: 'Escape' }); });
+  expect(screen.queryByRole('listbox')).toBeNull();
+  expect(playlistField()).toHaveValue('Gig Friday');
+});
+
+test('the playlist list says why it is empty', async () => {
+  const { unmount } = render(<PlaylistHarness playlists={[]} />);
+  await openList();
+  expect(screen.getByText('No playlists yet')).toBeInTheDocument();
+  unmount();
+
+  render(<PlaylistHarness />);
+  await openList();
+  await typeIn('zzz');
+  expect(screen.getByText('No playlist matches')).toBeInTheDocument();
+});
+
+test('while the playlists load or after they failed, the list says so, with Retry', async () => {
+  const onRetryPlaylists = jest.fn();
+  render(<PlaylistHarness playlists={[]} playlistsLoadStatus="failed" onRetryPlaylists={onRetryPlaylists} />);
+  await openList();
+  const list = screen.getByRole('listbox');
+  fireEvent.click(within(list).getByRole('button', { name: /Retry/ }));
+  expect(onRetryPlaylists).toHaveBeenCalled();
+});
+
+// The names are the user's own: no red spell-check underline under them.
+test('the playlist filter has no spell check', () => {
+  render(<PlaylistHarness />);
+  expect(playlistField()).toHaveAttribute('spellcheck', 'false');
 });
