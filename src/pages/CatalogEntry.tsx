@@ -10,6 +10,7 @@ import AddAsInstrumentSelect from '../components/AddAsInstrumentSelect';
 import { useAddAsInstrument } from '../hooks/useAddAsInstrument';
 import { Page, PageTitle } from '../components/Page';
 import { Card } from '../components/Card';
+import { LoadFailed } from '../components/LoadFailed';
 
 // Read-only detail of a Catalog entry (story 19.3). Intrinsic fields only (DL-17) +
 // clickable streaming links. A deep-link to a removed/unknown entry shows a calm
@@ -36,6 +37,7 @@ export default function CatalogEntry() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0); // Retry after a failed load (#385)
 
   useEffect(() => {
     if (!uid) return;
@@ -52,7 +54,7 @@ export default function CatalogEntry() {
         setLoading(false);
       });
     return () => ctrl.abort();
-  }, [uid]);
+  }, [uid, reloadToken]);
 
   if (loading) {
     // The page keeps its one h1 while loading; the skeleton stands in for what we see.
@@ -73,11 +75,12 @@ export default function CatalogEntry() {
     );
   }
 
+  // #385: a failed load says what didn't load, with Retry, under the way back (#352).
   if (error || !entry) {
     return (
-      <Page width="content" title="Something went wrong">
-        <p className="text-text-muted">The entry could not be loaded. Please try again in a moment.</p>
-        <Link to="/catalog" className="btn-secondary mt-between-lg">Browse the Catalog</Link>
+      <Page width="content" back={{ label: 'Catalog', to: '/catalog' }}>
+        <PageTitle className="sr-only">Catalog entry</PageTitle>
+        <LoadFailed failed onRetry={() => setReloadToken(t => t + 1)}>Couldn't load the catalog entry.</LoadFailed>
       </Page>
     );
   }

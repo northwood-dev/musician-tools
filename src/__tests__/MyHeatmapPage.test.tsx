@@ -132,8 +132,18 @@ test('a failed load shows an error and no misleading grid', async () => {
 
   renderPage();
 
-  expect(await screen.findByText('Heatmap could not be loaded.')).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole('alert', { name: 'Loading error' })).toHaveTextContent("Couldn't load the heatmap."));
   expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+});
+
+// #385 / #352: the year's failed load has a Retry that works.
+test('Retry loads the heatmap again', async () => {
+  mockedService.getHeatmap.mockRejectedValueOnce(new Error('500'));
+  renderPage();
+  await screen.findByText("Couldn't load the heatmap.");
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByRole('grid', { name: `Practice heatmap ${YEAR}` })).toBeInTheDocument();
+  expect(screen.queryByText("Couldn't load the heatmap.")).toBeNull();
 });
 
 test('arrow keys move the roving focus between day cells (NFR6)', async () => {
@@ -503,7 +513,7 @@ test('a failed day detail shows an error, not misleading content', async () => {
   renderPage();
   fireEvent.click(await screen.findByLabelText(`${YEAR}-02-15 — no practice`));
 
-  expect(await screen.findByText('Day detail could not be loaded.')).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole('alert', { name: 'Day loading error' })).toHaveTextContent("Couldn't load this day."));
   expect(screen.queryByText(`No practice on ${YEAR}-02-15.`)).not.toBeInTheDocument();
 });
 
@@ -584,8 +594,25 @@ test('a failed plays fetch keeps the sessions and says so (partial failure)', as
   renderPage();
   fireEvent.click(await screen.findByLabelText(`${YEAR}-03-10 — no practice`));
 
-  expect(await screen.findByText('Plays could not be loaded.')).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole('alert', { name: 'Day loading error' })).toHaveTextContent("Couldn't load this day's plays."));
   expect(within(screen.getByRole('list', { name: 'Day sessions' })).getByText('Bass')).toBeInTheDocument();
+});
+
+// #385 / #352: one Retry reloads the whole day.
+test("the day's Retry loads it again", async () => {
+  mockedService.getAll.mockResolvedValue([
+    { uid: 's1', date: `${YEAR}-03-10`, instrumentType: 'Bass', items: [] },
+  ]);
+  mockedService.getDayPlays.mockRejectedValueOnce(new Error('Failed to fetch plays'));
+
+  renderPage();
+  fireEvent.click(await screen.findByLabelText(`${YEAR}-03-10 — no practice`));
+  await waitFor(() => expect(screen.getByRole('alert', { name: 'Day loading error' })).toHaveTextContent("Couldn't load this day's plays."));
+
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  await waitFor(() => expect(screen.getByRole('alert', { name: 'Day loading error' })).toBeEmptyDOMElement());
+  expect(mockedService.getDayPlays).toHaveBeenCalledTimes(2);
+  expect(within(await screen.findByRole('list', { name: 'Day sessions' })).getByText('Bass')).toBeInTheDocument();
 });
 
 test('a song shown as a session entry is not also re-listed under Played (4.1 dedup)', async () => {
@@ -630,7 +657,7 @@ test('a failed sessions fetch keeps the loaded plays and says so (the other part
   renderPage();
   fireEvent.click(await screen.findByLabelText(`${YEAR}-03-10 — no practice`));
 
-  expect(await screen.findByText('Sessions could not be loaded.')).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole('alert', { name: 'Day loading error' })).toHaveTextContent("Couldn't load this day's sessions."));
   expect(within(screen.getByRole('list', { name: 'Day plays' })).getByText('Money')).toBeInTheDocument();
 });
 

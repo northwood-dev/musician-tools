@@ -133,6 +133,17 @@ test('renders the name, description, count and members', async () => {
   expect(screen.getByText(/Zombie/)).toBeInTheDocument();
 });
 
+// #385 / #352: a failed load says what didn't load, with a Retry that works, under the way back.
+test('a failed load says so, with a Retry that loads the collection', async () => {
+  cat.getCollection.mockRejectedValueOnce(new Error('500'));
+  renderDetail();
+  expect((await screen.findByText("Couldn't load the collection.")).closest('[role="alert"]')).not.toBeNull();
+  expect(screen.getByRole('link', { name: 'Back to Catalog' })).toHaveAttribute('href', '/catalog');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByText('Rock 90s')).toBeInTheDocument();
+});
+
 test('a 404 shows a calm not-found panel', async () => {
   cat.getCollection.mockRejectedValue(new CollectionNotFoundError());
   renderDetail();

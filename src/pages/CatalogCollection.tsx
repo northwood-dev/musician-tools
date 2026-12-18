@@ -4,6 +4,7 @@ import { catalogService, CollectionNotFoundError } from '../services/catalogServ
 import type { CatalogCollectionDetail } from '../services/catalogService';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DetailPageSkeleton } from '../components/ListSkeleton';
+import { LoadFailed } from '../components/LoadFailed';
 import { AddSelectedButton } from '../components/AddSelectedButton';
 import { BulkActionBar } from '../components/BulkActionBar';
 import { RowSelectionCheckbox, SelectAllCheckbox } from '../components/SelectionCheckbox';
@@ -34,6 +35,7 @@ export default function CatalogCollection() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0); // Retry after a failed load (#385)
 
   const addAs = useAddAsInstrument();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -92,7 +94,7 @@ export default function CatalogCollection() {
         setLoading(false);
       });
     return () => ctrl.abort();
-  }, [uid]);
+  }, [uid, reloadToken]);
 
   const handleImport = async () => {
     if (!collection || importing || bulkAdd.running) return;
@@ -132,13 +134,21 @@ export default function CatalogCollection() {
     );
   }
 
-  if (notFound || error || !collection) {
+  if (notFound) {
     return (
-      <Page width="content" title={notFound ? 'Collection not found' : 'Something went wrong'}>
-        <p className="text-text-muted">
-          {notFound ? 'This collection no longer exists.' : 'The collection could not be loaded. Please try again in a moment.'}
-        </p>
+      <Page width="content" title="Collection not found">
+        <p className="text-text-muted">This collection no longer exists.</p>
         <Link to="/catalog" className="btn-secondary mt-between-lg">Browse the Catalog</Link>
+      </Page>
+    );
+  }
+
+  // #385: a failed load says what didn't load, with Retry, under the way back (#352).
+  if (error || !collection) {
+    return (
+      <Page width="content" back={{ label: 'Catalog', to: '/catalog' }}>
+        <PageTitle className="sr-only">Collection</PageTitle>
+        <LoadFailed failed onRetry={() => setReloadToken(t => t + 1)}>Couldn't load the collection.</LoadFailed>
       </Page>
     );
   }
