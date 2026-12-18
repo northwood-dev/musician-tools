@@ -459,6 +459,18 @@ function Songs() {
   // useBlocker doesn't fire a second "no title" popup on top of the delete (the leave
   // is intentional — the song is being removed). Read live in the blocker predicate.
   const deletingRef = useRef(false);
+  // Songs deleted from their form: a save still in flight for one, failing after, says nothing
+  // (the song is gone on purpose, #392).
+  const deletedUidsRef = useRef(new Set<string>());
+  // A failed save on the way out waits here until the form is gone, then is said (#392).
+  const leaveToastRef = useRef<string | null>(null);
+  const sayLeaveToast = () => {
+    if (leaveToastRef.current === null) return;
+    toast.error(leaveToastRef.current);
+    leaveToastRef.current = null;
+  };
+  useEffect(sayLeaveToast, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => sayLeaveToast, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const activeFilterState = {
     instrumentFilter,
@@ -1226,14 +1238,16 @@ function Songs() {
     deps: [form, editingUid, editBaselineJson, addBaselineJson],
     minVisibleMs: 500, // keep "Saving…" perceptible even on an instant (local) save
     unmount: 'flush', // add mode CAN create on unmount (quitter = garder — the created song is kept)
-    scheduleWhen: () =>
+    // Only on a form (#392 review): back on the list the page keeps the form's last state, and
+    // add mode would otherwise create it as a new song (or hit the duplicate guard) 1.2 s later.
+    scheduleWhen: () => page === 'form' && (
       editingUid === null
         ? !!form.title?.trim() && (addBaselineJson === null || JSON.stringify(form) !== addBaselineJson) // add: a title, and (if prefilled) a user change
-        : editBaselineJson === null || JSON.stringify(form) !== editBaselineJson, // edit: only when diverged
-    flushWhen: () =>
+        : editBaselineJson === null || JSON.stringify(form) !== editBaselineJson), // edit: only when diverged
+    flushWhen: () => page === 'form' && (
       editingUid === null
         ? !!(form.title?.trim() && JSON.stringify(form) !== (addBaselineJson ?? JSON.stringify(initialSong)))
-        : editBaselineJson !== null && JSON.stringify(form) !== editBaselineJson,
+        : editBaselineJson !== null && JSON.stringify(form) !== editBaselineJson),
     blockedStatus: () => {
       // Emptied title → clear the stale "Saved ✓" (nothing is persisted for a titleless form).
       if (!form.title?.trim()) return 'idle';
@@ -1291,14 +1305,21 @@ function Songs() {
     },
     // #390 / #392: the form is gone (any way out), so a lost change is said, naming the song as
     // typed. An emptied title ('idle') is the "This song has no title" window's business.
-    // The list and the form are one page: back on the list (or any other path), the form is gone.
-    isFormGone: () => !pathnameRef.current.startsWith('/songs/'),
-    onNotSavedAfterLeaving: (reason, f) => {
+    // The list and every song's form are one page: the form is gone once the path isn't its own
+    // (the list, another song, another page).
+    isFormGone: uid => pathnameRef.current !== (uid === null ? '/songs/new' : `/songs/${uid}`),
+    onNotSavedAfterLeaving: (reason, f, uid) => {
       if (reason !== 'conflict' && reason !== 'error') return;
+      if (uid !== null && deletedUidsRef.current.has(uid)) return;
       const name = songLabel({ title: f.title ?? '', artist: f.artist });
-      toast.error(reason === 'conflict'
+      const message = reason === 'conflict'
         ? `Couldn't save your changes to "${name}": this song is already in your songlist.`
-        : `Couldn't save your changes to "${name}".`);
+        : `Couldn't save your changes to "${name}".`;
+      // Said once the form is gone: a toast raised on the form's page goes with it (#387), and
+      // the browser's Back only leaves after this save, a moment later.
+      const formPath = uid === null ? '/songs/new' : `/songs/${uid}`;
+      if (!isMountedRef.current || pathnameRef.current !== formPath) toast.error(message);
+      else leaveToastRef.current = message;
     },
   });
 
@@ -1360,6 +1381,7 @@ function Songs() {
     const uid = editingUid;
     if (uid === null) return;
     await songService.deleteSong(uid);
+    deletedUidsRef.current.add(uid);
     setSongs(prev => prev.filter(s => s.uid !== uid));
   };
 
@@ -1367,18 +1389,26 @@ function Songs() {
   // (data-router), which — unlike the removed 17.2 custom guard — ALSO catches the
   // browser Back button / popstate. Block only when leaving the form (route change)
   // with an editing song and an empty title.
+  // #392: also with an edit not saved yet, whatever the way out ("← Songlist", Escape, a menu
+  // link, Back): it is saved first, then the leave goes on — and a save that doesn't go
+  // through is said (onNotSavedAfterLeaving). Back used to drop it without a word.
+  const hasUnsavedEdit = () => editBaselineJson !== null && JSON.stringify(form) !== editBaselineJson;
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       page === 'form' &&
       editingUid !== null &&
       formReady && // only a genuinely loaded edit session — never a loading/404 form
       !deletingRef.current && // a deliberate delete-then-navigate isn't a guarded leave
-      !form.title?.trim() &&
+      (!form.title?.trim() || hasUnsavedEdit()) &&
       currentLocation.pathname !== nextLocation.pathname,
   );
 
   useEffect(() => {
     if (blocker.state !== 'blocked') return;
+    if (form.title?.trim()) {
+      void flushAutoSave({ leaving: true }).then(() => blocker.proceed());
+      return;
+    }
     // Fresh titleless draft → delete it silently and let the navigation proceed;
     // a song with value → ask before leaving (the ConfirmDialog resolves the blocker).
     if (isFreshSong()) {
@@ -1403,9 +1433,7 @@ function Songs() {
   // Story 18.2: leave the form via the URL. Flush a pending (non-empty) edit first;
   // the empty-title case is handled by useBlocker (fires on this navigation).
   const backToList = async (): Promise<void> => {
-    // Saved first, so the list shows it; a save that doesn't go through is said
-    // (onNotSavedAfterLeaving, #390, #392), and one still running is said if it fails later.
-    await flushAutoSave({ leaving: true });
+    // An edit not saved yet is saved on the way (the leave guard above, #392).
     navigate('/songs');
   };
 
@@ -1845,6 +1873,7 @@ function Songs() {
       // title may be blank) doesn't pop a second "no title" dialog over this navigation.
       if (editingUid === uidToDelete) {
         deletingRef.current = true;
+        deletedUidsRef.current.add(uidToDelete);
         navigate('/songs');
       }
     } finally {

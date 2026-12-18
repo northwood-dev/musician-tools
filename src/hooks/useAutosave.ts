@@ -71,10 +71,11 @@ export interface UseAutosaveOptions<TForm> {
   // (flush({ leaving: true }), or the unmount save), or one still in flight when the user left.
   // Its status shows nowhere now, so the page says it (a toast, read on the page the user
   // arrives on, #387). Never called for 'busy'.
-  onNotSavedAfterLeaving?: (reason: NotSavedReason, form: TForm) => void;
-  // Is the form gone while the page stays mounted? (Songs: the list and the form are one
-  // page, so going back to the list unmounts nothing.) Default: only an unmount.
-  isFormGone?: () => boolean;
+  onNotSavedAfterLeaving?: (reason: NotSavedReason, form: TForm, uid: string | null) => void;
+  // Is the form of this record (the uid the save was for, null = a create) gone while the page
+  // stays mounted? (Songs: the list and every song's form are one page, so leaving one unmounts
+  // nothing.) Default: only an unmount.
+  isFormGone?: (uid: string | null) => boolean;
 }
 
 // Why a save didn't go through: a save still in flight, a block the page asked for (its
@@ -100,12 +101,17 @@ export function useAutosave<TForm>(opts: UseAutosaveOptions<TForm>): UseAutosave
   const savingRef = useRef(false);
   const mountedRef = useRef(true);
   // Every "not saved" goes through here, so one gone after the form is said (#392).
-  const notSaved = (reason: NotSavedReason, leaving: boolean): false => {
+  // `form` and `uid` are the save's own, read when it started: by the time a save in flight
+  // fails, the page may show another record.
+  const notSaved = (reason: NotSavedReason, leaving: boolean, form: TForm, uid: string | null): false => {
     const o = optsRef.current;
-    const gone = leaving || !mountedRef.current || (o.isFormGone?.() ?? false);
-    if (gone && reason !== 'busy') o.onNotSavedAfterLeaving?.(reason, o.form);
+    const gone = leaving || !mountedRef.current || (o.isFormGone?.(uid) ?? false);
+    if (gone && reason !== 'busy') o.onNotSavedAfterLeaving?.(reason, form, uid);
     return false;
   };
+  // A leaving flush already said how it went: the unmount right after doesn't save again (one
+  // leave, one try, one toast). Any change after it (the user stayed) clears it.
+  const leftRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clearTimer = () => {
     if (timerRef.current) {
@@ -116,11 +122,13 @@ export function useAutosave<TForm>(opts: UseAutosaveOptions<TForm>): UseAutosave
 
   const runSave = async (leaving = false): Promise<boolean> => {
     const o = optsRef.current;
-    if (savingRef.current) return notSaved('busy', leaving); // a create/update is already in flight
+    const form = o.form;
+    const uid = o.editingUid;
+    if (savingRef.current) return notSaved('busy', leaving, form, uid); // a create/update is already in flight
     const blocked = o.blockedStatus();
     if (blocked !== null) {
       if (blocked !== 'block') o.setSaveStatus(blocked);
-      return notSaved(blocked, leaving);
+      return notSaved(blocked, leaving, form, uid);
     }
     const snapshot = JSON.stringify(o.form);
     if (o.baseline !== null && snapshot === o.baseline) return true; // nothing changed
@@ -145,7 +153,7 @@ export function useAutosave<TForm>(opts: UseAutosaveOptions<TForm>): UseAutosave
     } catch (err) {
       const status = o.onError(err);
       o.setSaveStatus(status);
-      return notSaved(status, leaving);
+      return notSaved(status, leaving, form, uid);
     } finally {
       savingRef.current = false;
     }
@@ -155,6 +163,7 @@ export function useAutosave<TForm>(opts: UseAutosaveOptions<TForm>): UseAutosave
 
   const flush = async ({ leaving = false }: { leaving?: boolean } = {}): Promise<boolean> => {
     clearTimer(); // cancel the debounce so it can't fire a second, overlapping save
+    if (leaving) leftRef.current = true;
     if (!optsRef.current.flushWhen()) return true; // nothing to persist → not a failure
     return runSaveRef.current(leaving);
   };
@@ -164,6 +173,7 @@ export function useAutosave<TForm>(opts: UseAutosaveOptions<TForm>): UseAutosave
   // Debounced auto-persist. The deps array is provided by the page (stable length).
   const debounceMs = opts.debounceMs ?? 1200;
   useEffect(() => {
+    leftRef.current = false;
     if (!optsRef.current.scheduleWhen()) return;
     clearTimer();
     timerRef.current = setTimeout(() => { void runSaveRef.current(); }, debounceMs);
@@ -177,6 +187,7 @@ export function useAutosave<TForm>(opts: UseAutosaveOptions<TForm>): UseAutosave
     mountedRef.current = true; // StrictMode remounts
     return () => {
       mountedRef.current = false; // first: a save that fails from here on is said (#392)
+      if (leftRef.current) return;
       const o = optsRef.current;
       if (unmount === 'flush') {
         void flushRef.current();
