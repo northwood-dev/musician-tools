@@ -15,6 +15,7 @@ import { SectionTitle } from '../components/Section';
 import { cn } from '../utils/cn';
 import { plural } from '../utils/plural';
 import { useToast } from '../contexts/ToastContext';
+import { LoadFailed } from '../components/LoadFailed';
 
 // Non-punitive palette (FR18): empty days stay neutral, activity ramps green
 // (the heat-* tokens). No red, no streak counters, no guilt-tripping copy
@@ -49,10 +50,12 @@ function MyHeatmapPage() {
   const [dayPlays, setDayPlays] = useState<DayPlay[] | null>(null);
   const [dayFailed, setDayFailed] = useState(false);
   const [playsFailed, setPlaysFailed] = useState(false);
+  const [dayReloadToken, setDayReloadToken] = useState(0); // the day's Retry (#385)
   const [deleteSessionUid, setDeleteSessionUid] = useState<string | null>(null);
   const [deleteInFlight, setDeleteInFlight] = useState(false);
   const toast = useToast();
-  // Bumped after a deletion: the day's aggregate changed, the grid must refetch
+  // Bumped to refetch the grid: after a deletion (the day's aggregate changed) and by the failed
+  // load's Retry (#385). A deletion keeps the grid on screen meanwhile; Retry starts empty.
   const [heatmapVersion, setHeatmapVersion] = useState(0);
   // Songlist and topics, loaded once: day-detail entries show their live names
   // (#13, #16) — same as the Sessions history. Purely cosmetic: a load failure
@@ -126,7 +129,7 @@ function MyHeatmapPage() {
       else setPlaysFailed(true);
     })();
     return () => { cancelled = true; };
-  }, [selectedDate]);
+  }, [selectedDate, dayReloadToken]);
 
   const handleDeleteSession = async () => {
     if (!deleteSessionUid) return;
@@ -331,9 +334,11 @@ function MyHeatmapPage() {
             </div>
           </div>
 
+          {/* #385: says what didn't load, with Retry (#352); the year arrows stay usable. */}
+          <LoadFailed failed={failed} onRetry={() => { setDays(null); setHeatmapVersion(v => v + 1); }}>Couldn't load the heatmap.</LoadFailed>
           <div role="status" aria-label="Heatmap status" className="text-sm text-text-muted">
             {failed
-              ? 'Heatmap could not be loaded.'
+              ? null
               : days === null
                 ? 'Loading…'
                 : days.length === 0
@@ -425,16 +430,23 @@ function MyHeatmapPage() {
                 <span className="ml-between-sm text-sm font-normal text-text-muted">· {dayTotalMinutes} min</span>
               ) : null}
             </SectionTitle>
-            <div role="status" aria-label="Day detail status" className="text-sm text-text-muted">
+            {/* #385: one block, one Retry for the whole day (#352); what loaded stays shown. Only
+                claim a total loss when there is truly nothing to show. */}
+            <LoadFailed
+              failed={dayFailed || playsFailed}
+              onRetry={() => setDayReloadToken(t => t + 1)}
+              label="Day loading error"
+            >
               {dayFailed
-                // Loaded plays still render below — only claim a total loss
-                // when there is truly nothing to show
-                ? dayPlays !== null && dayPlays.length > 0
-                  ? 'Sessions could not be loaded.'
-                  : 'Day detail could not be loaded.'
-                : playsFailed
-                  ? 'Plays could not be loaded.'
-                  : daySessions === null || dayPlays === null
+                ? dayPlays !== null
+                  ? "Couldn't load this day's sessions."
+                  : "Couldn't load this day."
+                : "Couldn't load this day's plays."}
+            </LoadFailed>
+            <div role="status" aria-label="Day detail status" className="text-sm text-text-muted">
+              {dayFailed || playsFailed
+                ? null
+                : daySessions === null || dayPlays === null
                     ? 'Loading…'
                     : daySessions.length === 0 && dayPlays.length === 0
                       ? `No practice on ${selectedDate}.`

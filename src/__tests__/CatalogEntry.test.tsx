@@ -177,3 +177,15 @@ test('#367: "Add as" and Add to my songlist share a wrapping row, not a stretchi
   expect(row).toHaveClass('flex', 'flex-wrap', 'items-end');
   expect(row).not.toHaveClass('flex-col');
 });
+
+// #385 / #352: a failed load says what didn't load, with a Retry that works, under the way back.
+test('a failed load says so, with a Retry that loads the entry', async () => {
+  svc.getCatalogEntry.mockRejectedValueOnce(new Error('500'));
+  svc.getCatalogEntry.mockResolvedValue(ZOMBIE);
+  renderAt('a');
+  expect((await screen.findByText("Couldn't load the catalog entry.")).closest('[role="alert"]')).not.toBeNull();
+  expect(screen.getByRole('link', { name: 'Back to Catalog' })).toHaveAttribute('href', '/catalog');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByRole('heading', { name: 'Zombie' })).toBeInTheDocument();
+});
