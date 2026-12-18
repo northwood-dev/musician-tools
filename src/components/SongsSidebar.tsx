@@ -96,8 +96,13 @@ function PlaylistFilter({ playlists, loadStatus, onRetry, value, onValueChange }
         spellCheck={false}
         // Focused, the name is selected: typing replaces it rather than adding to it.
         onFocus={e => e.currentTarget.select()}
-        // Clicked again with the cursor already in (after a pick, or Escape): select it again.
-        onClick={e => { if (typing === null) e.currentTarget.select(); }}
+        // Pressed again with the cursor already in (after a pick, or Escape): select it again. On
+        // the press, not the click: Chrome puts the caret under the pointer after the click.
+        onMouseDown={e => {
+          if (typing !== null || document.activeElement !== e.currentTarget) return;
+          e.preventDefault();
+          e.currentTarget.select();
+        }}
         // Leaving without a pick, or Escape, puts the chosen name back: what is typed only searches.
         onBlur={() => setTyping(null)}
         onKeyDown={e => { if (e.key === 'Escape') setTyping(null); }}

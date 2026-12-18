@@ -254,8 +254,11 @@ test('a click in the field already focused selects the chosen name again', async
   await act(async () => { fireEvent.click(screen.getByRole('option', { name: 'Jazz standards' })); });
   const field = playlistField() as HTMLInputElement;
   field.setSelectionRange(field.value.length, field.value.length); // the caret at the end
-  await act(async () => { fireEvent.click(field); });
+  let caretMoves = true;
+  await act(async () => { caretMoves = fireEvent.mouseDown(field); });
+  expect(caretMoves).toBe(false); // the press doesn't put the caret under the pointer
   expect([field.selectionStart, field.selectionEnd]).toEqual([0, 'Jazz standards'.length]);
+  expect(field).toHaveAttribute('aria-expanded', 'true'); // and the list opens again
 });
 
 // A filter restored from the browser, its playlist not loaded yet: never "All playlists" over a

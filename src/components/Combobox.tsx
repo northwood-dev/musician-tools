@@ -59,10 +59,10 @@ interface ComboboxProps {
   onBlur?: (event: FocusEvent<HTMLInputElement>) => void;
   // After the brick's own keys: Escape has already closed the list (#370 puts the name back).
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
-  onClick?: (event: MouseEvent<HTMLInputElement>) => void;
+  onMouseDown?: (event: MouseEvent<HTMLInputElement>) => void;
 }
 
-export function Combobox({ value, onValueChange, options, onPick, openOnFocus = false, emptyMessage, className, listLabel, onFocus, ...field }: ComboboxProps) {
+export function Combobox({ value, onValueChange, options, onPick, openOnFocus = false, emptyMessage, className, listLabel, onFocus, onMouseDown, ...field }: ComboboxProps) {
   const [open, setOpen] = useState(false);
   // Open with nothing to show is closed: no empty list, aria-expanded false, Escape free.
   const hasContent = options.length > 0 || emptyMessage !== undefined;
@@ -86,6 +86,9 @@ export function Combobox({ value, onValueChange, options, onPick, openOnFocus = 
         className={cn('input-base', className)}
         autoComplete="off"
         onFocus={(e: FocusEvent<HTMLInputElement>) => { onFocus?.(e); if (openOnFocus) setOpen(true); }}
+        // A press opens the list too, also when the screen used it up (#370 selects the name
+        // there, which keeps Ariakit from opening it).
+        onMouseDown={(e: MouseEvent<HTMLInputElement>) => { onMouseDown?.(e); if (openOnFocus) setOpen(true); }}
         onKeyDownCapture={(e: KeyboardEvent<HTMLInputElement>) => {
           // One Escape closes one thing (#38): an Escape that closes the list is used up, so the
           // page's own Escape (#187: back to the Songlist) doesn't act on it too. In the capture
