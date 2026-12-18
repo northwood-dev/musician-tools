@@ -277,7 +277,7 @@ function PickedHarness({ initial = 'beatles' }: { initial?: string }) {
     <>
       <Combobox
         aria-label="Band"
-        picked={bands.find(b => b.value === pickedValue)?.label ?? ''}
+        pickedLabel={bands.find(b => b.value === pickedValue)?.label ?? ''}
         onSearchChange={setSearch}
         options={bands.filter(b => b.label.toLowerCase().includes(search.trim().toLowerCase()))}
         onPick={option => setPickedValue(option.value)}

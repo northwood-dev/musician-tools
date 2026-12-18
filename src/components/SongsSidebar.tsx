@@ -88,7 +88,7 @@ function PlaylistFilter({ playlists, loadStatus, onRetry, value, onValueChange }
         aria-label={label}
         placeholder={placeholder}
         className="text-sm"
-        picked={chosen}
+        pickedLabel={chosen}
         onSearchChange={setSearch}
         options={options}
         onPick={option => onValueChange(option.value)}

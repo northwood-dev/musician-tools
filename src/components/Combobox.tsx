@@ -63,16 +63,16 @@ interface CommonProps {
 //   typed only searches: the brick shows the name again on leaving, on Escape and after a pick,
 //   and selects it whenever it shows it to someone in the field (on entering, on a second press,
 //   after a pick), so typing replaces it. A long name ends in "…" at rest.
-type TextProps = { value: string; onValueChange: (text: string) => void; picked?: never; onSearchChange?: never };
-type PickedProps = { picked: string; onSearchChange: (search: string) => void; value?: never; onValueChange?: never };
+type TextProps = { value: string; onValueChange: (text: string) => void; pickedLabel?: never; onSearchChange?: never };
+type PickedProps = { pickedLabel: string; onSearchChange: (search: string) => void; value?: never; onValueChange?: never };
 type ComboboxProps = CommonProps & (TextProps | PickedProps);
 
-export function Combobox({ value, onValueChange, picked, onSearchChange, options, onPick, openOnFocus = false, emptyMessage, className, listLabel, onFocus, onBlur, ...field }: ComboboxProps) {
+export function Combobox({ value, onValueChange, pickedLabel, onSearchChange, options, onPick, openOnFocus = false, emptyMessage, className, listLabel, onFocus, onBlur, ...field }: ComboboxProps) {
   const [open, setOpen] = useState(false);
-  const isPicked = picked !== undefined;
+  const isPicked = pickedLabel !== undefined;
   // Picked mode: null at rest (the field shows the name), the typed search otherwise.
   const [typing, setTyping] = useState<string | null>(null);
-  const text = isPicked ? (typing ?? picked) : value;
+  const text = isPicked ? (typing ?? pickedLabel) : value;
   const setText = (next: string) => {
     if (isPicked) { setTyping(next); onSearchChange?.(next); } else onValueChange?.(next);
   };
@@ -83,14 +83,14 @@ export function Combobox({ value, onValueChange, picked, onSearchChange, options
   };
   const inputRef = useRef<HTMLInputElement>(null);
   const inField = () => inputRef.current !== null && document.activeElement === inputRef.current;
-  // Whenever the field shows the name to someone in it (after a pick, on Escape, a topic just
-  // created), the name is selected: typing replaces it. A pick left the caret at its end, and
-  // typing added to it ("Gig Fridayjaz", #372).
 
   // Open with nothing to show is closed: no empty list, aria-expanded false, Escape free.
   const hasContent = options.length > 0 || emptyMessage !== undefined;
   const shown = open && hasContent;
   const store = Ariakit.useComboboxStore({ value: text, setValue: setText, open: shown, setOpen });
+  // Whenever the field shows the name to someone in it (after a pick, on Escape, a topic just
+  // created), the name is selected: typing replaces it. A pick left the caret at its end, and
+  // typing added to it ("Gig Fridayjaz", #372).
   // Keyed on the value Ariakit has written in the field, a render after ours: selecting before
   // it lands, the caret would end up after the name again.
   const shownValue = Ariakit.useStoreState(store, 'value');

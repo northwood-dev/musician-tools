@@ -433,6 +433,23 @@ test('8.2: typing an unknown name offers "Create topic", which creates and selec
   await waitFor(() => expect(screen.getByLabelText('Entry 1')).toHaveValue('Sweep picking'));
 });
 
+// #372: a topic created from the field shows in it, selected, once created: typing replaces it.
+test('8.2: the topic created from the field shows in it, selected', async () => {
+  mockedTopicService.create.mockResolvedValue({ uid: 'new-topic-uid', name: 'Sweep picking', isSystem: false });
+  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
+  const input = await screen.findByLabelText('Entry 1') as HTMLInputElement;
+  await user.click(input);
+  await user.keyboard('Sweep picking');
+  // A pick that leaves the cursor in the field, as in Chrome (see #372 above).
+  await act(async () => {
+    fireEvent.click(within(screen.getByRole('listbox', { name: 'Entry 1 suggestions' })).getByRole('option', { name: 'Create topic "Sweep picking"' }));
+  });
+  await waitFor(() => expect(input).toHaveValue('Sweep picking'));
+  expect(input).toHaveFocus();
+  expect([input.selectionStart, input.selectionEnd]).toEqual([0, 'Sweep picking'.length]);
+});
+
 test('8.2: no "Create topic" option for a name that already matches a topic exactly', async () => {
   render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>); // default fixture: "Pentatonic scale"
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));

@@ -131,7 +131,7 @@ function EntryRefPicker({
         aria-label={`Entry ${index + 1}`}
         listLabel={`Entry ${index + 1} suggestions`}
         placeholder="Search a song or topic…"
-        picked={labelForRef(value)}
+        pickedLabel={labelForRef(value)}
         onSearchChange={setSearch}
         options={options}
         onPick={pick}
