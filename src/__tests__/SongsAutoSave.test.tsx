@@ -92,6 +92,49 @@ describe('Songs — auto-save (story 13.1)', () => {
     expect(updateSong).not.toHaveBeenCalled();
   });
 
+  // #390: leaving says what happened to the changes — and only when something was lost.
+  test('leaving with an emptied title shows the "no title" window and no error toast', async () => {
+    renderSongs();
+    fireEvent.click(await screen.findByText('Alpha'));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /back to songlist/i }));
+
+    await screen.findByText(/no title anymore/i);
+    await act(async () => { await new Promise(r => setTimeout(r, 50)); });
+    expect(screen.queryByText("Couldn't save some changes.")).toBeNull();
+  });
+
+  test('leaving with a duplicate says the changes were not saved, and why', async () => {
+    renderSongs();
+    fireEvent.click(await screen.findByText('Alpha'));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Beta' } }); // Beta + A → live duplicate
+    fireEvent.click(screen.getByRole('button', { name: /back to songlist/i }));
+
+    expect(await screen.findByText("Couldn't save your changes: this song is already in your songlist.")).toBeInTheDocument();
+    expect(updateSong).not.toHaveBeenCalled();
+  });
+
+  // #390 review: a duplicate the server finds (409) on the leaving save says the same.
+  test('leaving when the server refuses a duplicate (409) says why too', async () => {
+    updateSong.mockRejectedValueOnce(new SongConflictError({ uid: 'song-x', title: 'Alpha', artist: 'Other', instrument: [] } as never));
+    renderSongs();
+    fireEvent.click(await screen.findByText('Alpha'));
+    fireEvent.change(screen.getByLabelText('Artist'), { target: { value: 'Other' } });
+    fireEvent.click(screen.getByRole('button', { name: /back to songlist/i }));
+
+    expect(await screen.findByText("Couldn't save your changes: this song is already in your songlist.")).toBeInTheDocument();
+  });
+
+  test('leaving after a failed save still says "Couldn\'t save some changes."', async () => {
+    updateSong.mockRejectedValueOnce(new Error('network'));
+    renderSongs();
+    fireEvent.click(await screen.findByText('Alpha'));
+    fireEvent.change(screen.getByLabelText('Artist'), { target: { value: 'Boom' } });
+    fireEvent.click(screen.getByRole('button', { name: /back to songlist/i }));
+
+    expect(await screen.findByText("Couldn't save some changes.")).toBeInTheDocument();
+  });
+
   test('a failed save surfaces the "Not saved" status', async () => {
     updateSong.mockRejectedValueOnce(new Error('network'));
     renderSongs();

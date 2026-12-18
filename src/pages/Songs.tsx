@@ -1219,7 +1219,7 @@ function Songs() {
     return payload;
   };
 
-  const { flush: flushAutoSave, savingRef } = useAutosave<CreateSongDTO>({
+  const { flush: flushAutoSave, savingRef, notSavedReasonRef } = useAutosave<CreateSongDTO>({
     form,
     editingUid,
     baseline: editBaselineJson,
@@ -1393,11 +1393,12 @@ function Songs() {
   // the empty-title case is handled by useBlocker (fires on this navigation).
   const backToList = async (): Promise<void> => {
     const ok = await flushAutoSave();
-    // A genuine save FAILURE toasts. A `false` from an in-flight create/save (savingRef
-    // held) isn't a failure — that op is still resolving on its own.
-    if (!ok && !savingRef.current) {
-      toast.error("Couldn't save some changes.");
-    }
+    // Why it wasn't saved (#390): a save still in flight resolves on its own, and an emptied
+    // title ('idle') is the "This song has no title" window's business; a duplicate
+    // ('conflict', live or a server 409) really loses the changes, so it says why.
+    const reason = ok ? null : notSavedReasonRef.current;
+    if (reason === 'conflict') toast.error("Couldn't save your changes: this song is already in your songlist.");
+    else if (reason !== null && reason !== 'busy' && reason !== 'idle') toast.error("Couldn't save some changes.");
     navigate('/songs');
   };
 
