@@ -176,11 +176,15 @@ function StuckBar({ label, shortLabel, primary, secondary = [], destructive, onC
           {/* A moved action keeps its panel, opening at the Actions button. */}
           {moved.map(action => <Fragment key={action.key}>{action.render(actionsRef)}</Fragment>)}
           {/* The copies measured for priority+: on one line whatever the room, never seen nor
-              reached. The secondaries, then Actions wide, then Actions narrow. */}
-          <div ref={copies} aria-hidden inert className="invisible absolute flex w-max gap-between-sm whitespace-nowrap">
-            {secondary.map(action => <button key={action.key} type="button" tabIndex={-1} className="btn-secondary">{action.label}</button>)}
-            {actionsButton(false, { tabIndex: -1 })}
-            {actionsButton(true, { tabIndex: -1 })}
+              reached. The secondaries, then Actions wide, then Actions narrow. Inside a box that
+              clips them (#380): on a phone their line is wider than the page and, invisible as
+              it is, widened it (a sideways scroll). Clipped, their widths still read the same. */}
+          <div aria-hidden inert className="invisible absolute inset-0 overflow-hidden">
+            <div ref={copies} className="absolute flex w-max gap-between-sm whitespace-nowrap">
+              {secondary.map(action => <button key={action.key} type="button" tabIndex={-1} className="btn-secondary">{action.label}</button>)}
+              {actionsButton(false, { tabIndex: -1 })}
+              {actionsButton(true, { tabIndex: -1 })}
+            </div>
           </div>
         </div>
       </Card>
