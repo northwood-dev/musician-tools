@@ -56,31 +56,24 @@ export default function CatalogEntry() {
     return () => ctrl.abort();
   }, [uid, reloadToken]);
 
-  if (loading) {
-    // The page keeps its one h1 while loading; the skeleton stands in for what we see.
+  // Loading, or a failed load (#385): one page, so the failed-load region stays mounted from the
+  // first render through Retry (LoadFailed's rule: a live region appearing with its message is
+  // not reliably announced). It keeps its one h1; the skeleton stands in while loading.
+  if (loading || (error && !notFound)) {
     return (
-      <Page width="content">
+      <Page width="content" back={{ label: 'Catalog', to: '/catalog' }}>
         <PageTitle className="sr-only">Catalog entry</PageTitle>
-        <DetailPageSkeleton />
+        <LoadFailed failed={!loading && error} onRetry={() => setReloadToken(t => t + 1)}>Couldn't load the catalog entry.</LoadFailed>
+        {loading && <DetailPageSkeleton />}
       </Page>
     );
   }
 
-  if (notFound) {
+  if (notFound || !entry) {
     return (
       <Page width="content" title="Catalog entry not found">
         <p className="text-text-muted">{CATALOG_ENTRY_GONE_MESSAGE}</p>
         <Link to="/catalog" className="btn-secondary mt-between-lg">Browse the Catalog</Link>
-      </Page>
-    );
-  }
-
-  // #385: a failed load says what didn't load, with Retry, under the way back (#352).
-  if (error || !entry) {
-    return (
-      <Page width="content" back={{ label: 'Catalog', to: '/catalog' }}>
-        <PageTitle className="sr-only">Catalog entry</PageTitle>
-        <LoadFailed failed onRetry={() => setReloadToken(t => t + 1)}>Couldn't load the catalog entry.</LoadFailed>
       </Page>
     );
   }

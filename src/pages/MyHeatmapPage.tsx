@@ -54,7 +54,8 @@ function MyHeatmapPage() {
   const [deleteSessionUid, setDeleteSessionUid] = useState<string | null>(null);
   const [deleteInFlight, setDeleteInFlight] = useState(false);
   const toast = useToast();
-  // Bumped after a deletion: the day's aggregate changed, the grid must refetch
+  // Bumped to refetch the grid: after a deletion (the day's aggregate changed) and by the failed
+  // load's Retry (#385). A deletion keeps the grid on screen meanwhile; Retry starts empty.
   const [heatmapVersion, setHeatmapVersion] = useState(0);
   // Songlist and topics, loaded once: day-detail entries show their live names
   // (#13, #16) — same as the Sessions history. Purely cosmetic: a load failure
@@ -334,7 +335,7 @@ function MyHeatmapPage() {
           </div>
 
           {/* #385: says what didn't load, with Retry (#352); the year arrows stay usable. */}
-          <LoadFailed failed={failed} onRetry={() => setHeatmapVersion(v => v + 1)}>Couldn't load the heatmap.</LoadFailed>
+          <LoadFailed failed={failed} onRetry={() => { setDays(null); setHeatmapVersion(v => v + 1); }}>Couldn't load the heatmap.</LoadFailed>
           <div role="status" aria-label="Heatmap status" className="text-sm text-text-muted">
             {failed
               ? null
@@ -437,7 +438,7 @@ function MyHeatmapPage() {
               label="Day loading error"
             >
               {dayFailed
-                ? dayPlays !== null && dayPlays.length > 0
+                ? dayPlays !== null
                   ? "Couldn't load this day's sessions."
                   : "Couldn't load this day."
                 : "Couldn't load this day's plays."}

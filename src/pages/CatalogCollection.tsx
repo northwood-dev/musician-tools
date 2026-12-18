@@ -124,31 +124,24 @@ export default function CatalogCollection() {
     }
   };
 
-  if (loading) {
-    // The page keeps its one h1 while loading; the skeleton stands in for what we see.
+  // Loading, or a failed load (#385): one page, so the failed-load region stays mounted from the
+  // first render through Retry (LoadFailed's rule: a live region appearing with its message is
+  // not reliably announced). It keeps its one h1; the skeleton stands in while loading.
+  if (loading || (error && !notFound)) {
     return (
-      <Page width="wide">
+      <Page width="wide" back={{ label: 'Catalog', to: '/catalog' }}>
         <PageTitle className="sr-only">Collection</PageTitle>
-        <DetailPageSkeleton />
+        <LoadFailed failed={!loading && error} onRetry={() => setReloadToken(t => t + 1)}>Couldn't load the collection.</LoadFailed>
+        {loading && <DetailPageSkeleton />}
       </Page>
     );
   }
 
-  if (notFound) {
+  if (notFound || !collection) {
     return (
       <Page width="content" title="Collection not found">
         <p className="text-text-muted">This collection no longer exists.</p>
         <Link to="/catalog" className="btn-secondary mt-between-lg">Browse the Catalog</Link>
-      </Page>
-    );
-  }
-
-  // #385: a failed load says what didn't load, with Retry, under the way back (#352).
-  if (error || !collection) {
-    return (
-      <Page width="content" back={{ label: 'Catalog', to: '/catalog' }}>
-        <PageTitle className="sr-only">Collection</PageTitle>
-        <LoadFailed failed onRetry={() => setReloadToken(t => t + 1)}>Couldn't load the collection.</LoadFailed>
       </Page>
     );
   }

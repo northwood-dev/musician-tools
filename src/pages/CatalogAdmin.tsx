@@ -256,13 +256,15 @@ export default function CatalogAdmin() {
   }
 
   // Edit mode: loading / not-found interstitials (calm deep-link handling, AC8).
-  if (isEdit && loading) {
-    return <Page width="content"><PageTitle className="sr-only">Catalog entry</PageTitle><p className="text-text-subtle">Loading…</p></Page>;
-  }
-  if (isEdit && loadFailed) {
+  // Loading, or a failed load (#379, #385): one page, so the failed-load region stays mounted
+  // through Retry (LoadFailed's rule: a live region appearing with its message is not reliably
+  // announced).
+  if (isEdit && (loading || loadFailed)) {
     return (
-      <Page width="content" title="Catalog entry" back={{ label: 'Manage the Catalog', to: '/catalog/manage' }}>
-        <LoadFailed failed onRetry={() => setReloadToken(t => t + 1)}>Couldn't load the catalog entry.</LoadFailed>
+      <Page width="content" back={{ label: 'Manage the Catalog', to: '/catalog/manage' }}>
+        <PageTitle className="sr-only">Catalog entry</PageTitle>
+        <LoadFailed failed={!loading && loadFailed} onRetry={() => setReloadToken(t => t + 1)}>Couldn't load the catalog entry.</LoadFailed>
+        {loading && <p className="text-text-subtle">Loading…</p>}
       </Page>
     );
   }

@@ -507,8 +507,37 @@ test('a failed deletion shows its error in the window, which stays open, and kee
   expect(within(screen.getByRole('list', { name: 'Day sessions' })).getByText('Bass')).toBeInTheDocument();
 });
 
+// #385 review: the plays loaded (even none) — only the sessions are missing, so it says so.
+test('failed sessions with plays loaded but empty name the sessions', async () => {
+  mockedService.getAll.mockRejectedValue(new Error('Failed to fetch sessions'));
+  renderPage();
+  fireEvent.click(await screen.findByLabelText(`${YEAR}-02-15 — no practice`));
+  await waitFor(() => expect(screen.getByRole('alert', { name: 'Day loading error' })).toHaveTextContent("Couldn't load this day's sessions."));
+});
+
+// #385: a failed year keeps the arrows, and another year never shows the old grid (guards changeYear's reset).
+test('after a failed year, the arrows still work and no other year\'s grid shows', async () => {
+  renderPage();
+  await screen.findByRole('grid', { name: `Practice heatmap ${YEAR}` });
+  let finish: (days: never[]) => void = () => {};
+  mockedService.getHeatmap.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  fireEvent.click(screen.getByRole('button', { name: 'Previous year' }));
+  // Loading the previous year: the current year's grid is gone at once, never under the new label.
+  expect(screen.queryByRole('grid')).toBeNull();
+  await act(async () => { finish([]); });
+  expect(await screen.findByRole('grid', { name: `Practice heatmap ${YEAR - 1}` })).toBeInTheDocument();
+
+  mockedService.getHeatmap.mockRejectedValueOnce(new Error('500'));
+  fireEvent.click(screen.getByRole('button', { name: 'Next year' }));
+  await waitFor(() => expect(screen.getByRole('alert', { name: 'Loading error' })).toHaveTextContent("Couldn't load the heatmap."));
+  expect(screen.getByRole('button', { name: 'Previous year' })).toBeEnabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Previous year' }));
+  expect(await screen.findByRole('grid', { name: `Practice heatmap ${YEAR - 1}` })).toBeInTheDocument();
+});
+
 test('a failed day detail shows an error, not misleading content', async () => {
   mockedService.getAll.mockRejectedValue(new Error('Failed to fetch sessions'));
+  mockedService.getDayPlays.mockRejectedValue(new Error('Failed to fetch plays'));
 
   renderPage();
   fireEvent.click(await screen.findByLabelText(`${YEAR}-02-15 — no practice`));
