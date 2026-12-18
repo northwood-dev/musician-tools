@@ -69,6 +69,10 @@ export interface UseAutosaveOptions<TForm> {
   onStatusSaved?: () => void;
 }
 
+// Why the last flush returned false (#390): a save still in flight, a block the page asked for
+// (its blockedStatus), or the status its onError gave a failed write.
+export type NotSavedReason = 'busy' | SaveStatus | 'block';
+
 export interface UseAutosaveApi {
   // Cancel the pending debounce and persist now. Returns false ONLY when a save was
   // attempted and FAILED (a blocked/no-op flush returns true — nothing to persist).
@@ -76,6 +80,9 @@ export interface UseAutosaveApi {
   // The in-flight guard, exposed so a caller can tell "a save is still resolving" from
   // "the save failed" (Songs' Back-to-list suppresses the failure toast while in flight).
   savingRef: MutableRefObject<boolean>;
+  // Why the last flush returned false, so a caller says the right thing (#390): Songs' Back
+  // to list is silent for 'busy' and an emptied title, names a 'conflict', else "Couldn't".
+  notSavedReasonRef: MutableRefObject<NotSavedReason | null>;
 }
 
 export function useAutosave<TForm>(opts: UseAutosaveOptions<TForm>): UseAutosaveApi {
@@ -85,6 +92,7 @@ export function useAutosave<TForm>(opts: UseAutosaveOptions<TForm>): UseAutosave
   optsRef.current = opts;
 
   const savingRef = useRef(false);
+  const notSavedReasonRef = useRef<NotSavedReason | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clearTimer = () => {
     if (timerRef.current) {
@@ -95,10 +103,11 @@ export function useAutosave<TForm>(opts: UseAutosaveOptions<TForm>): UseAutosave
 
   const runSave = async (): Promise<boolean> => {
     const o = optsRef.current;
-    if (savingRef.current) return false; // a create/update is already in flight
+    if (savingRef.current) { notSavedReasonRef.current = 'busy'; return false; } // a create/update is already in flight
     const blocked = o.blockedStatus();
     if (blocked !== null) {
       if (blocked !== 'block') o.setSaveStatus(blocked);
+      notSavedReasonRef.current = blocked;
       return false;
     }
     const snapshot = JSON.stringify(o.form);
@@ -122,7 +131,9 @@ export function useAutosave<TForm>(opts: UseAutosaveOptions<TForm>): UseAutosave
       o.setSaveStatus('saved');
       return true;
     } catch (err) {
-      o.setSaveStatus(o.onError(err));
+      const status = o.onError(err);
+      o.setSaveStatus(status);
+      notSavedReasonRef.current = status;
       return false;
     } finally {
       savingRef.current = false;
@@ -161,5 +172,5 @@ export function useAutosave<TForm>(opts: UseAutosaveOptions<TForm>): UseAutosave
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { flush, savingRef };
+  return { flush, savingRef, notSavedReasonRef };
 }

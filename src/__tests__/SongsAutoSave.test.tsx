@@ -114,6 +114,17 @@ describe('Songs — auto-save (story 13.1)', () => {
     expect(updateSong).not.toHaveBeenCalled();
   });
 
+  // #390 review: a duplicate the server finds (409) on the leaving save says the same.
+  test('leaving when the server refuses a duplicate (409) says why too', async () => {
+    updateSong.mockRejectedValueOnce(new SongConflictError({ uid: 'song-x', title: 'Alpha', artist: 'Other', instrument: [] } as never));
+    renderSongs();
+    fireEvent.click(await screen.findByText('Alpha'));
+    fireEvent.change(screen.getByLabelText('Artist'), { target: { value: 'Other' } });
+    fireEvent.click(screen.getByRole('button', { name: /back to songlist/i }));
+
+    expect(await screen.findByText("Your changes weren't saved: this song is already in your songlist.")).toBeInTheDocument();
+  });
+
   test('leaving after a failed save still says "Couldn\'t save some changes."', async () => {
     updateSong.mockRejectedValueOnce(new Error('network'));
     renderSongs();
