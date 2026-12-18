@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import MySessionsPage from '../pages/MySessionsPage';
@@ -431,6 +431,23 @@ test('8.2: typing an unknown name offers "Create topic", which creates and selec
   });
   // The created topic is added to state and selected: the field reflects it at rest
   await waitFor(() => expect(screen.getByLabelText('Entry 1')).toHaveValue('Sweep picking'));
+});
+
+// #372: a topic created from the field shows in it, selected, once created: typing replaces it.
+test('8.2: the topic created from the field shows in it, selected', async () => {
+  mockedTopicService.create.mockResolvedValue({ uid: 'new-topic-uid', name: 'Sweep picking', isSystem: false });
+  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
+  const input = await screen.findByLabelText('Entry 1') as HTMLInputElement;
+  await user.click(input);
+  await user.keyboard('Sweep picking');
+  // A pick that leaves the cursor in the field, as in Chrome (see #372 above).
+  await act(async () => {
+    fireEvent.click(within(screen.getByRole('listbox', { name: 'Entry 1 suggestions' })).getByRole('option', { name: 'Create topic "Sweep picking"' }));
+  });
+  await waitFor(() => expect(input).toHaveValue('Sweep picking'));
+  expect(input).toHaveFocus();
+  expect([input.selectionStart, input.selectionEnd]).toEqual([0, 'Sweep picking'.length]);
 });
 
 test('8.2: no "Create topic" option for a name that already matches a topic exactly', async () => {
@@ -1593,4 +1610,28 @@ describe('#84: the entry picker finds a song or topic as the Songlist does', () 
     expect(await within(listbox).findByRole('option', { name: 'Étude' })).toBeInTheDocument();
     expect(within(listbox).queryByRole('group', { name: 'Create' })).not.toBeInTheDocument();
   });
+});
+
+// #372: the entry field holds one picked song or topic (the brick's picked mode), as "Filter by
+// playlist": after a pick its label is selected, so typing replaces it ("Sweet Childpen" found
+// nothing); Escape puts the label back over what was typed.
+test('after a pick, typing replaces the entry label; Escape puts it back', async () => {
+  render(<MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter>);
+  await screen.findByText('No sessions logged yet.');
+  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
+  const input = await screen.findByLabelText('Entry 1') as HTMLInputElement;
+  await user.click(input);
+  await user.keyboard('sweet');
+  // A pick that leaves the cursor in the field, as in Chrome (user-event's click on an option
+  // would move the focus to it, and its Enter loses it in jsdom).
+  await act(async () => {
+    fireEvent.click(within(screen.getByRole('listbox', { name: 'Entry 1 suggestions' })).getByRole('option', { name: 'Sweet Child' }));
+  });
+  expect(input).toHaveValue('Sweet Child');
+  expect(input).toHaveFocus();
+  await user.keyboard('pen');
+  expect(input).toHaveValue('pen');
+  expect(within(screen.getByRole('listbox', { name: 'Entry 1 suggestions' })).getByRole('option', { name: 'Pentatonic scale' })).toBeInTheDocument();
+  await user.keyboard('{Escape}');
+  expect(input).toHaveValue('Sweet Child');
 });

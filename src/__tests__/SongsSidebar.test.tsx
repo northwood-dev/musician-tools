@@ -270,3 +270,12 @@ test('a filter whose playlist is not loaded yet says so, not "All playlists"', (
   render(<PlaylistHarness playlists={[]} playlistFilter="p1" playlistsLoadStatus="failed" />);
   expect(playlistField()).toHaveAttribute('placeholder', 'Playlists not loaded');
 });
+
+// #372: typing right after a pick replaces the name ("dsdddf" + "wd" read "dsdddfwd").
+test('typing right after a pick replaces the chosen name', async () => {
+  render(<PlaylistHarness />);
+  await openList();
+  await act(async () => { fireEvent.click(screen.getByRole('option', { name: 'Jazz standards' })); });
+  const field = playlistField() as HTMLInputElement;
+  expect(field.value.slice(field.selectionStart ?? 0, field.selectionEnd ?? 0)).toBe('Jazz standards');
+});

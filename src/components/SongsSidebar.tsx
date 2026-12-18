@@ -68,11 +68,11 @@ function PlaylistFilter({ playlists, loadStatus, onRetry, value, onValueChange }
 }) {
   const label = 'Filter by playlist';
   const chosen = playlists.find(p => p.uid === value)?.name ?? '';
-  // null: not typing — the field shows the chosen playlist and the list every one.
-  const [typing, setTyping] = useState<string | null>(null);
-  const typed = (typing ?? '').trim();
+  // What is typed, to narrow the list; '' while the field shows the chosen playlist (the
+  // brick's picked mode, #372: it shows the name, selects it, puts it back).
+  const [search, setSearch] = useState('');
   const options = playlists
-    .filter(p => matchesTyped(p.name, typed))
+    .filter(p => matchesTyped(p.name, search.trim()))
     .map(p => ({ value: p.uid, label: p.name }));
   // A filter restored from the browser, its playlist not known yet: never "All playlists" over a
   // filtered list (#370).
@@ -88,24 +88,11 @@ function PlaylistFilter({ playlists, loadStatus, onRetry, value, onValueChange }
         aria-label={label}
         placeholder={placeholder}
         className="text-sm"
-        value={typing ?? chosen}
-        onValueChange={setTyping}
+        pickedLabel={chosen}
+        onSearchChange={setSearch}
         options={options}
-        onPick={option => { onValueChange(option.value); setTyping(null); }}
+        onPick={option => onValueChange(option.value)}
         openOnFocus
-        spellCheck={false}
-        // Focused, the name is selected: typing replaces it rather than adding to it.
-        onFocus={e => e.currentTarget.select()}
-        // Pressed again with the cursor already in (after a pick, or Escape): select it again. On
-        // the press, not the click: Chrome puts the caret under the pointer after the click.
-        onMouseDown={e => {
-          if (typing !== null || document.activeElement !== e.currentTarget) return;
-          e.preventDefault();
-          e.currentTarget.select();
-        }}
-        // Leaving without a pick, or Escape, puts the chosen name back: what is typed only searches.
-        onBlur={() => setTyping(null)}
-        onKeyDown={e => { if (e.key === 'Escape') setTyping(null); }}
         emptyMessage={emptyMessage}
       />
     </>

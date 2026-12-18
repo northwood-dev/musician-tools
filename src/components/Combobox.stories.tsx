@@ -26,21 +26,25 @@ function FreeText() {
   );
 }
 
-// Titled groups, the same value in two of them, and a Create row last (a Sessions entry).
+// Titled groups, the same value in two of them, and a Create row last (a Sessions entry). The
+// field holds one picked name (#372): selected on entering and after a pick, typing searches,
+// leaving or Escape puts the name back.
 function Grouped() {
-  const [text, setText] = useState('');
+  const [picked, setPicked] = useState('');
+  const [search, setSearch] = useState('');
   const options: ComboboxOption[] = [
-    ...matching([{ value: 'song:1', label: 'Pixies — Debaser', group: 'Recent' }], text),
+    ...matching([{ value: 'song:1', label: 'Pixies — Debaser', group: 'Recent' }], search),
     ...matching([
       { value: 'song:1', label: 'Pixies — Debaser', group: 'Songs' },
       { value: 'song:2', label: 'The Breeders — Cannonball', group: 'Songs' },
-    ], text),
-    ...matching([{ value: 'topic:1', label: 'Pentatonic scale', group: 'Topics' }], text),
-    ...(text.trim() ? [{ value: 'create', label: `Create topic "${text.trim()}"`, group: 'Create', create: true }] : []),
+    ], search),
+    ...matching([{ value: 'topic:1', label: 'Pentatonic scale', group: 'Topics' }], search),
+    ...(search.trim() ? [{ value: 'create', label: `Create topic "${search.trim()}"`, group: 'Create', create: true }] : []),
   ];
   return (
     <Field label="Entry 1">
-      {c => <Combobox {...c} placeholder="Search a song or topic…" value={text} onValueChange={setText} options={options} onPick={() => setText('')} openOnFocus />}
+      {c => <Combobox {...c} placeholder="Search a song or topic…" pickedLabel={picked} onSearchChange={setSearch} options={options}
+        onPick={o => setPicked(o.create ? search.trim() : o.label)} openOnFocus />}
     </Field>
   );
 }
@@ -70,17 +74,19 @@ function WithSuffix() {
 }
 
 // A name longer than the list (#370): it ends in "…", no sideways scroll; a badge keeps its size.
+// Picked, a long name ends in "…" in the field too at rest (#372).
 function LongNames() {
-  const [text, setText] = useState('');
+  const [picked, setPicked] = useState('Songs for the long winter rehearsals before the spring tour');
+  const [search, setSearch] = useState('');
   const options = matching([
     { value: 'p1', label: 'Songs for the long winter rehearsals before the spring tour' },
     { value: 'p2', label: 'Gig Friday' },
     { value: 'p3', label: 'The Cranberries — Zombie (live acoustic version, slower tempo)', suffix: <span className="ml-between-sm"><Tag>Draft</Tag></span> },
-  ], text);
+  ], search);
   return (
     <div className="max-w-60">
       <Field label="Filter by playlist">
-        {c => <Combobox {...c} placeholder="All playlists" value={text} onValueChange={setText} options={options} onPick={o => setText(o.label)} openOnFocus />}
+        {c => <Combobox {...c} placeholder="All playlists" pickedLabel={picked} onSearchChange={setSearch} options={options} onPick={o => setPicked(o.label)} openOnFocus />}
       </Field>
     </div>
   );

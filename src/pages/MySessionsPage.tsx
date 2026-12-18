@@ -67,8 +67,9 @@ function EntryRefPicker({
   onPick: (ref: string) => void;
   onCreate: (rawText: string) => void; // story 8.2: create a topic on the fly
 }) {
-  const [searching, setSearching] = useState(false);
-  const [searchText, setSearchText] = useState('');
+  // What is typed; '' while the field shows the picked song or topic (the brick's picked mode,
+  // #372: it shows the label, selects it, puts it back on leaving or Escape).
+  const [search, setSearch] = useState('');
 
   // The label of the current selection. A deleted ref (orphan) falls back to its
   // FR4 snapshot; an empty ref with no snapshot shows nothing (placeholder).
@@ -84,14 +85,11 @@ function EntryRefPicker({
     return orphanLabel ?? '';
   };
 
-  // While searching the input shows the typed query; otherwise it shows the
-  // selected label — so the field always reflects the actual ref at rest.
-  const display = searching ? searchText : labelForRef(value);
-  const query = searching ? foldForSearch(searchText.trim()) : '';
+  const query = foldForSearch(search.trim());
   // #84: songs are found as in the Songlist.
-  const matchesSong = songSearchMatcher(searching ? searchText : '', artistAliases);
+  const matchesSong = songSearchMatcher(search, artistAliases);
   // Topics follow the same rule, applied to their name.
-  const matchesTopicName = textSearchMatcher(searching ? searchText : '');
+  const matchesTopicName = textSearchMatcher(search);
   // A recent ref is always a song or topic still loaded (deleted ones are left out), so it follows
   // the same rule as its group.
   const matchesRecent = (recent: { ref: string; label: string }) => {
@@ -104,9 +102,9 @@ function EntryRefPicker({
 
   // Story 8.2: when searching a non-empty text that no existing topic matches
   // exactly (accent/case-insensitive), offer to create it as a new topic.
-  const rawCreateText = searchText.trim();
+  const rawCreateText = search.trim();
   const hasExactTopic = topics.some(t => foldForSearch(t.name) === query);
-  const showCreate = searching && rawCreateText !== '' && !hasExactTopic;
+  const showCreate = rawCreateText !== '' && !hasExactTopic;
 
   // In display order (Recent first), each option under its group's title (#313). The same ref
   // can show in both Recent and Songs. The Create option comes last, in its own group.
@@ -125,8 +123,6 @@ function EntryRefPicker({
     } else {
       onPick(option.value);
     }
-    setSearching(false);
-    setSearchText('');
   };
 
   return (
@@ -135,15 +131,11 @@ function EntryRefPicker({
         aria-label={`Entry ${index + 1}`}
         listLabel={`Entry ${index + 1} suggestions`}
         placeholder="Search a song or topic…"
-        value={display}
-        onValueChange={text => { setSearchText(text); setSearching(true); }}
+        pickedLabel={labelForRef(value)}
+        onSearchChange={setSearch}
         options={options}
         onPick={pick}
         openOnFocus
-        // Entering the field selects the picked label, so typing replaces it; leaving it shows
-        // the picked label again.
-        onFocus={e => { setSearching(false); e.target.select(); }}
-        onBlur={() => setSearching(false)}
         className="text-sm"
         disabled={loading}
       />
