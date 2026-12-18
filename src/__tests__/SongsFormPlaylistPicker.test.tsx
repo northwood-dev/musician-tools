@@ -351,7 +351,7 @@ describe('#60: the last click on a playlist wins', () => {
     await act(async () => { answer('add', 'p2').reject(new Error('network')); });
 
     expect(chip('Gig set')).not.toBeInTheDocument();
-    expect(await screen.findByText('Could not update playlist')).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't update the playlist.")).toBeInTheDocument();
     expect(inFlight('p2')).toBe(0);
     expect(mockedPlaylists.addSongToPlaylist).toHaveBeenCalledTimes(1);
   });
@@ -369,7 +369,7 @@ describe('#60: the last click on a playlist wins', () => {
     expect(mockedPlaylists.removeSongFromPlaylist).toHaveBeenCalledWith('p2', 'song-a');
     await act(async () => { answer('remove', 'p2').resolve({ ...gigSet, songUids: [] }); });
     expect(inFlight('p2')).toBe(0);
-    expect(screen.queryByText('Could not update playlist')).not.toBeInTheDocument();
+    expect(screen.queryByText("Couldn't update the playlist.")).not.toBeInTheDocument();
   });
 
   test('an answer that does not reflect the request is shown as is, with no retry loop', async () => {
@@ -482,7 +482,7 @@ describe('#92: a playlist chip shows when it is being saved', () => {
 
     expect(screen.getByTitle('Warmups')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /being removed/ })).not.toBeInTheDocument();
-    expect(await screen.findByText('Could not update playlist')).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't update the playlist.")).toBeInTheDocument();
   });
 
   test('a removal confirmed while the song was closed leaves no stale chip when it is reopened', async () => {

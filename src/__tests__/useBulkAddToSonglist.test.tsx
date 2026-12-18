@@ -2,7 +2,7 @@ import { StrictMode, useState } from 'react';
 import { render, screen, act, waitFor } from '@testing-library/react';
 import { useBulkAddToSonglist, describeAbandonedBatch, describeAbandonedWork, describeAddRecap, worthReporting } from '../hooks/useBulkAddToSonglist';
 import type { AddToSonglistRecap } from '../hooks/useBulkAddToSonglist';
-import { GlobalToastProvider } from '../contexts/GlobalToastProvider';
+import { ToastProvider } from '../contexts/ToastProvider';
 import { catalogService } from '../services/catalogService';
 
 jest.mock('../services/catalogService', () => {
@@ -36,7 +36,7 @@ function Page({ uids }: { uids: string[] }) {
 
 const renderPage = (uids: string[]) => render(
   <StrictMode>
-    <GlobalToastProvider><Page uids={uids} /></GlobalToastProvider>
+    <ToastProvider><Page uids={uids} /></ToastProvider>
   </StrictMode>
 );
 

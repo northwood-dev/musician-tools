@@ -2,7 +2,7 @@ import { StrictMode, useState } from 'react';
 import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import CatalogManage from '../pages/CatalogManage';
-import { GlobalToastProvider } from '../contexts/GlobalToastProvider';
+import { ToastProvider } from '../contexts/ToastProvider';
 import { useAuth } from '../contexts/AuthContext';
 import { catalogService, CatalogNotFoundError, CollectionNotFoundError } from '../services/catalogService';
 import { ROUTER_FUTURE } from '../routerFuture';
@@ -435,7 +435,7 @@ test('Clear selection empties a selection whose rows are no longer displayed', a
 // Story 24.2 — constat 4 de la code review : le CÂBLAGE des surfaces de page
 // ---------------------------------------------------------------------------
 // Le formateur partagé est couvert ; le fait que cette page l'appelle vraiment ne l'était pas.
-// Supprimer le bloc `if (!mountedRef.current) { … showGlobalToast(…) }` laissait la suite verte.
+// Supprimer le bloc `if (!mountedRef.current) { … toast.error(…) }` laissait la suite verte.
 // La QA navigateur ne peut pas combler ce trou : sans throttle le backend local répond trop vite
 // pour qu'on ait le temps de quitter la page, et avec throttle Vite en dev ne charge plus.
 
@@ -451,13 +451,13 @@ function ManagePage() {
 
 const renderAbandonable = () => render(
   <StrictMode>
-    <GlobalToastProvider>
+    <ToastProvider>
       <MemoryRouter future={ROUTER_FUTURE} initialEntries={['/catalog/manage']}>
         <Routes>
           <Route path="/catalog/manage" element={<ManagePage />} />
         </Routes>
       </MemoryRouter>
-    </GlobalToastProvider>
+    </ToastProvider>
   </StrictMode>
 );
 

@@ -3,7 +3,7 @@ import { catalogService, CatalogNotFoundError } from '../services/catalogService
 import { SongConflictError } from '../services/songService';
 import type { Song } from '../services/songService';
 import { runBounded, BatchSkippedError } from '../utils/runBounded';
-import { useGlobalToast } from '../contexts/GlobalToastContext';
+import { useToast } from '../contexts/ToastContext';
 import { plural } from '../utils/plural';
 
 // Shared engine of the reader-side bulk "Add selected to my songlist" (story 22.4).
@@ -52,7 +52,7 @@ export function useBulkAddToSonglist(onSongKnown?: (song: Song) => void) {
   const runningRef = useRef(false); // the render-time flag lags a click
   const mountedRef = useRef(true);
   const abortRef = useRef<AbortController | null>(null);
-  const { showGlobalToast } = useGlobalToast();
+  const toast = useToast();
 
   useEffect(() => {
     mountedRef.current = true;
@@ -124,7 +124,7 @@ export function useBulkAddToSonglist(onSongKnown?: (song: Song) => void) {
         // that outlives it — otherwise the user is left with a songlist containing an unknown
         // subset of what they ticked, which is exactly the reported bug.
         if (counts.added || counts.alreadyIn || counts.gone || counts.failed) {
-          showGlobalToast(describeAbandonedBatch(counts));
+          toast.error(describeAbandonedBatch(counts));
         }
         return null;
       }

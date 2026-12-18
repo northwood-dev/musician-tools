@@ -13,7 +13,7 @@ import { RowSelectionCheckbox, SelectAllCheckbox } from '../components/Selection
 import { selectionCell } from '../utils/selectionCell';
 import { useRowSelection } from '../hooks/useRowSelection';
 import { runBounded, BatchSkippedError } from '../utils/runBounded';
-import { useGlobalToast } from '../contexts/GlobalToastContext';
+import { useToast } from '../contexts/ToastContext';
 import { describeAbandonedWork, worthReporting } from '../hooks/useBulkAddToSonglist';
 import { BulkRecap } from '../components/BulkRecap';
 import { Page } from '../components/Page';
@@ -94,7 +94,7 @@ export default function CatalogManage() {
   const menuAbortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
   const batchAbortRef = useRef<AbortController | null>(null);
-  const { showGlobalToast } = useGlobalToast();
+  const toast = useToast();
   // Selection fingerprint captured when the recap was written: the recap closes as soon
   // as the user touches the selection again (AC4), and only then — a batch's own
   // removeMany must not wipe the recap it just produced.
@@ -291,7 +291,7 @@ export default function CatalogManage() {
       const landed = results.filter(r => r.status === 'fulfilled').length;
       const failed = results.length - landed - skippedAdds;
       if (worthReporting(landed, failed)) {
-        showGlobalToast(describeAbandonedWork({
+        toast.error(describeAbandonedWork({
           what: 'entries were being added to the collection', landed, skipped: skippedAdds, failed,
         }));
       }
@@ -354,7 +354,7 @@ export default function CatalogManage() {
     if (!mountedRef.current) {
       const failedDeletes = uids.length - removed.length - skippedDeletes;
       if (worthReporting(removed.length, failedDeletes)) {
-        showGlobalToast(describeAbandonedWork({
+        toast.error(describeAbandonedWork({
           what: 'entries were being deleted', landed: removed.length,
           skipped: skippedDeletes, failed: failedDeletes,
         }));

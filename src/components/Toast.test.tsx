@@ -33,3 +33,26 @@ test('the bubble carries the shared bottom-centre styling', () => {
     'bg-inverse', 'text-text-on-inverse', 'text-sm', 'px-inside-lg', 'py-inside-sm', 'rounded-lg', 'shadow-overlay', 'z-50'
   );
 });
+
+// #352: a failed action is red, has a ✕, and is announced at once.
+describe('error toast', () => {
+  test('no error, no alert', () => {
+    render(<Toast message={null} tone="error" />);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  test('an error is an alert with a ✕, and the status region stays silent', () => {
+    const onDismiss = jest.fn();
+    render(<Toast message="Couldn't delete the song." tone="error" onDismiss={onDismiss} />);
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't delete the song.");
+    expect(screen.getByRole('status', { name: 'Notification' })).toBeEmptyDOMElement();
+    screen.getByRole('button', { name: 'Dismiss' }).click();
+    expect(onDismiss).toHaveBeenCalled();
+  });
+
+  test('the error bubble is opaque, sits above the sticky bar, and spans the page on a phone', () => {
+    render(<Toast message="Couldn't save." tone="error" />);
+    const shell = screen.getByRole('alert').parentElement;
+    expect(shell).toHaveClass('fixed', 'bottom-above-sticky', 'inset-x-gutter', 'bg-surface-raised', 'z-50');
+  });
+});

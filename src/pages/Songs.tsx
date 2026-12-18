@@ -25,7 +25,7 @@ import { Combobox, type ComboboxOption } from '../components/Combobox';
 import { matchesTyped } from '../utils/comboboxOptions';
 import { useAutosave } from '../hooks/useAutosave';
 import { useRowSelection } from '../hooks/useRowSelection';
-import { Toast } from '../components/Toast';
+import { useToast } from '../contexts/ToastContext';
 import { MarkAsPlayedButton } from '../components/MarkAsPlayedButton';
 import EmptySonglistCollections from '../components/EmptySonglistCollections';
 import CatalogSourceBanner from '../components/CatalogSourceBanner';
@@ -33,7 +33,6 @@ import { findDuplicateSong, songIdentityKey } from '../utils/songDuplicate';
 import { formatLocalDate } from '../utils/heatmap';
 import { instrumentsOf } from '../utils/songInstruments';
 import { listOf } from '../utils/listOf';
-import { ErrorBanner } from '../components/ErrorBanner';
 import { Notice } from '../components/Notice';
 import { LiveNotice } from '../components/LiveNotice';
 import { Page, PageTitle } from '../components/Page';
@@ -88,6 +87,18 @@ function readSavedNames(key: string): Set<string> {
   const saved = typeof window !== 'undefined' ? window.localStorage.getItem(key) : null;
   const names: unknown = saved ? JSON.parse(saved) : [];
   return new Set(Array.isArray(names) ? names.filter((n): n is string => typeof n === 'string' && n !== '') : []);
+}
+
+// #352: what a "Mark as played" on the selection that stopped half way says. The songs
+// already marked leave the selection; the others stay, ready for a retry.
+function markFailedMessage(marked: number, total: number, instrument: string): string {
+  if (marked === total) {
+    // Every play was recorded; only the refresh of the last plays failed.
+    return `Couldn't refresh when the ${plural(total, 'song was', 'songs were')} last played. Reload the songlist.`;
+  }
+  const left = total - marked;
+  const what = marked === 0 ? plural(total, 'the song', `${total} songs`) : `${left} of ${total} songs`;
+  return `Couldn't mark ${what} as played on ${instrument}. ${plural(left, 'It is', 'They are')} still selected.`;
 }
 
 function Songs() {
@@ -147,7 +158,6 @@ function Songs() {
   // reached that way is typically hidden from the list by a filter.
   const [cameFromDuplicate, setCameFromDuplicate] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   // Persistent row selection (survives refresh via localStorage) — shared hook (19.9).
   const songSelection = useRowSelection({ persistKey: 'songsSelectedUids' });
   const selectedSongs = songSelection.selected; // the live Set — .size / .has / Array.from stay as-is
@@ -180,12 +190,8 @@ function Songs() {
   useEffect(() => {
     if (selectedSongs.size === 0) closeBulkPlaylistWindow();
   }, [selectedSongs.size]);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  // A message that goes away by itself after 2.5 s.
-  const showToast = (message: string) => {
-    setToastMessage(message);
-    setTimeout(() => setToastMessage(null), 2500);
-  };
+  // #352: the app's one toast system — a success goes away by itself, an error stays.
+  const toast = useToast();
   // #250: after Mark as played, the songs that had no duration — their session entry has no
   // minutes. 'song' on the song page (Add a duration opens the field), 'list' after marking
   // several selected songs (each one named and linked).
@@ -1002,7 +1008,6 @@ function Songs() {
     conflictKeyRef.current = null;
     setMetadataSource(null);
     setCameFromDuplicate(fromDuplicate);
-    setError(null);
     setNotFound(false);
     setFormReady(true); // the form now represents a real, loaded editing target
   };
@@ -1091,7 +1096,7 @@ function Songs() {
     setSelectedPlaylistUids,
     onSaved: upsertPlaylist,
     onFailed: () => {
-      showToast('Could not update playlist');
+      toast.error("Couldn't update the playlist.");
     },
   });
 
@@ -1153,7 +1158,7 @@ function Songs() {
     } catch (err) {
       console.error(err);
       upsertPlaylist(existing); // listed, so the user can retry by choosing it
-      showToast('Could not update playlist');
+      toast.error("Couldn't update the playlist.");
     }
   };
 
@@ -1174,7 +1179,7 @@ function Songs() {
         await addSongToExistingPlaylist(err.existingPlaylist, songUid);
         return;
       }
-      showToast('Could not create playlist');
+      toast.error("Couldn't create the playlist.");
     } finally {
       creatingPlaylistRef.current = false;
     }
@@ -1393,7 +1398,7 @@ function Songs() {
     // A genuine save FAILURE toasts. A `false` from an in-flight create/save (savingRef
     // held) isn't a failure — that op is still resolving on its own.
     if (!ok && !savingRef.current) {
-      showToast('Some changes could not be saved');
+      toast.error("Couldn't save some changes.");
     }
     navigate('/songs');
   };
@@ -1404,7 +1409,6 @@ function Songs() {
     if (!editingUid) return false;
     try {
       setLoading(true);
-      setError(null);
       setNoDurationNotice(null);
       // The play's day is the device's local date (FR19/FR21), never the server clock
       const marked = await songPlayService.markPlayed(editingUid, { instrumentType, playedOn: formatLocalDate(new Date()) });
@@ -1423,10 +1427,10 @@ function Songs() {
         song.uid === editingUid ? { ...song, lastPlayed: now } : song
       ));
       // #327: feedback even when the instrument's row is out of view.
-      showToast(`Marked as played on ${instrumentType}`);
+      toast.success(`Marked as played on ${instrumentType}.`);
       return true;
     } catch (err) {
-      setError('Error while marking as played');
+      toast.error(`Couldn't mark the song as played on ${instrumentType}.`);
       console.error(err);
       return false;
     } finally {
@@ -1511,7 +1515,6 @@ function Songs() {
   // Resolves to whether every play was recorded: the bar's button celebrates then (#350).
   const handleMarkSelectedAsPlayedNow = async () => {
     setLoading(true);
-    setError(null);
     setNoDurationNotice(null);
     const playedOn = formatLocalDate(new Date());
     // The "No instrument" sentinel is a filter, never a real instrument — don't persist it.
@@ -1572,15 +1575,13 @@ function Songs() {
       if (failed) {
         // The songs already marked leave the selection; the others stay, ready for a retry.
         songSelection.removeMany(newPlays.map(({ songUid }) => songUid));
-        setError(marked && marked < total
-          ? `Error while updating songs: ${marked} of ${total} marked as played on ${instrumentFilter}, the others are still selected.`
-          : 'Error while updating songs');
+        toast.error(markFailedMessage(marked, total, instrumentFilter));
         return false;
       }
       // #350: the songs stay selected (unlike Delete and Set instrument, a mark moves no song out
       // of a filter), so the bar stays: its button celebrates, and another bulk action can follow.
       // With the bar staying, the toast is what says it worked.
-      showToast(`${marked} ${plural(marked, 'song')} marked as played on ${instrumentFilter}.`);
+      toast.success(`${marked} ${plural(marked, 'song')} marked as played on ${instrumentFilter}.`);
       return true;
     } finally {
       setLoading(false);
@@ -1594,11 +1595,11 @@ function Songs() {
     // Songs that left a filtered view must not stay selected out of sight.
     songSelection.clear();
     if (added === 0) {
-      showToast(`Every selected song already had ${instrument}.`);
+      toast.success(`Every selected song already had ${instrument}.`);
       return;
     }
     const message = `${instrument} added to ${added} ${plural(added, 'song')}.`;
-    showToast(alreadyHad > 0 ? `${message} ${alreadyHad} already had it.` : message);
+    toast.success(alreadyHad > 0 ? `${message} ${alreadyHad} already had it.` : message);
   };
 
   // #360: a playlist created from the bulk Add to playlist, empty: the picked songs go in with
@@ -1644,7 +1645,7 @@ function Songs() {
       await loadPlaylists();
 
       closeBulkPlaylistWindow();
-      showToast('Added to playlist');
+      toast.success('Added to the playlist.');
       return true;
     } catch (err) {
       console.error(err);
@@ -1819,10 +1820,10 @@ function Songs() {
     setDeleteUid(uid);
   };
 
+  // #352: a failure rejects, so the confirmation window shows it and stays open for a retry.
   const handleConfirmDelete = async (uidToDelete: string) => {
     try {
       setLoading(true);
-      setError(null);
       await songService.deleteSong(uidToDelete);
       setSongs(songs.filter(song => song.uid !== uidToDelete));
       
@@ -1840,9 +1841,6 @@ function Songs() {
         deletingRef.current = true;
         navigate('/songs');
       }
-    } catch (err) {
-      setError('Error while deleting');
-      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -1853,20 +1851,20 @@ function Songs() {
     setDeleteMode('multiple');
   };
 
+  // #352: the songs deleted leave the list and the selection even when others fail; the ones
+  // left stay selected, and the window shows the failure and stays open for a retry.
   const handleConfirmDeleteSelected = async () => {
     try {
       setLoading(true);
-      setError(null);
-      
-      await Promise.all(Array.from(selectedSongs).map(uid => songService.deleteSong(uid)));
-      
-      setSongs(songs.filter(song => !selectedSongs.has(song.uid)));
-      songSelection.clear();
+      const uids = Array.from(selectedSongs);
+      const results = await Promise.allSettled(uids.map(uid => songService.deleteSong(uid)));
+      const deleted = new Set(uids.filter((_, i) => results[i].status === 'fulfilled'));
+      setSongs(prev => prev.filter(song => !deleted.has(song.uid)));
+      songSelection.removeMany(Array.from(deleted));
+      const failure = results.find(r => r.status === 'rejected');
+      if (failure) throw (failure as PromiseRejectedResult).reason;
       setDeleteDialogOpen(false);
       setDeleteMode(null);
-    } catch (err) {
-      setError('Error while deleting songs');
-      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -1874,7 +1872,7 @@ function Songs() {
 
   const handleLookupMetadata = async () => {
     if (!form.title?.trim() || !form.artist?.trim()) {
-      showToast('Add an artist and a title to auto-fill.');
+      toast.success('Add an artist and a title to auto-fill.');
       return;
     }
 
@@ -1890,7 +1888,7 @@ function Songs() {
       );
 
       if (!meta || (!hasUsefulData && meta.source === 'none')) {
-        showToast('No metadata found online.');
+        toast.success('No metadata found online.');
         return;
       }
 
@@ -1911,7 +1909,7 @@ function Songs() {
       }));
     } catch (err) {
       console.error('>>> Frontend: Error during lookup:', err);
-      showToast('Auto-fill unavailable at the moment.');
+      toast.error("Couldn't auto-fill right now. Try again later.");
     } finally {
       setMetadataLoading(false);
     }
@@ -2191,9 +2189,9 @@ function Songs() {
               selectedSongUids={Array.from(selectedSongs)}
               disabled={loading}
               onAdded={handleInstrumentAdded}
-              onFailed={error => showToast(error instanceof SongsGoneError
-                ? 'Some selected songs no longer exist. Reload the songlist.'
-                : 'Could not set the instrument')}
+              onFailed={error => toast.error(error instanceof SongsGoneError
+                ? "Couldn't set the instrument: some selected songs no longer exist. Reload the songlist."
+                : "Couldn't set the instrument. The songs are still selected.")}
             />
           ),
         },
@@ -2214,11 +2212,14 @@ function Songs() {
         confirmText="Delete"
         cancelText="Cancel"
         isDangerous
-        onConfirm={() => {
+        errorMessage={deleteMode === 'single'
+          ? "Couldn't delete the song."
+          : "Couldn't delete every song. The ones left are still selected."}
+        onConfirm={async () => {
           if (deleteMode === 'single' && deleteUid) {
-            handleConfirmDelete(deleteUid);
+            await handleConfirmDelete(deleteUid);
           } else if (deleteMode === 'multiple') {
-            handleConfirmDeleteSelected();
+            await handleConfirmDeleteSelected();
           }
         }}
         onCancel={() => {
@@ -2248,9 +2249,6 @@ function Songs() {
         }}
       />
 
-      <ErrorBanner message={error} onDismiss={() => setError(null)} />
-
-      <Toast message={toastMessage} />
 
       {page === 'form' && notFound ? (
         // Story 18.2: deep-link to an unknown/foreign song uid → scoped 404 (story 7.5).
@@ -2260,7 +2258,7 @@ function Songs() {
             <span aria-hidden="true">←</span> Back to songlist
           </button>
         </Page>
-      ) : page === 'list' && songs.length === 0 && !loading && !error && !loadFailed ? (
+      ) : page === 'list' && songs.length === 0 && !loading && !loadFailed ? (
         // Story 19.4 (DL-13): a genuinely empty songlist points to the Catalog. Only
         // when loaded with no error (degrades to the normal list/error UI otherwise).
         <Page width="content" className="text-center">
@@ -2287,7 +2285,7 @@ function Songs() {
           setSearchQuery={setSearchQuery}
           // #191: the added song joins the list (it matches the search, so it replaces the
           // suggestions); the page's toast announces it, since the block unmounts with it.
-          onAddedFromCatalog={song => { setSongs(prev => withSongIfAbsent(prev, song)); showToast(`"${songLabel(song)}" added to your songlist`); }}
+          onAddedFromCatalog={song => { setSongs(prev => withSongIfAbsent(prev, song)); toast.success(`"${songLabel(song)}" added to your songlist.`); }}
           instrumentFilter={instrumentFilter}
           setInstrumentFilter={setInstrumentFilter}
           myInstrumentFilter={myInstrumentFilter}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAutosave } from './useAutosave';
-import { useGlobalToast } from '../contexts/GlobalToastContext';
+import { useToast } from '../contexts/ToastContext';
 
 // Inline row editing for My instruments and My topics (#30): what is typed in the open row
 // is kept unless the user presses Cancel. Built on useAutosave in save-on-exit mode: the
@@ -27,7 +27,7 @@ export function useInlineRowSave<TForm>(opts: UseInlineRowSaveOptions<TForm>) {
   const [baseline, setBaseline] = useState<string | null>(null);
   const [savingRow, setSavingRow] = useState(false);
   const mountedRef = useRef(true);
-  const { showGlobalToast } = useGlobalToast();
+  const toast = useToast();
 
   useEffect(() => {
     mountedRef.current = true;
@@ -50,7 +50,7 @@ export function useInlineRowSave<TForm>(opts: UseInlineRowSaveOptions<TForm>) {
     },
     onError: err => {
       if (mountedRef.current) setError(toErrorMessage(err));
-      else showGlobalToast(leftPageErrorMessage);
+      else toast.error(leftPageErrorMessage);
       return 'error';
     },
   });

@@ -287,6 +287,24 @@ describe('Songs — empty-title Seuil 1 on leave (story 17.2)', () => {
     await waitFor(() => expect(deleteSong).toHaveBeenCalledWith('song-a'));
   });
 
+  // #352: the window is in the top layer — the old page banner behind it could not be seen.
+  test('a failed delete shows its error in the window, which stays open for a retry', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    deleteSong.mockRejectedValueOnce(new Error('500'));
+    renderSongs();
+    fireEvent.click(await screen.findByText('Alpha'));
+    fireEvent.click(await screen.findByRole('button', { name: /^delete$/i }));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete song' });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^delete$/i }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent("Couldn't delete the song.");
+    expect(screen.getByRole('dialog', { name: 'Delete song' })).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /^delete$/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(deleteSong).toHaveBeenCalledTimes(2);
+  });
+
   // Manual QA regression (StrictMode-only): deleting an empty-titled song via the trash
   // button navigated to the list, and that navigate re-tripped the empty-title useBlocker
   // → a SECOND "no title" popup stacked on top of the delete confirm. Only reproduces
