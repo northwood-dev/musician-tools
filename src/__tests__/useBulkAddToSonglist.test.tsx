@@ -1,6 +1,6 @@
 import { StrictMode, useState } from 'react';
 import { render, screen, act, waitFor } from '@testing-library/react';
-import { useBulkAddToSonglist, describeAbandonedBatch, describeAbandonedWork, describeAddRecap, worthReporting } from '../hooks/useBulkAddToSonglist';
+import { useBulkAddToSonglist, describeAbandonedBatch, describeAbandonedWork, describeAddRecap, worthReporting, abandonedTone } from '../hooks/useBulkAddToSonglist';
 import type { AddToSonglistRecap } from '../hooks/useBulkAddToSonglist';
 import { ToastProvider } from '../contexts/ToastProvider';
 import { catalogService } from '../services/catalogService';
@@ -146,5 +146,16 @@ describe('describeAddRecap — the plurals', () => {
     [2, 'The failed songs are still selected'],
   ])('%i failed → "%s"', (failed, text) => {
     expect(describeAddRecap({ ...base, added: 1, failed })).toContain(text);
+  });
+});
+
+// #352: an abandoned batch is red (kept until read) only when something didn't happen.
+describe('abandonedTone', () => {
+  test('everything went through: a success', () => {
+    expect(abandonedTone({ failed: 0, skipped: 0 })).toBe('success');
+  });
+  test('something failed or never started: an error', () => {
+    expect(abandonedTone({ failed: 1, skipped: 0 })).toBe('error');
+    expect(abandonedTone({ failed: 0, skipped: 2 })).toBe('error');
   });
 });

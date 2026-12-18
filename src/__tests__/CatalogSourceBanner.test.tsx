@@ -89,7 +89,7 @@ test('Keep mine failing says so and keeps the banner', async () => {
   renderBanner();
   const keepMine = await screen.findByRole('button', { name: 'Keep mine' });
   await act(async () => { fireEvent.click(keepMine); });
-  expect(await screen.findByText('Could not keep your values. Try again.')).toBeInTheDocument();
+  expect(await screen.findByText("Couldn't keep your values. Try again.")).toBeInTheDocument();
   expect(screen.getByText('The Catalog has different values for this song.')).toBeInTheDocument();
 });
 
@@ -162,7 +162,7 @@ test('beforeRefresh returning false CANCELS the refresh (unsaved edits kept)', a
   await confirmRefresh();
 
   const alert = await screen.findByRole('alert');
-  expect(alert).toHaveTextContent('Could not save your changes — refresh cancelled.');
+  expect(alert).toHaveTextContent("Couldn't save your changes, so the refresh was cancelled.");
   expect(svc.refreshSongFromCatalog).not.toHaveBeenCalled(); // never reached the POST
   expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument(); // still offered
 });

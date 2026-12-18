@@ -14,7 +14,7 @@ import { selectionCell } from '../utils/selectionCell';
 import { useRowSelection } from '../hooks/useRowSelection';
 import { runBounded, BatchSkippedError } from '../utils/runBounded';
 import { useToast } from '../contexts/ToastContext';
-import { describeAbandonedWork, worthReporting } from '../hooks/useBulkAddToSonglist';
+import { abandonedTone, describeAbandonedWork, worthReporting } from '../hooks/useBulkAddToSonglist';
 import { BulkRecap } from '../components/BulkRecap';
 import { Page } from '../components/Page';
 import { Tabs } from '../components/Tabs';
@@ -291,9 +291,10 @@ export default function CatalogManage() {
       const landed = results.filter(r => r.status === 'fulfilled').length;
       const failed = results.length - landed - skippedAdds;
       if (worthReporting(landed, failed)) {
-        toast.error(describeAbandonedWork({
+        const work = {
           what: 'entries were being added to the collection', landed, skipped: skippedAdds, failed,
-        }));
+        };
+        toast[abandonedTone(work)](describeAbandonedWork(work));
       }
       return;
     }
@@ -354,10 +355,11 @@ export default function CatalogManage() {
     if (!mountedRef.current) {
       const failedDeletes = uids.length - removed.length - skippedDeletes;
       if (worthReporting(removed.length, failedDeletes)) {
-        toast.error(describeAbandonedWork({
+        const work = {
           what: 'entries were being deleted', landed: removed.length,
           skipped: skippedDeletes, failed: failedDeletes,
-        }));
+        };
+        toast[abandonedTone(work)](describeAbandonedWork(work));
       }
       return;
     }

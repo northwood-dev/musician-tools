@@ -113,7 +113,7 @@ test('a create that failed says so in the window, ticks nothing and keeps the te
   await user.type(filter(), 'Jazz');
   await user.click(inWindow().getByRole('button', { name: '+ Create playlist "Jazz"' }));
   // In the window: a toast or the page's banner would sit under it (#360).
-  expect(inWindow().getByRole('alert')).toHaveTextContent('Could not create playlist');
+  expect(inWindow().getByRole('alert')).toHaveTextContent("Couldn't create the playlist.");
   expect(filter()).toHaveValue('Jazz');
   expect(inWindow().queryByText(/selected/)).toBeNull();
 });
@@ -122,7 +122,7 @@ test('an add that failed says so in the window and keeps the ticks', async () =>
   const { user } = await setup(<Harness onAdd={async () => false} />);
   await user.click(box('Warmups')!);
   await user.click(addButton());
-  expect(inWindow().getByRole('alert')).toHaveTextContent('Could not add to playlists. Try again.');
+  expect(inWindow().getByRole('alert')).toHaveTextContent("Couldn't add to the playlists. Try again.");
   expect(box('Warmups')!.checked).toBe(true);
 });
 

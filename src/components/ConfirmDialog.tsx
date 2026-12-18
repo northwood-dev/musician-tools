@@ -43,9 +43,9 @@ export function ConfirmDialog({
   useEffect(() => { if (isOpen) setFailed(false); }, [isOpen]);
 
   const handleConfirmClick = async () => {
-    // Cleared during the request, so a repeated failure re-mounts the message and is announced again.
     if (runningRef.current) return;
     runningRef.current = true;
+    // Cleared during the request, so a repeated failure re-mounts the message and is announced again.
     setFailed(false);
     try {
       await onConfirm();

@@ -77,7 +77,7 @@ export default function CatalogSourceBanner({
       setSource({ ...source!, drift: false });
       setFeedback({ message: 'Kept your values.', isError: false });
     } catch {
-      if (mountedRef.current) setFeedback({ message: 'Could not keep your values. Try again.', isError: true });
+      if (mountedRef.current) setFeedback({ message: "Couldn't keep your values. Try again.", isError: true });
     }
   });
 
@@ -89,7 +89,7 @@ export default function CatalogSourceBanner({
         const clear = await beforeRefresh();
         if (!mountedRef.current) return;
         if (!clear) {
-          setFeedback({ message: 'Could not save your changes — refresh cancelled.', isError: true });
+          setFeedback({ message: "Couldn't save your changes, so the refresh was cancelled.", isError: true });
           setConfirmOpen(false);
           return;
         }
@@ -113,7 +113,7 @@ export default function CatalogSourceBanner({
           isError: true,
         });
       } else {
-        setFeedback({ message: 'Could not refresh from the Catalog.', isError: true });
+        setFeedback({ message: "Couldn't refresh from the Catalog.", isError: true });
       }
       setConfirmOpen(false);
     }

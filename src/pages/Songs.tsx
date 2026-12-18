@@ -1342,17 +1342,14 @@ function Songs() {
     return true;
   };
 
-  // Delete the song currently open in the form (its title was emptied). Best-effort:
-  // a failed delete still lets the user leave — the song keeps its last server value.
+  // Delete the song currently open in the form (its title was emptied). Rejects on failure:
+  // the "no title" window then shows it and stays open (#352); the untitled draft's silent
+  // clean-up catches it itself.
   const deleteEditingSong = async (): Promise<void> => {
     const uid = editingUid;
     if (uid === null) return;
-    try {
-      await songService.deleteSong(uid);
-      setSongs(prev => prev.filter(s => s.uid !== uid));
-    } catch (err) {
-      console.error(err);
-    }
+    await songService.deleteSong(uid);
+    setSongs(prev => prev.filter(s => s.uid !== uid));
   };
 
   // Story 18.2 — leaving a song whose title is empty is intercepted by useBlocker
@@ -1374,7 +1371,8 @@ function Songs() {
     // Fresh titleless draft → delete it silently and let the navigation proceed;
     // a song with value → ask before leaving (the ConfirmDialog resolves the blocker).
     if (isFreshSong()) {
-      void deleteEditingSong().then(() => blocker.proceed());
+      // Best-effort: a failed delete still lets the user leave — the song keeps its last server value.
+      void deleteEditingSong().catch(err => console.error(err)).then(() => blocker.proceed());
     } else {
       setEmptyTitleDialogOpen(true);
     }
@@ -1645,7 +1643,7 @@ function Songs() {
       await loadPlaylists();
 
       closeBulkPlaylistWindow();
-      toast.success('Added to the playlist.');
+      toast.success(`Added to ${playlistUids.length} ${plural(playlistUids.length, 'playlist')}.`);
       return true;
     } catch (err) {
       console.error(err);
@@ -1825,7 +1823,7 @@ function Songs() {
     try {
       setLoading(true);
       await songService.deleteSong(uidToDelete);
-      setSongs(songs.filter(song => song.uid !== uidToDelete));
+      setSongs(prev => prev.filter(song => song.uid !== uidToDelete));
       
       // Remove from selected songs if it was selected
       songSelection.removeMany([uidToDelete]);
@@ -2238,9 +2236,10 @@ function Songs() {
         confirmText="Delete"
         cancelText="Continue editing"
         isDangerous
+        errorMessage="Couldn't delete the song."
         onConfirm={async () => {
+          await deleteEditingSong(); // a failure keeps the window open with its error (#352)
           setEmptyTitleDialogOpen(false);
-          await deleteEditingSong();
           if (blocker.state === 'blocked') blocker.proceed(); // let the navigation through
         }}
         onCancel={() => {
