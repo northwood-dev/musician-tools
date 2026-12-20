@@ -24,7 +24,7 @@ import { Field } from '../components/Field';
 import { Select } from '../components/Select';
 import { SectionTitle } from '../components/Section';
 import { cn } from '../utils/cn';
-import { ADD_CONTROL, ADD_GLYPH } from '../components/addControl';
+import { CloseButton } from '../components/CloseButton';
 
 type EntryDraft = {
   key: number;
@@ -40,49 +40,32 @@ function foldForSearch(value: string): string {
   return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
-// FR12 picker as a single combobox (search + selection merged): type to filter,
-// pick from the grouped suggestions below. Replaces the former search-input +
-// native-select pair. Each row owns its open/highlight state, hence a component.
-function EntryRefPicker({
-  index,
-  value,
-  orphanLabel,
+// #395: entries are added from ONE search under them, "Add a song or topic…" (the gesture of the
+// song form's playlist picker): type to filter, pick from the grouped suggestions; the pick
+// becomes an entry card and the search empties, the cursor staying in it for the next one.
+// What is already in the session is not offered again.
+const ENTRY_SEARCH_ID = 'session-entry-search';
+
+function EntrySearch({
   songs,
   artistAliases,
   topics,
   recentRefs,
+  excludedRefs,
   loading,
   onPick,
   onCreate,
 }: {
-  index: number;
-  value: string; // '' | 'song:<uid>' | 'topic:<uid>'
-  orphanLabel?: string; // FR4 snapshot when the referenced entity was deleted
   songs: Song[];
   artistAliases: ArtistAlias[];
   topics: Topic[];
   recentRefs: { ref: string; label: string }[];
+  excludedRefs: ReadonlySet<string>;
   loading: boolean;
   onPick: (ref: string) => void;
   onCreate: (rawText: string) => void; // story 8.2: create a topic on the fly
 }) {
-  // What is typed; '' while the field shows the picked song or topic (the brick's picked mode,
-  // #372: it shows the label, selects it, puts it back on leaving or Escape).
   const [search, setSearch] = useState('');
-
-  // The label of the current selection. A deleted ref (orphan) falls back to its
-  // FR4 snapshot; an empty ref with no snapshot shows nothing (placeholder).
-  const labelForRef = (ref: string): string => {
-    if (ref.startsWith('song:')) {
-      const song = songs.find(s => `song:${s.uid}` === ref);
-      return song ? songLabel(song) : (orphanLabel ?? '');
-    }
-    if (ref.startsWith('topic:')) {
-      const topic = topics.find(t => `topic:${t.uid}` === ref);
-      return topic ? topic.name : (orphanLabel ?? '');
-    }
-    return orphanLabel ?? '';
-  };
 
   const query = foldForSearch(search.trim());
   // #84: songs are found as in the Songlist.
@@ -95,9 +78,10 @@ function EntryRefPicker({
     const song = recent.ref.startsWith('song:') ? songs.find(s => `song:${s.uid}` === recent.ref) : undefined;
     return song ? matchesSong(song) : matchesTopicName(recent.label);
   };
+  const offered = (ref: string) => !excludedRefs.has(ref);
 
   // Story 8.2: `topics` arrives already pinned (system "Free practice" first,
-  // user topics keep their order) — sorted once in the parent, not per row.
+  // user topics keep their order) — sorted once in the parent.
 
   // Story 8.2: when searching a non-empty text that no existing topic matches
   // exactly (accent/case-insensitive), offer to create it as a new topic.
@@ -108,34 +92,41 @@ function EntryRefPicker({
   // In display order (Recent first), each option under its group's title (#313). The same ref
   // can show in both Recent and Songs. The Create option comes last, in its own group.
   const options: ComboboxOption[] = [
-    ...recentRefs.filter(matchesRecent).map(r => ({ value: r.ref, label: r.label, group: 'Recent' })),
-    ...songs.filter(matchesSong).map(s => ({ value: `song:${s.uid}`, label: songLabel(s), group: 'Songs' })),
-    ...topics.filter(t => matchesTopicName(t.name)).map(t => ({ value: `topic:${t.uid}`, label: t.name, group: 'Topics' })),
+    ...recentRefs.filter(r => offered(r.ref) && matchesRecent(r)).map(r => ({ value: r.ref, label: r.label, group: 'Recent' })),
+    ...songs.filter(s => offered(`song:${s.uid}`) && matchesSong(s)).map(s => ({ value: `song:${s.uid}`, label: songLabel(s), group: 'Songs' })),
+    ...topics.filter(t => offered(`topic:${t.uid}`) && matchesTopicName(t.name)).map(t => ({ value: `topic:${t.uid}`, label: t.name, group: 'Topics' })),
     ...(showCreate ? [{ value: `create:${rawCreateText}`, label: `Create topic "${rawCreateText}"`, group: 'Create', create: true }] : []),
   ];
 
   const pick = (option: ComboboxOption) => {
     // Story 8.2: the Create sentinel routes to the parent's create handler
-    // instead of selecting an existing ref.
+    // instead of adding an existing ref.
     if (option.value.startsWith('create:')) {
       onCreate(option.value.slice('create:'.length));
     } else {
       onPick(option.value);
     }
+    setSearch('');
+    // The cursor stays in the search for the next entry, wherever the pick came from (a click
+    // can leave focus on the option, which then disappears).
+    document.getElementById(ENTRY_SEARCH_ID)?.focus();
   };
 
+  // The + at its left says the field ADDS, where a magnifier would say it filters.
   return (
-    <div className="w-full sm:flex-1 min-w-0">
+    <div className="relative">
+      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-inside-md flex items-center text-accent-text">+</span>
       <Combobox
-        aria-label={`Entry ${index + 1}`}
-        listLabel={`Entry ${index + 1} suggestions`}
-        placeholder="Search a song or topic…"
-        pickedLabel={labelForRef(value)}
-        onSearchChange={setSearch}
+        id={ENTRY_SEARCH_ID}
+        aria-label="Add a song or topic"
+        listLabel="Songs and topics"
+        placeholder="Add a song or topic…"
+        value={search}
+        onValueChange={setSearch}
         options={options}
         onPick={pick}
         openOnFocus
-        className="text-sm"
+        className="text-sm pl-inside-xl"
         disabled={loading}
       />
     </div>
@@ -317,7 +308,7 @@ function MySessionsPage() {
 
   // Story 8.2: pin the system "Free practice" topic to the top of the picker's
   // Topics group, keeping the user's own topics in their existing order. Sorted
-  // once here (stable, system-first) and shared by every entry row's picker.
+  // once here (stable, system-first) for the entry search.
   const pinnedTopics = useMemo(
     () => [...topics].sort((a, b) => Number(b.isSystem ?? false) - Number(a.isSystem ?? false)),
     [topics],
@@ -359,10 +350,28 @@ function MySessionsPage() {
   // item's snapshot label only stands for a deleted song or topic (orphan entry).
   const liveNames = useMemo(() => toLiveNames(songs, topics), [songs, topics]);
 
-  const addEntry = () => {
+  // #395: a pick adds an entry. FR24 (extended): a song's minutes are pre-filled from its
+  // duration; topics and songs without a duration start empty.
+  const addEntry = (ref: string) => {
     entryKeyRef.current += 1;
-    setEntries(prev => [...prev, { key: entryKeyRef.current, ref: '', minutes: '' }]);
+    const song = ref.startsWith('song:') ? songs.find(s => s.uid === ref.slice('song:'.length)) : undefined;
+    const minutes = secondsToWholeMinutes(song?.durationSeconds);
+    setEntries(prev => [...prev, { key: entryKeyRef.current, ref, minutes: minutes !== null ? String(minutes) : '' }]);
   };
+
+  // The name an entry card shows: the live song (artist before title) or topic name, the FR4
+  // snapshot standing in for a deleted one (orphan entry).
+  const entryLabel = (entry: EntryDraft): string => {
+    if (entry.ref.startsWith('song:')) {
+      const song = songs.find(s => `song:${s.uid}` === entry.ref);
+      if (song) return songLabel(song);
+    } else if (entry.ref.startsWith('topic:')) {
+      const topic = topics.find(t => `topic:${t.uid}` === entry.ref);
+      if (topic) return topic.name;
+    }
+    return entry.label ?? '';
+  };
+  const entryRefs = useMemo(() => new Set(entries.map(e => e.ref).filter(Boolean)), [entries]);
 
   const updateEntry = (key: number, patch: Partial<EntryDraft>) => {
     setEntries(prev => prev.map(e => (e.key === key ? { ...e, ...patch } : e)));
@@ -372,17 +381,17 @@ function MySessionsPage() {
     setEntries(prev => prev.filter(e => e.key !== key));
   };
 
-  // Story 8.2 (FR26): create a topic from the entry picker and select it for the
-  // current entry, without closing or submitting the session form. A 409 (the
+  // Story 8.2 (FR26): create a topic from the entry search and add it as an
+  // entry, without closing or submitting the session form. A 409 (the
   // topic already exists, case/accents aside) is not an error — we select the
   // existing one instead, reloading the topics if it isn't in state yet.
-  const handleCreateTopic = async (key: number, rawText: string) => {
+  const handleCreateTopic = async (rawText: string) => {
     const name = rawText.trim();
     if (!name) return;
     try {
       const created = await topicService.create({ name });
       setTopics(prev => [created, ...prev]);
-      updateEntry(key, { ref: `topic:${created.uid}` });
+      addEntry(`topic:${created.uid}`);
     } catch (err) {
       if (err instanceof TopicConflictError) {
         // A 409 (the topic already exists, case/accents aside) is not an error —
@@ -396,7 +405,7 @@ function MySessionsPage() {
               ));
         if (existing) {
           setTopics(prev => prev.some(t => t.uid === existing.uid) ? prev : [existing, ...prev]);
-          updateEntry(key, { ref: `topic:${existing.uid}` });
+          addEntry(`topic:${existing.uid}`);
         } else {
           toast.error(`Couldn't create the topic: "${name}" already exists.`);
         }
@@ -425,14 +434,12 @@ function MySessionsPage() {
     setNote(session.note ?? '');
     setEntries((session.items ?? []).map(item => {
       entryKeyRef.current += 1;
-      const isOrphan = !item.songUid && !item.topicUid;
       return {
         key: entryKeyRef.current,
         uid: item.uid,
-        // label is only kept for orphan entries: it is the snapshot the combobox
-        // shows when the ref was deleted; non-orphan entries resolve their label
-        // from the live songlist/topics instead
-        label: isOrphan ? item.label : undefined,
+        // The FR4 snapshot: the card shows it when the song or topic is not loaded
+        // (deleted, or the songlist failed to load); otherwise the live name wins
+        label: item.label,
         ref: item.songUid ? `song:${item.songUid}` : item.topicUid ? `topic:${item.topicUid}` : '',
         minutes: item.minutes != null ? String(item.minutes) : '',
       };
@@ -495,14 +502,6 @@ function MySessionsPage() {
     const submitToday = todayLocalDate();
     if (date > submitToday) {
       setFormError("The date can't be in the future.");
-      return;
-    }
-    // An entry row without a song/topic would be silently dropped — refuse
-    // instead of losing data. Exception: an existing orphan entry (uid + FR4
-    // label, refs deleted) legitimately has no ref — "no ref" means "keep its
-    // snapshot label".
-    if (entries.some(e => e.ref === '' && !(e.uid && e.label))) {
-      setFormError('Each entry needs a song or a topic. Fill or remove the empty ones.');
       return;
     }
     try {
@@ -713,21 +712,6 @@ function MySessionsPage() {
                 />
               )}
             </Field>
-            <div className="flex flex-col gap-between-xs">
-              {/* Epic 8: the total is no longer entered — it's the read-only sum
-                  of the entries' minutes, recomputed live as entries change. */}
-              <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-                Total
-              </span>
-              <output
-                aria-label="Total minutes"
-                className="text-sm flex items-center min-h-10 text-text-muted"
-              >
-                {/* Neutral dash at 0 (no entries timed yet), matching the history
-                    and heatmap which omit "· X min" when the sum is 0. */}
-                {enteredMinutesSum > 0 ? `${enteredMinutesSum} min` : '—'}
-              </output>
-            </div>
             {existingSessionForPick && (
               // #5: one session per day and instrument — say so before the submit
               // rather than surprise the user with a merged session afterwards
@@ -735,7 +719,58 @@ function MySessionsPage() {
                 You already have a {existingSessionForPick.instrumentType} session that day — these entries will be added to it.
               </p>
             )}
-            <Field label="Note" labelStyle="caps" id="session-note" className="md:col-span-3">
+
+            <fieldset className="md:col-span-3 space-y-between-sm mt-between-xl">
+              {/* block (not float): the legend takes its own line so the first
+                  entry starts below "Entries", not beside it */}
+              <legend className="block w-full mb-between-sm text-xs font-semibold uppercase tracking-wide text-text-muted">
+                Entries
+                {/* Epic 8: the total is not entered — it's the sum of the entries' minutes, live.
+                    #395: written after the title like the History writes a day ("· 40 min"),
+                    nothing at 0 (no entry timed yet). */}
+                {enteredMinutesSum > 0 && <span className="normal-case tracking-normal font-normal"> · {enteredMinutesSum} min</span>}
+              </legend>
+              {entries.length > 0 && (
+                <ul aria-label="Entries" className="space-y-between-sm">
+                  {entries.map((entry, index) => (
+                    // A narrow card (a phone) puts the name on its own line, minutes and ✕ under it:
+                    // on one line the name would shrink to a few letters.
+                    <Card as="li" key={entry.key} tone="nested" padding="sm" className="flex flex-wrap items-center gap-between-sm">
+                      <span className="w-full @sm:w-auto @sm:flex-1 min-w-0 truncate text-sm">{entryLabel(entry)}</span>
+                      <input
+                        aria-label={`Entry ${index + 1} minutes`}
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={1440}
+                        value={entry.minutes}
+                        onChange={e => updateEntry(entry.key, { minutes: digitsOnly(e.target.value) })}
+                        className="input-base text-sm w-20"
+                        disabled={loading}
+                      />
+                      <span aria-hidden="true" className="text-sm text-text-muted">min</span>
+                      <CloseButton label={`Remove entry ${index + 1}`} onClick={() => removeEntry(entry.key)} disabled={loading} className="ml-auto @sm:ml-0" />
+                    </Card>
+                  ))}
+                </ul>
+              )}
+              <EntrySearch
+                // A new search for each session edited (and back to a new one): text typed and
+                // left there belongs to the session it was typed for
+                key={editingSessionUid ?? 'new'}
+                songs={songs}
+                artistAliases={artistAliases}
+                topics={pinnedTopics}
+                recentRefs={recentRefs}
+                excludedRefs={entryRefs}
+                loading={loading}
+                onPick={addEntry}
+                onCreate={rawText => { void handleCreateTopic(rawText); }}
+              />
+            </fieldset>
+
+            {/* #395: how it went, once what was played is said */}
+            <Field label="Note" labelStyle="caps" id="session-note" className="md:col-span-3 mt-between-xl">
               {control => (
                 <textarea
                   {...control}
@@ -749,75 +784,6 @@ function MySessionsPage() {
                 />
               )}
             </Field>
-
-            <fieldset className="md:col-span-3 space-y-between-sm mt-between-xl">
-              {/* block (not float): the legend takes its own line so the first
-                  entry row starts below "Entries", not beside it */}
-              <legend className="block w-full mb-between-sm text-xs font-semibold uppercase tracking-wide text-text-muted">
-                Entries
-              </legend>
-              {entries.map((entry, index) => {
-                return (
-                <div key={entry.key} className="flex flex-col sm:flex-row sm:items-center gap-between-sm">
-                  <EntryRefPicker
-                    index={index}
-                    value={entry.ref}
-                    // Only orphan entries (uid + snapshot, ref deleted) carry a
-                    // fallback label; a fresh empty row has none
-                    orphanLabel={entry.uid && entry.label ? entry.label : undefined}
-                    songs={songs}
-                    artistAliases={artistAliases}
-                    topics={pinnedTopics}
-                    recentRefs={recentRefs}
-                    loading={loading}
-                    onPick={ref => {
-                      const patch: Partial<EntryDraft> = { ref };
-                      // FR24 (extended): pre-fill the minutes from the song's
-                      // duration, only when the user hasn't typed anything (never
-                      // overwrite). Topics and songs without a duration: nothing.
-                      if (entry.minutes === '' && ref.startsWith('song:')) {
-                        const song = songs.find(s => s.uid === ref.slice('song:'.length));
-                        const mins = secondsToWholeMinutes(song?.durationSeconds);
-                        if (mins !== null) patch.minutes = String(mins);
-                      }
-                      updateEntry(entry.key, patch);
-                    }}
-                    onCreate={rawText => handleCreateTopic(entry.key, rawText)}
-                  />
-                  <input
-                    aria-label={`Entry ${index + 1} minutes`}
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={1440}
-                    placeholder="Min"
-                    value={entry.minutes}
-                    onChange={e => updateEntry(entry.key, { minutes: digitsOnly(e.target.value) })}
-                    className="input-base text-sm sm:w-20 sm:flex-none"
-                    disabled={loading}
-                  />
-                  <button
-                    type="button"
-                    aria-label={`Remove entry ${index + 1}`}
-                    className="shrink-0 justify-center btn-danger"
-                    onClick={() => removeEntry(entry.key)}
-                    disabled={loading}
-                  >
-                    Remove
-                  </button>
-                </div>
-                );
-              })}
-              <button
-                type="button"
-                className={cn(ADD_CONTROL, 'w-full justify-center gap-between-sm px-inside-lg py-inside-md rounded-full disabled:opacity-50 disabled:cursor-not-allowed')}
-                onClick={addEntry}
-                disabled={loading}
-              >
-                <span aria-hidden="true" className="text-lg leading-none">{ADD_GLYPH}</span>
-                Add entry
-              </button>
-            </fieldset>
 
             {/* #377: the form's errors sit by its button, where the press was (#352). */}
             {formError && <div className="md:col-span-3"><FormError message={formError} attempt={submitAttempt} /></div>}
