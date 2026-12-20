@@ -6,7 +6,6 @@ export type SessionItem = {
   topicUid?: string | null;
   label: string; // server-side snapshot of the song title / topic name (FR4)
   minutes?: number | null;
-  note?: string | null;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -16,7 +15,6 @@ export type CreateSessionItemDTO = {
   songUid?: string;
   topicUid?: string;
   minutes?: number;
-  note?: string;
 };
 
 export type PracticeSession = {

@@ -192,7 +192,7 @@ test('clicking an active day opens its detail with sessions, entries and an Edit
   mockedService.getAll.mockResolvedValue([
     {
       uid: 's1', date: `${YEAR}-03-10`, instrumentType: 'Bass', note: 'solid run',
-      items: [{ uid: 'i1', sessionUid: 's1', label: 'Sweet Child', minutes: 40, note: 'at 30 BPM' }],
+      items: [{ uid: 'i1', sessionUid: 's1', label: 'Sweet Child', minutes: 40 }],
     },
   ]);
 
@@ -205,7 +205,6 @@ test('clicking an active day opens its detail with sessions, entries and an Edit
   expect(within(panel).getByText('· 40 min')).toBeInTheDocument();
   expect(within(panel).getByText('solid run')).toBeInTheDocument();
   expect(within(panel).getByText(/Sweet Child/)).toBeInTheDocument();
-  expect(within(panel).getByText(/at 30 BPM/)).toBeInTheDocument();
 
   const editLink = within(panel).getByRole('link', { name: `Edit session of ${YEAR}-03-10` });
   expect(editLink).toHaveAttribute('href', '/my-sessions?edit=s1');

@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import MySessionsPage from '../pages/MySessionsPage';
@@ -101,20 +101,96 @@ async function retype(input: HTMLElement, text: string) {
   if (text) await user.type(input, text);
 }
 
-async function pickEntry(index: number, label: string) {
-  const input = await screen.findByLabelText(`Entry ${index}`);
-  await user.click(input);
-  const listbox = await screen.findByRole('listbox', { name: `Entry ${index} suggestions` });
-  await user.click(within(listbox).getByRole('option', { name: label }));
-}
-
+// #395: an entry is added by picking it in the search under the entries.
 async function addEntry(index: number, ref: string, minutes?: string) {
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  await pickEntry(index, REF_LABELS[ref]);
+  const search = await screen.findByRole('combobox', { name: 'Add a song or topic' });
+  await user.click(search);
+  const listbox = await screen.findByRole('listbox', { name: 'Songs and topics' });
+  await user.click(within(listbox).getAllByRole('option', { name: REF_LABELS[ref] })[0]);
+  await user.click(document.body);
   if (minutes !== undefined) {
     fireEvent.change(screen.getByLabelText(`Entry ${index} minutes`), { target: { value: minutes } });
   }
 }
+
+// #395: entries are added from one search under them, and shown as cards.
+async function openEntrySearch() {
+  const search = await screen.findByRole('combobox', { name: 'Add a song or topic' });
+  await user.click(search);
+  return { search, listbox: await screen.findByRole('listbox', { name: 'Songs and topics' }) };
+}
+
+test('#395: picking in "Add a song or topic" adds an entry card, minutes pre-filled, search emptied and kept', async () => {
+  mockedSongService.getAllSongs.mockResolvedValue([
+    { uid: SONG_UID, title: 'Sweet Child', artist: "Guns N' Roses", durationSeconds: 356 } as never,
+  ]);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
+  await screen.findByText('No sessions logged yet.');
+  expect(screen.queryByRole('button', { name: 'Add entry' })).not.toBeInTheDocument();
+
+  const { search, listbox } = await openEntrySearch();
+  await user.type(search, 'swe');
+  await user.click(within(listbox).getByRole('option', { name: "Guns N' Roses — Sweet Child" }));
+
+  const entries = screen.getByRole('list', { name: 'Entries' });
+  expect(within(entries).getByText("Guns N' Roses — Sweet Child")).toBeInTheDocument();
+  expect(within(entries).getByLabelText('Entry 1 minutes')).toHaveValue(6);
+  expect(search).toHaveValue('');
+  expect(search).toHaveFocus();
+});
+
+test('#395: a song or topic already in the session is not offered again', async () => {
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
+  await screen.findByText('No sessions logged yet.');
+
+  const first = await openEntrySearch();
+  await user.click(within(first.listbox).getByRole('option', { name: 'Sweet Child' }));
+  await user.keyboard('{Escape}');
+  await user.click(document.body);
+
+  const { listbox } = await openEntrySearch();
+  expect(within(listbox).queryByRole('option', { name: 'Sweet Child' })).not.toBeInTheDocument();
+  expect(within(listbox).getByRole('option', { name: 'Pentatonic scale' })).toBeInTheDocument();
+});
+
+test('#395: the entries total sits in the Entries title, nothing while no entry has minutes', async () => {
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
+  await screen.findByText('No sessions logged yet.');
+  const entries = () => screen.getByRole('group', { name: /^Entries/ });
+  expect(screen.queryByLabelText('Total minutes')).not.toBeInTheDocument();
+  expect(entries()).toHaveAccessibleName('Entries');
+
+  await addEntry(1, `song:${SONG_UID}`, '15');
+  await addEntry(2, `topic:${TOPIC_UID}`, '25');
+  expect(entries()).toHaveAccessibleName('Entries · 40 min');
+});
+
+test('#395: the form reads Date, Instrument, Entries, Note, then Log session', async () => {
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
+  await screen.findByText('No sessions logged yet.');
+  const inOrder = [
+    screen.getByLabelText('Date'),
+    screen.getByRole('combobox', { name: 'Instrument' }),
+    screen.getByRole('combobox', { name: 'Add a song or topic' }),
+    screen.getByLabelText('Note'),
+    screen.getByRole('button', { name: 'Log session' }),
+  ];
+  inOrder.slice(1).forEach((element, i) => {
+    expect(inOrder[i].compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+test('#395: with the keyboard, Tab goes from the minutes of an entry to its ✕, then to the search', async () => {
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
+  await screen.findByText('No sessions logged yet.');
+  await addEntry(1, `song:${SONG_UID}`);
+
+  await user.click(screen.getByLabelText('Entry 1 minutes'));
+  await user.tab();
+  expect(screen.getByRole('button', { name: 'Remove entry 1' })).toHaveFocus();
+  await user.tab();
+  expect(screen.getByRole('combobox', { name: 'Add a song or topic' })).toHaveFocus();
+});
 
 test('renders a labelled form with today (local) pre-filled and future dates blocked', async () => {
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
@@ -126,7 +202,6 @@ test('renders a labelled form with today (local) pre-filled and future dates blo
   expect(screen.getByLabelText('Instrument')).toBeInTheDocument();
   // Epic 8: no editable Duration field anymore — a read-only Total is shown.
   expect(screen.queryByLabelText('Duration')).not.toBeInTheDocument();
-  expect(screen.getByLabelText('Total minutes')).toBeInTheDocument();
   expect(screen.getByLabelText('Note')).toBeInTheDocument();
 });
 
@@ -192,7 +267,7 @@ test('the read-only Total reflects the sum of the entries minutes', async () => 
   await addEntry(1, `song:${SONG_UID}`, '50');
 
   // The Total is derived, never typed — it shows the entries' sum
-  expect(screen.getByLabelText('Total minutes')).toHaveTextContent('50 min');
+  expect(screen.getByRole('group', { name: /^Entries/ })).toHaveAccessibleName('Entries · 50 min');
 
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
   await waitFor(() => {
@@ -303,38 +378,32 @@ test('the toast live region is mounted before any submission', async () => {
 test('Add entry shows a combobox with grouped Songs and Topics suggestions', async () => {
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
 
-  const input = await screen.findByLabelText('Entry 1');
+  const input = await screen.findByRole('combobox', { name: 'Add a song or topic' });
   await user.click(input);
-  const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
+  const listbox = await screen.findByRole('listbox', { name: 'Songs and topics' });
   expect(within(listbox).getByRole('group', { name: 'Songs' })).toBeInTheDocument();
   expect(within(listbox).getByRole('group', { name: 'Topics' })).toBeInTheDocument();
   expect(within(listbox).getByRole('option', { name: 'Sweet Child' })).toBeInTheDocument();
   expect(within(listbox).getByRole('option', { name: 'Pentatonic scale' })).toBeInTheDocument();
 });
 
-test('submitting with entries sends decoded song/topic items', async () => {
+// #394: a session has one note, its own; an entry has none (no field, nothing sent)
+test('submitting with entries sends decoded song/topic items, without an entry note', async () => {
   mockedService.create.mockResolvedValue({ uid: 's1', date: todayLocalDate(), instrumentType: 'Bass' });
 
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   await addEntry(1, `song:${SONG_UID}`, '15');
-  fireEvent.change(screen.getByLabelText('Entry 1 note'), { target: { value: 'at 30 BPM' } });
+  expect(screen.queryByLabelText('Entry 1 note')).not.toBeInTheDocument();
   await addEntry(2, `topic:${TOPIC_UID}`, '25');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
-  await waitFor(() => {
-    expect(mockedService.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        items: [
-          { songUid: SONG_UID, minutes: 15, note: 'at 30 BPM' },
-          { topicUid: TOPIC_UID, minutes: 25, note: undefined },
-        ],
-      })
-    );
-  });
+  await waitFor(() => expect(mockedService.create).toHaveBeenCalled());
+  const { items } = mockedService.create.mock.calls[0][0];
+  expect(items).toEqual([{ songUid: SONG_UID, minutes: 15 }, { topicUid: TOPIC_UID, minutes: 25 }]);
+  items?.forEach(item => expect(item).not.toHaveProperty('note'));
 });
 
 test('FR13 (Epic 8): the read-only Total is the sum when every entry has minutes', async () => {
@@ -343,7 +412,7 @@ test('FR13 (Epic 8): the read-only Total is the sum when every entry has minutes
   await addEntry(1, `song:${SONG_UID}`, '15');
   await addEntry(2, `topic:${TOPIC_UID}`, '25');
 
-  expect(screen.getByLabelText('Total minutes')).toHaveTextContent('40 min');
+  expect(screen.getByRole('group', { name: /^Entries/ })).toHaveAccessibleName('Entries · 40 min');
 });
 
 test('FR13 (Epic 8): the Total counts a partial sum (entries without minutes = 0)', async () => {
@@ -352,7 +421,7 @@ test('FR13 (Epic 8): the Total counts a partial sum (entries without minutes = 0
   await addEntry(1, `song:${SONG_UID}`, '15');
   await addEntry(2, `topic:${TOPIC_UID}`); // no minutes — counts as 0
 
-  expect(screen.getByLabelText('Total minutes')).toHaveTextContent('15 min');
+  expect(screen.getByRole('group', { name: /^Entries/ })).toHaveAccessibleName('Entries · 15 min');
 });
 
 test('8.1: selecting a song with a duration pre-fills the entry minutes (rounded)', async () => {
@@ -364,19 +433,6 @@ test('8.1: selecting a song with a duration pre-fills the entry minutes (rounded
   await addEntry(1, `song:${SONG_UID}`); // no manual minutes
 
   expect(screen.getByLabelText('Entry 1 minutes')).toHaveValue(4);
-});
-
-test('8.1: a manually entered minutes value is not overwritten by the song duration', async () => {
-  mockedSongService.getAllSongs.mockResolvedValue([
-    { uid: SONG_UID, title: 'Sweet Child', durationSeconds: 240 } as never,
-  ]);
-  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
-
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  fireEvent.change(await screen.findByLabelText('Entry 1 minutes'), { target: { value: '10' } });
-  await pickEntry(1, 'Sweet Child');
-
-  expect(screen.getByLabelText('Entry 1 minutes')).toHaveValue(10); // user value preserved
 });
 
 test('8.1: a pre-filled minutes value stays editable (user edit wins)', async () => {
@@ -415,9 +471,8 @@ test('8.2: the Free practice system topic is pinned to the top of the Topics gro
   ]);
 
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  await user.click(await screen.findByLabelText('Entry 1'));
-  const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
+  await user.click(await screen.findByRole('combobox', { name: 'Add a song or topic' }));
+  const listbox = await screen.findByRole('listbox', { name: 'Songs and topics' });
   const topicsGroup = within(listbox).getByRole('group', { name: 'Topics' });
   const options = within(topicsGroup).getAllByRole('option').map(o => o.textContent);
 
@@ -432,10 +487,9 @@ test('8.2: search still surfaces the Free practice topic (matches "free")', asyn
   ]);
 
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  const input = await screen.findByLabelText('Entry 1');
+  const input = await screen.findByRole('combobox', { name: 'Add a song or topic' });
   await user.click(input);
-  const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
+  const listbox = await screen.findByRole('listbox', { name: 'Songs and topics' });
 
   await retype(input, 'free');
   // AC4: the system topic stays searchable like any other (same filterOptions)
@@ -446,45 +500,39 @@ test('8.2: typing an unknown name offers "Create topic", which creates and selec
   mockedTopicService.create.mockResolvedValue({ uid: 'new-topic-uid', name: 'Sweep picking', isSystem: false });
 
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  const input = await screen.findByLabelText('Entry 1');
+  const input = await screen.findByRole('combobox', { name: 'Add a song or topic' });
   await user.click(input);
   await retype(input, 'Sweep picking');
 
-  const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
+  const listbox = await screen.findByRole('listbox', { name: 'Songs and topics' });
   const createGroup = within(listbox).getByRole('group', { name: 'Create' });
   await user.click(within(createGroup).getByRole('option', { name: 'Create topic "Sweep picking"' }));
 
   await waitFor(() => {
     expect(mockedTopicService.create).toHaveBeenCalledWith({ name: 'Sweep picking' });
   });
-  // The created topic is added to state and selected: the field reflects it at rest
-  await waitFor(() => expect(screen.getByLabelText('Entry 1')).toHaveValue('Sweep picking'));
+  // The created topic is added to state and becomes an entry card
+  await waitFor(() => expect(within(screen.getByRole('list', { name: 'Entries' })).getByText('Sweep picking')).toBeInTheDocument());
 });
 
 // #372: a topic created from the field shows in it, selected, once created: typing replaces it.
-test('8.2: the topic created from the field shows in it, selected', async () => {
+test('8.2: after creating a topic, the search is empty and keeps the cursor for the next entry', async () => {
   mockedTopicService.create.mockResolvedValue({ uid: 'new-topic-uid', name: 'Sweep picking', isSystem: false });
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  const input = await screen.findByLabelText('Entry 1') as HTMLInputElement;
+  const input = await screen.findByRole('combobox', { name: 'Add a song or topic' }) as HTMLInputElement;
   await user.click(input);
   await user.keyboard('Sweep picking');
-  // A pick that leaves the cursor in the field, as in Chrome (see #372 above).
-  await act(async () => {
-    fireEvent.click(within(screen.getByRole('listbox', { name: 'Entry 1 suggestions' })).getByRole('option', { name: 'Create topic "Sweep picking"' }));
-  });
-  await waitFor(() => expect(input).toHaveValue('Sweep picking'));
+  await user.click(within(screen.getByRole('listbox', { name: 'Songs and topics' })).getByRole('option', { name: 'Create topic "Sweep picking"' }));
+  await waitFor(() => expect(within(screen.getByRole('list', { name: 'Entries' })).getByText('Sweep picking')).toBeInTheDocument());
+  expect(input).toHaveValue('');
   expect(input).toHaveFocus();
-  expect([input.selectionStart, input.selectionEnd]).toEqual([0, 'Sweep picking'.length]);
 });
 
 test('8.2: no "Create topic" option for a name that already matches a topic exactly', async () => {
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>); // default fixture: "Pentatonic scale"
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  const input = await screen.findByLabelText('Entry 1');
+  const input = await screen.findByRole('combobox', { name: 'Add a song or topic' });
   await user.click(input);
-  const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
+  const listbox = await screen.findByRole('listbox', { name: 'Songs and topics' });
 
   // Case/accent-insensitive exact match → no Create offered
   await retype(input, 'pentatonic scale');
@@ -500,19 +548,18 @@ test('8.2: a 409 on create selects the server-resolved existing topic (AC10)', a
   );
 
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  const input = await screen.findByLabelText('Entry 1');
+  const input = await screen.findByRole('combobox', { name: 'Add a song or topic' });
   await user.click(input);
   await retype(input, 'Sweep picking');
 
-  const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
+  const listbox = await screen.findByRole('listbox', { name: 'Songs and topics' });
   const createGroup = within(listbox).getByRole('group', { name: 'Create' });
   await user.click(within(createGroup).getByRole('option', { name: 'Create topic "Sweep picking"' }));
 
   await waitFor(() => expect(mockedTopicService.create).toHaveBeenCalled());
   // Selected directly from the error payload — getAll fired only on initial load.
   expect(mockedTopicService.getAll).toHaveBeenCalledTimes(1);
-  await waitFor(() => expect(screen.getByLabelText('Entry 1')).toHaveValue('Sweep picking'));
+  await waitFor(() => expect(within(screen.getByRole('list', { name: 'Entries' })).getByText('Sweep picking')).toBeInTheDocument());
   expect(screen.queryByText("Couldn't create the topic.")).not.toBeInTheDocument();
 });
 
@@ -521,11 +568,10 @@ test('a failed Create topic shows the error toast, and the entry stays empty for
   jest.spyOn(console, 'error').mockImplementation(() => {});
   mockedTopicService.create.mockRejectedValue(new Error('500'));
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  const input = await screen.findByLabelText('Entry 1');
+  const input = await screen.findByRole('combobox', { name: 'Add a song or topic' });
   await user.click(input);
   await retype(input, 'Sweep picking');
-  const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
+  const listbox = await screen.findByRole('listbox', { name: 'Songs and topics' });
   await user.click(within(within(listbox).getByRole('group', { name: 'Create' })).getByRole('option', { name: 'Create topic "Sweep picking"' }));
 
   const message = await screen.findByText("Couldn't create the topic.");
@@ -541,17 +587,16 @@ test('8.2: a 409 without a resolved topic falls back to reloading the topics (AC
     .mockResolvedValueOnce([{ uid: 'server-uid', name: 'Sweep picking' }]); // reload after 409
 
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  const input = await screen.findByLabelText('Entry 1');
+  const input = await screen.findByRole('combobox', { name: 'Add a song or topic' });
   await user.click(input);
   await retype(input, 'Sweep picking');
 
-  const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
+  const listbox = await screen.findByRole('listbox', { name: 'Songs and topics' });
   const createGroup = within(listbox).getByRole('group', { name: 'Create' });
   await user.click(within(createGroup).getByRole('option', { name: 'Create topic "Sweep picking"' }));
 
   await waitFor(() => expect(mockedTopicService.create).toHaveBeenCalled());
-  await waitFor(() => expect(screen.getByLabelText('Entry 1')).toHaveValue('Sweep picking'));
+  await waitFor(() => expect(within(screen.getByRole('list', { name: 'Entries' })).getByText('Sweep picking')).toBeInTheDocument());
   expect(screen.queryByText("Couldn't create the topic.")).not.toBeInTheDocument();
 });
 
@@ -561,9 +606,8 @@ test('8.2: selecting the Free practice topic does not pre-fill minutes (8.1 pres
   ]);
 
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  await user.click(await screen.findByLabelText('Entry 1'));
-  const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
+  await user.click(await screen.findByRole('combobox', { name: 'Add a song or topic' }));
+  const listbox = await screen.findByRole('listbox', { name: 'Songs and topics' });
   await user.click(within(listbox).getByRole('option', { name: 'Free practice' }));
 
   expect(screen.getByLabelText('Entry 1 minutes')).toHaveValue(null);
@@ -571,23 +615,13 @@ test('8.2: selecting the Free practice topic does not pre-fill minutes (8.1 pres
 
 test('Remove entry deletes the row', async () => {
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
+  await screen.findByText('No sessions logged yet.'); // the page has finished loading
 
   await addEntry(1, `song:${SONG_UID}`);
-  fireEvent.click(screen.getByRole('button', { name: 'Remove entry 1' }));
+  await user.click(screen.getByRole('button', { name: 'Remove entry 1' }));
 
-  expect(screen.queryByLabelText('Entry 1')).not.toBeInTheDocument();
-});
-
-test('an entry row without a song/topic blocks submission instead of being dropped', async () => {
-  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
-
-  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  fireEvent.change(await screen.findByLabelText('Entry 1 minutes'), { target: { value: '30' } });
-  fireEvent.submit(screen.getByLabelText('Date').closest('form')!);
-
-  expect(await screen.findByText('Each entry needs a song or a topic. Fill or remove the empty ones.')).toBeInTheDocument();
-  expect(mockedService.create).not.toHaveBeenCalled();
+  expect(screen.queryByLabelText('Entry 1 minutes')).not.toBeInTheDocument();
+  expect(screen.queryByRole('list', { name: 'Entries' })).not.toBeInTheDocument();
 });
 
 test('FR13 (Epic 8): the Total shows the raw entries sum even above 1440 (no cap)', async () => {
@@ -598,7 +632,7 @@ test('FR13 (Epic 8): the Total shows the raw entries sum even above 1440 (no cap
 
   // The total is purely derived now — it is not auto-applied to a field, so the
   // old "out of 1..1440 range → leave the field free" rule no longer applies.
-  expect(screen.getByLabelText('Total minutes')).toHaveTextContent('1600 min');
+  expect(screen.getByRole('group', { name: /^Entries/ })).toHaveAccessibleName('Entries · 1600 min');
 });
 
 test('the history lists sessions with date, instrument, the entries-sum minutes, notes and entries', async () => {
@@ -609,7 +643,7 @@ test('the history lists sessions with date, instrument, the entries-sum minutes,
       instrumentType: 'Bass',
       note: 'great session',
       items: [
-        { uid: 'i1', sessionUid: 's1', label: 'Sweet Child', minutes: 15, note: 'at 30 BPM' },
+        { uid: 'i1', sessionUid: 's1', label: 'Sweet Child', minutes: 15 },
         { uid: 'i2', sessionUid: 's1', label: 'Pentatonic scale', minutes: 25 },
       ],
     },
@@ -626,7 +660,6 @@ test('the history lists sessions with date, instrument, the entries-sum minutes,
   expect(within(history).getByText('great session')).toBeInTheDocument();
   expect(within(history).getByText(/Sweet Child/)).toBeInTheDocument();
   expect(within(history).getByText(/played during 15 minutes/)).toBeInTheDocument();
-  expect(within(history).getByText(/at 30 BPM/)).toBeInTheDocument();
   expect(within(history).getByText(/Pentatonic scale/)).toBeInTheDocument();
 });
 
@@ -683,28 +716,10 @@ test('the picker shows song options as "Artist — Title"', async () => {
   ]);
 
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  await user.click(await screen.findByLabelText('Entry 1'));
-  const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
+  await user.click(await screen.findByRole('combobox', { name: 'Add a song or topic' }));
+  const listbox = await screen.findByRole('listbox', { name: 'Songs and topics' });
   const songsGroup = within(listbox).getByRole('group', { name: 'Songs' });
   expect(within(songsGroup).getByRole('option', { name: "Guns N' Roses — Sweet Child" })).toBeInTheDocument();
-});
-
-test('the combobox input shows the SELECTED song as "Artist — Title" at rest (AC1)', async () => {
-  mockedSongService.getAllSongs.mockResolvedValue([
-    { uid: SONG_UID, title: 'Sweet Child', artist: "Guns N' Roses" } as never,
-  ]);
-
-  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  const input = await screen.findByLabelText('Entry 1');
-  await user.click(input);
-  const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
-  await user.click(within(listbox).getByRole('option', { name: "Guns N' Roses — Sweet Child" }));
-
-  // At rest (not searching) the field reflects the selected ref via labelForRef
-  // → formatSongLabel → "Artist — Title"
-  expect(input).toHaveValue("Guns N' Roses — Sweet Child");
 });
 
 test('shows the empty history state', async () => {
@@ -954,7 +969,7 @@ function editableSession() {
     instrumentType: 'Bass',
     note: 'old note',
     items: [
-      { uid: ITEM_UID, sessionUid: 's-edit', songUid: SONG_UID, topicUid: null, label: 'Sweet Child', minutes: 15, note: 'at 30 BPM' },
+      { uid: ITEM_UID, sessionUid: 's-edit', songUid: SONG_UID, topicUid: null, label: 'Sweet Child', minutes: 15 },
     ],
   };
 }
@@ -981,10 +996,10 @@ test('Edit populates the form, shows the banner, and Save sends a diff-by-uid pa
   expect(screen.getByLabelText('Date')).toHaveValue('2026-06-05');
   expect(screen.getByRole('combobox', { name: 'Instrument' })).toHaveTextContent('Bass');
   // Total is the read-only sum of the entries (the single entry has 15 min)
-  expect(screen.getByLabelText('Total minutes')).toHaveTextContent('15 min');
+  expect(screen.getByRole('group', { name: /^Entries/ })).toHaveAccessibleName('Entries · 15 min');
   expect(screen.getByLabelText('Note')).toHaveValue('old note');
   // The combobox shows the resolved label of the selected song, not its ref
-  expect(screen.getByLabelText('Entry 1')).toHaveValue('Sweet Child');
+  expect(within(screen.getByRole('list', { name: 'Entries' })).getByText('Sweet Child')).toBeInTheDocument();
   expect(screen.getByLabelText('Entry 1 minutes')).toHaveValue(15);
   // The former separate search box is gone — search is merged into the combobox
   expect(screen.queryByLabelText('Entry 1 search')).not.toBeInTheDocument();
@@ -997,7 +1012,7 @@ test('Edit populates the form, shows the banner, and Save sends a diff-by-uid pa
       date: '2026-06-05',
       instrumentType: 'Bass',
       note: 'new note',
-      items: [{ uid: ITEM_UID, songUid: SONG_UID, minutes: 15, note: 'at 30 BPM' }],
+      items: [{ uid: ITEM_UID, songUid: SONG_UID, minutes: 15 }],
     });
   });
   expect(await screen.findByText('Session updated.')).toBeInTheDocument();
@@ -1072,13 +1087,66 @@ test('Cancel edit restores a blank form without calling the API', async () => {
   expect(screen.queryByText('Editing session of 2026-06-05')).not.toBeInTheDocument();
   expect(screen.getByLabelText('Date')).toHaveValue(todayLocalDate());
   expect(screen.getByRole('combobox', { name: 'Instrument' })).toHaveTextContent('Select instrument');
-  expect(screen.queryByLabelText('Entry 1')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Entry 1 minutes')).not.toBeInTheDocument();
+});
+
+test('#395: editing a session, an entry is added from the same search and sent without a uid', async () => {
+  mockedService.getAll.mockResolvedValue([editableSession()]);
+  mockedService.update.mockResolvedValue(editableSession());
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
+  await user.click(await screen.findByRole('button', { name: 'Edit session of 2026-06-05' }));
+
+  await addEntry(2, `topic:${TOPIC_UID}`, '20');
+  expect(within(screen.getByRole('list', { name: 'Entries' })).getByText('Pentatonic scale')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Save session' }));
+
+  await waitFor(() => expect(mockedService.update).toHaveBeenCalled());
+  expect(mockedService.update.mock.calls[0][1].items).toEqual([
+    { uid: ITEM_UID, songUid: SONG_UID, minutes: 15 },
+    { topicUid: TOPIC_UID, minutes: 20 },
+  ]);
+});
+
+test('#395: a topic found by a 409 that the session already has is not added twice', async () => {
+  // The topic is in the session but missing from the loaded topics (created elsewhere since).
+  mockedTopicService.getAll.mockResolvedValue([]);
+  mockedTopicService.create
+    .mockResolvedValueOnce({ uid: TOPIC_UID, name: 'Sweep picking', isSystem: false })
+    .mockRejectedValueOnce(new TopicConflictError({ uid: TOPIC_UID, name: 'Sweep picking', isSystem: false }));
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
+  await screen.findByText('No sessions logged yet.');
+  const search = await screen.findByRole('combobox', { name: 'Add a song or topic' });
+
+  await user.type(search, 'Sweep picking');
+  await user.click(within(screen.getByRole('listbox', { name: 'Songs and topics' })).getByRole('option', { name: 'Create topic "Sweep picking"' }));
+  await waitFor(() => expect(screen.getByLabelText('Entry 1 minutes')).toBeInTheDocument());
+
+  // Typed with other accents: no exact match on the client, Create offered, the server says 409
+  await user.type(search, 'Swéep pickings');
+  await user.click(within(screen.getByRole('listbox', { name: 'Songs and topics' })).getByRole('option', { name: 'Create topic "Swéep pickings"' }));
+  await waitFor(() => expect(mockedTopicService.create).toHaveBeenCalledTimes(2));
+
+  expect(within(screen.getByRole('list', { name: 'Entries' })).getAllByRole('listitem')).toHaveLength(1);
+});
+
+test('#395: text left in the entry search is cleared on entering and leaving edit mode', async () => {
+  mockedService.getAll.mockResolvedValue([editableSession()]);
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
+  const search = await screen.findByRole('combobox', { name: 'Add a song or topic' });
+  await user.type(search, 'tun');
+
+  await user.click(await screen.findByRole('button', { name: 'Edit session of 2026-06-05' }));
+  expect(screen.getByRole('combobox', { name: 'Add a song or topic' })).toHaveValue('');
+
+  await user.type(screen.getByRole('combobox', { name: 'Add a song or topic' }), 'tun');
+  await user.click(screen.getByRole('button', { name: 'Cancel edit' }));
+  expect(screen.getByRole('combobox', { name: 'Add a song or topic' })).toHaveValue('');
 });
 
 test('an orphan entry shows its snapshot label and is sent back without a ref (FR4)', async () => {
   const orphanSession = {
     ...editableSession(),
-    items: [{ uid: ITEM_UID, sessionUid: 's-edit', songUid: null, topicUid: null, label: 'Ghost topic', minutes: 10, note: null }],
+    items: [{ uid: ITEM_UID, sessionUid: 's-edit', songUid: null, topicUid: null, label: 'Ghost topic', minutes: 10 }],
   };
   mockedService.getAll.mockResolvedValue([orphanSession]);
   mockedService.update.mockResolvedValue(orphanSession);
@@ -1087,33 +1155,13 @@ test('an orphan entry shows its snapshot label and is sent back without a ref (F
   fireEvent.click(await screen.findByRole('button', { name: 'Edit session of 2026-06-05' }));
 
   // The combobox shows the FR4 snapshot as its value; the ref stays empty
-  expect(screen.getByLabelText('Entry 1')).toHaveValue('Ghost topic');
+  expect(within(screen.getByRole('list', { name: 'Entries' })).getByText('Ghost topic')).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Save session' }));
 
   await waitFor(() => {
     expect(mockedService.update).toHaveBeenCalledWith('s-edit', expect.objectContaining({
-      items: [{ uid: ITEM_UID, minutes: 10, note: undefined }],
-    }));
-  });
-});
-
-test('reclassifying an orphan entry sends the new topic ref (FR4)', async () => {
-  const orphanSession = {
-    ...editableSession(),
-    items: [{ uid: ITEM_UID, sessionUid: 's-edit', songUid: null, topicUid: null, label: 'Ghost topic', minutes: 10, note: null }],
-  };
-  mockedService.getAll.mockResolvedValue([orphanSession]);
-  mockedService.update.mockResolvedValue(orphanSession);
-
-  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
-  fireEvent.click(await screen.findByRole('button', { name: 'Edit session of 2026-06-05' }));
-  await pickEntry(1, 'Pentatonic scale');
-  fireEvent.click(screen.getByRole('button', { name: 'Save session' }));
-
-  await waitFor(() => {
-    expect(mockedService.update).toHaveBeenCalledWith('s-edit', expect.objectContaining({
-      items: [{ uid: ITEM_UID, topicUid: TOPIC_UID, minutes: 10, note: undefined }],
+      items: [{ uid: ITEM_UID, minutes: 10 }],
     }));
   });
 });
@@ -1140,9 +1188,9 @@ test('FR13 (Epic 8) in edit mode: the Total tracks the entries and never sends d
   fireEvent.click(await screen.findByRole('button', { name: 'Edit session of 2026-06-05' }));
 
   // The single entry has 15 min → Total shows 15, recomputed live as it changes
-  expect(screen.getByLabelText('Total minutes')).toHaveTextContent('15 min');
+  expect(screen.getByRole('group', { name: /^Entries/ })).toHaveAccessibleName('Entries · 15 min');
   fireEvent.change(screen.getByLabelText('Entry 1 minutes'), { target: { value: '20' } });
-  expect(screen.getByLabelText('Total minutes')).toHaveTextContent('20 min');
+  expect(screen.getByRole('group', { name: /^Entries/ })).toHaveAccessibleName('Entries · 20 min');
 
   fireEvent.click(screen.getByRole('button', { name: 'Save session' }));
   await waitFor(() => {
@@ -1150,22 +1198,6 @@ test('FR13 (Epic 8) in edit mode: the Total tracks the entries and never sends d
     // No durationMinutes key is ever sent
     expect(mockedService.update.mock.calls[0][1]).not.toHaveProperty('durationMinutes');
   });
-});
-
-test('clearing a non-orphan entry and blurring reverts to its selected song', async () => {
-  mockedService.getAll.mockResolvedValue([editableSession()]);
-
-  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
-  fireEvent.click(await screen.findByRole('button', { name: 'Edit session of 2026-06-05' }));
-
-  const input = screen.getByLabelText('Entry 1');
-  expect(input).toHaveValue('Sweet Child');
-
-  // Typing then leaving without picking must not drop a real ref: the field
-  // snaps back to the current selection
-  await retype(input, '');
-  await user.tab();
-  await waitFor(() => expect(input).toHaveValue('Sweet Child'));
 });
 
 test('entering edit mode moves focus to the Date field', async () => {
@@ -1288,10 +1320,9 @@ test('FR12: recently logged songs and topics appear first, deduplicated, current
 
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await screen.findAllByText(/Sweet Child/);
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
 
-  await user.click(await screen.findByLabelText('Entry 1'));
-  const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
+  await user.click(await screen.findByRole('combobox', { name: 'Add a song or topic' }));
+  const listbox = await screen.findByRole('listbox', { name: 'Songs and topics' });
   const recentGroup = within(listbox).getByRole('group', { name: 'Recent' });
   const recentOptions = within(recentGroup).getAllByRole('option');
 
@@ -1305,10 +1336,9 @@ test('FR12: recently logged songs and topics appear first, deduplicated, current
 
 test('FR12: instant search filters the picker suggestions and clearing restores them', async () => {
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  const input = await screen.findByLabelText('Entry 1');
+  const input = await screen.findByRole('combobox', { name: 'Add a song or topic' });
   await user.click(input);
-  const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
+  const listbox = await screen.findByRole('listbox', { name: 'Songs and topics' });
 
   await retype(input, 'penta');
   expect(within(listbox).getByRole('option', { name: 'Pentatonic scale' })).toBeInTheDocument();
@@ -1316,25 +1346,6 @@ test('FR12: instant search filters the picker suggestions and clearing restores 
 
   await retype(input, '');
   expect(within(listbox).getByRole('option', { name: 'Sweet Child' })).toBeInTheDocument();
-});
-
-test('FR12: a mismatched search does not lose the selected ref', async () => {
-  mockedService.create.mockResolvedValue({ uid: 's1', date: todayLocalDate(), instrumentType: 'Bass' });
-
-  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
-  await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
-  await addEntry(1, `song:${SONG_UID}`);
-
-  // The selection is held in state, not in the field text: a non-matching query
-  // typed afterwards must not drop it
-  await retype(screen.getByLabelText('Entry 1'), 'penta');
-
-  fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
-  await waitFor(() => {
-    expect(mockedService.create).toHaveBeenCalledWith(
-      expect.objectContaining({ items: [expect.objectContaining({ songUid: SONG_UID })] })
-    );
-  });
 });
 
 test('FR12: Recent is ordered by creation time, capped at 5', async () => {
@@ -1351,10 +1362,9 @@ test('FR12: Recent is ordered by creation time, capped at 5', async () => {
 
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
   await screen.findByText(todayLocalDate());
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
 
-  await user.click(await screen.findByLabelText('Entry 1'));
-  const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
+  await user.click(await screen.findByRole('combobox', { name: 'Add a song or topic' }));
+  const listbox = await screen.findByRole('listbox', { name: 'Songs and topics' });
   const recentGroup = within(listbox).getByRole('group', { name: 'Recent' });
   const names = within(recentGroup).getAllByRole('option').map(o => o.textContent);
 
@@ -1368,10 +1378,9 @@ test('FR12: search is accent-insensitive (French songlist)', async () => {
   ]);
 
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  const input = await screen.findByLabelText('Entry 1');
+  const input = await screen.findByRole('combobox', { name: 'Add a song or topic' });
   await user.click(input);
-  const listbox = await screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
+  const listbox = await screen.findByRole('listbox', { name: 'Songs and topics' });
 
   await retype(input, 'etude');
 
@@ -1396,7 +1405,7 @@ test('FR12: Enter in the picker does not submit the session', async () => {
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   await addEntry(1, `song:${SONG_UID}`);
 
-  await user.type(screen.getByLabelText('Entry 1'), '{Enter}');
+  await user.type(screen.getByRole('combobox', { name: 'Add a song or topic' }), 'zzz{Enter}');
 
   expect(mockedService.create).not.toHaveBeenCalled();
 });
@@ -1557,7 +1566,7 @@ test('Epic 8: a session whose entries have no minutes is floored to 1 minute on 
   await addEntry(1, `song:${SONG_UID}`); // a song entry, but no minutes entered
 
   // The read-only Total still shows the live (pre-floor) sum of 0 → neutral dash
-  expect(screen.getByLabelText('Total minutes')).toHaveTextContent('—');
+  expect(screen.getByRole('group', { name: /^Entries/ })).toHaveAccessibleName('Entries');
 
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
   await waitFor(() => {
@@ -1589,11 +1598,10 @@ describe('#84: the entry picker finds a song or topic as the Songlist does', () 
   // Types in a fresh entry's picker and returns its open listbox.
   async function searchEntry(text: string) {
     render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
-    fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-    const input = await screen.findByLabelText('Entry 1');
+    const input = await screen.findByRole('combobox', { name: 'Add a song or topic' });
     await user.click(input);
     await retype(input, text);
-    return screen.findByRole('listbox', { name: 'Entry 1 suggestions' });
+    return screen.findByRole('listbox', { name: 'Songs and topics' });
   }
 
   const twoSongs = [
@@ -1668,8 +1676,8 @@ describe('#84: the entry picker finds a song or topic as the Songlist does', () 
     const recentSongs = await within(songsListbox).findByRole('group', { name: 'Recent' });
     expect(within(recentSongs).getAllByRole('option').map(o => o.textContent)).toEqual(['AC/DC — Back in Black']);
 
-    await retype(screen.getByLabelText('Entry 1'), 'rock and roll');
-    const recentTopics = within(screen.getByRole('listbox', { name: 'Entry 1 suggestions' })).getByRole('group', { name: 'Recent' });
+    await retype(screen.getByRole('combobox', { name: 'Add a song or topic' }), 'rock and roll');
+    const recentTopics = within(screen.getByRole('listbox', { name: 'Songs and topics' })).getByRole('group', { name: 'Recent' });
     expect(within(recentTopics).getAllByRole('option').map(o => o.textContent)).toEqual(['Rock & Roll']);
   });
 
@@ -1695,23 +1703,3 @@ describe('#84: the entry picker finds a song or topic as the Songlist does', () 
 // #372: the entry field holds one picked song or topic (the brick's picked mode), as "Filter by
 // playlist": after a pick its label is selected, so typing replaces it ("Sweet Childpen" found
 // nothing); Escape puts the label back over what was typed.
-test('after a pick, typing replaces the entry label; Escape puts it back', async () => {
-  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
-  await screen.findByText('No sessions logged yet.');
-  fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
-  const input = await screen.findByLabelText('Entry 1') as HTMLInputElement;
-  await user.click(input);
-  await user.keyboard('sweet');
-  // A pick that leaves the cursor in the field, as in Chrome (user-event's click on an option
-  // would move the focus to it, and its Enter loses it in jsdom).
-  await act(async () => {
-    fireEvent.click(within(screen.getByRole('listbox', { name: 'Entry 1 suggestions' })).getByRole('option', { name: 'Sweet Child' }));
-  });
-  expect(input).toHaveValue('Sweet Child');
-  expect(input).toHaveFocus();
-  await user.keyboard('pen');
-  expect(input).toHaveValue('pen');
-  expect(within(screen.getByRole('listbox', { name: 'Entry 1 suggestions' })).getByRole('option', { name: 'Pentatonic scale' })).toBeInTheDocument();
-  await user.keyboard('{Escape}');
-  expect(input).toHaveValue('Sweet Child');
-});

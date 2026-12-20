@@ -48,10 +48,7 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.INTEGER,
       allowNull: true
     },
-    note: {
-      type: DataTypes.TEXT,
-      allowNull: true
-    },
+    // No note: a session has one note, its own (#394)
     // Input order within the session, set from the payload index on create
     // and on every edit (the user-visible order is the source of truth)
     position: {

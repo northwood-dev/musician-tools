@@ -8,7 +8,6 @@ const { DATE_PATTERN, MIN_DATE, isValidCalendarDate, maxAllowedDate } = require(
 const MAX_DURATION_MINUTES = 1440; // 24 hours
 const MAX_NOTE_LENGTH = 5000;
 const MAX_ITEMS = 50;
-const MAX_ITEM_NOTE_LENGTH = 1000;
 // Reject malformed uids before they reach Postgres (invalid uuid input throws a DB error)
 const { UUID_PATTERN } = require('../utils/uuid');
 const { entryKey, joinNotes, mergeEntries, mergeSessions } = require('../utils/sessionMerge');
@@ -83,7 +82,7 @@ const toPlain = row => (row && typeof row.toJSON === 'function' ? row.toJSON() :
 // Persists a mergeEntries() result onto a session's existing rows: plays of
 // the folded entries are re-attached to their survivor BEFORE those entries
 // are deleted (SongPlays cascade on SessionItem deletion), survivors get their
-// new minutes/note/position, and the entries without a row are created.
+// new minutes/position, and the entries without a row are created.
 // Returns the session's entries in their merged order.
 async function persistMergedEntries(sessionUid, existingItems, { entries, removedUids, playRemap }, transaction) {
   for (const removedUid of removedUids) {
@@ -103,10 +102,9 @@ async function persistMergedEntries(sessionUid, existingItems, { entries, remove
       const row = rowByUid.get(entry.uid);
       // A survivor coming from another session (edit-merge) moves with it
       const moved = row.sessionUid !== undefined && row.sessionUid !== sessionUid;
-      if (moved || row.minutes !== entry.minutes || row.note !== entry.note || row.position !== entry.position) {
+      if (moved || row.minutes !== entry.minutes || row.position !== entry.position) {
         await row.update({
           minutes: entry.minutes,
-          note: entry.note,
           position: entry.position,
           ...(moved ? { sessionUid } : {})
         }, { transaction });
@@ -358,7 +356,8 @@ const createPracticeSession = async (req, res, next) => {
         if (!item || typeof item !== 'object') {
           return next(createError(400, 'Each item must reference a song or a topic'));
         }
-        const { songUid, topicUid, minutes, note: itemNote } = item;
+        // #394: an entry note (sent by a tab still on the old version) is dropped, never refused
+        const { songUid, topicUid, minutes } = item;
         const hasSong = songUid !== undefined && songUid !== null;
         const hasTopic = topicUid !== undefined && topicUid !== null;
         if (hasSong && hasTopic) {
@@ -379,20 +378,6 @@ const createPracticeSession = async (req, res, next) => {
           }
         }
 
-        let trimmedItemNote = null;
-        if (itemNote !== undefined && itemNote !== null) {
-          if (typeof itemNote !== 'string') {
-            return next(createError(400, 'Entry note must be a string'));
-          }
-          if (itemNote.length > MAX_ITEM_NOTE_LENGTH) {
-            return next(createError(400, 'Entry note must be at most 1000 characters'));
-          }
-          if (itemNote.includes('\u0000')) {
-            return next(createError(400, 'Entry note contains invalid characters'));
-          }
-          trimmedItemNote = itemNote.trim() || null;
-        }
-
         if (hasSong) {
           songUids.add(refUid);
         } else {
@@ -401,8 +386,7 @@ const createPracticeSession = async (req, res, next) => {
         pendingItems.push({
           songUid: hasSong ? refUid : null,
           topicUid: hasTopic ? refUid : null,
-          minutes: minutes ?? null,
-          note: trimmedItemNote
+          minutes: minutes ?? null
         });
       }
     }
@@ -602,7 +586,8 @@ const updatePracticeSession = async (req, res, next) => {
         if (!item || typeof item !== 'object') {
           return next(createError(400, 'Each item must reference a song or a topic'));
         }
-        const { uid, songUid, topicUid, minutes, note: itemNote } = item;
+        // #394: an entry note (sent by a tab still on the old version) is dropped, never refused
+        const { uid, songUid, topicUid, minutes } = item;
         const hasSong = songUid !== undefined && songUid !== null;
         const hasTopic = topicUid !== undefined && topicUid !== null;
         if (hasSong && hasTopic) {
@@ -641,21 +626,7 @@ const updatePracticeSession = async (req, res, next) => {
           }
         }
 
-        let trimmedItemNote = null;
-        if (itemNote !== undefined && itemNote !== null) {
-          if (typeof itemNote !== 'string') {
-            return next(createError(400, 'Entry note must be a string'));
-          }
-          if (itemNote.length > MAX_ITEM_NOTE_LENGTH) {
-            return next(createError(400, 'Entry note must be at most 1000 characters'));
-          }
-          if (itemNote.includes('\u0000')) {
-            return next(createError(400, 'Entry note contains invalid characters'));
-          }
-          trimmedItemNote = itemNote.trim() || null;
-        }
-
-        pendingRows.push({ existing, hasSong, hasTopic, songUid, topicUid, minutes: minutes ?? null, note: trimmedItemNote });
+        pendingRows.push({ existing, hasSong, hasTopic, songUid, topicUid, minutes: minutes ?? null });
       }
 
       const songTitleByUid = new Map();
@@ -697,7 +668,6 @@ const updatePracticeSession = async (req, res, next) => {
             topicUid: topicUidValue,
             label,
             minutes: pending.minutes,
-            note: pending.note,
             position: index
           }
         });

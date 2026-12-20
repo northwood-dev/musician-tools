@@ -71,7 +71,6 @@ function mergeEntries(entries) {
       topicUid: first.topicUid ?? null,
       label: first.label,
       minutes: sumMinutes(...group.map((entry) => entry.minutes)),
-      note: joinNotes(...group.map((entry) => entry.note)),
       position: merged.length,
     });
   }

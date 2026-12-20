@@ -568,9 +568,9 @@ describe('practicesessioncontroller', () => {
       const req = {
         session: { user: 'user-1' },
         body: baseBody([
-          { songUid: SONG_UID, minutes: 10, note: 'slow' },
+          { songUid: SONG_UID, minutes: 10 },
           { topicUid: TOPIC_UID, minutes: 5 },
-          { songUid: SONG_UID, minutes: 15, note: 'up to tempo' },
+          { songUid: SONG_UID, minutes: 15 },
         ]),
       };
       const res = mockRes();
@@ -579,7 +579,7 @@ describe('practicesessioncontroller', () => {
 
       const rows = SessionItem.bulkCreate.mock.calls[0][0];
       expect(rows).toHaveLength(2);
-      expect(rows[0]).toMatchObject({ songUid: SONG_UID, minutes: 25, note: 'slow\nup to tempo', position: 0 });
+      expect(rows[0]).toMatchObject({ songUid: SONG_UID, minutes: 25, position: 0 });
       expect(rows[1]).toMatchObject({ topicUid: TOPIC_UID, minutes: 5, position: 1 });
       expect(res.status).toHaveBeenCalledWith(201);
       expect(res.json.mock.calls[0][0].merged).toBe(false);
@@ -618,7 +618,7 @@ describe('practicesessioncontroller', () => {
       });
       expect(PracticeSession.create).not.toHaveBeenCalled();
       // The song accrues onto its existing entry; the topic is appended after it
-      expect(songRow.update).toHaveBeenCalledWith({ minutes: 25, note: null, position: 0 }, { transaction: { id: 'tx' } });
+      expect(songRow.update).toHaveBeenCalledWith({ minutes: 25, position: 0 }, { transaction: { id: 'tx' } });
       expect(SessionItem.create).toHaveBeenCalledWith(
         expect.objectContaining({ sessionUid: 'existing-session', topicUid: TOPIC_UID, minutes: 25, position: 1 }),
         { transaction: { id: 'tx' } }
@@ -663,8 +663,8 @@ describe('practicesessioncontroller', () => {
       expect(SessionItem.bulkCreate).toHaveBeenCalledWith(expect.any(Array), { transaction: { id: 'tx' } });
       const rows = SessionItem.bulkCreate.mock.calls[0][0];
       expect(rows).toHaveLength(2);
-      expect(rows[0]).toMatchObject({ sessionUid: 'session-uid', songUid: SONG_UID, topicUid: null, label: 'Sweet Child', minutes: 15, note: null, position: 0 });
-      expect(rows[1]).toMatchObject({ sessionUid: 'session-uid', songUid: null, topicUid: TOPIC_UID, label: 'Pentatonic scale', minutes: 25, note: 'at 30 BPM', position: 1 });
+      expect(rows[0]).toMatchObject({ sessionUid: 'session-uid', songUid: SONG_UID, topicUid: null, label: 'Sweet Child', minutes: 15, position: 0 });
+      expect(rows[1]).toMatchObject({ sessionUid: 'session-uid', songUid: null, topicUid: TOPIC_UID, label: 'Pentatonic scale', minutes: 25, position: 1 });
 
       expect(res.status).toHaveBeenCalledWith(201);
       const payload = res.json.mock.calls[0][0];
@@ -746,15 +746,28 @@ describe('practicesessioncontroller', () => {
       expect(next.mock.calls[0][0].message).toBe('Invalid entry reference');
     });
 
-    test('rejects invalid item minutes and notes with 400', async () => {
+    // #394: a session has one note, its own. An entry note (a tab still on the old version
+    // during a deploy) is accepted and dropped, whatever it holds: never a 400.
+    test('an entry note is ignored, never stored nor refused', async () => {
+      for (const note of ['at 30 BPM', 42, 'n'.repeat(1001), 'abc' + String.fromCharCode(0) + 'def']) {
+        jest.clearAllMocks();
+        const res = mockRes();
+        const next = mockNext();
+
+        await controller.createPracticeSession({ session: { user: 'user-1' }, body: baseBody([{ songUid: SONG_UID, minutes: 10, note }]) }, res, next);
+
+        expect(next).not.toHaveBeenCalled();
+        expect(res.status).toHaveBeenCalledWith(201);
+        expect(SessionItem.bulkCreate.mock.calls[0][0][0]).not.toHaveProperty('note');
+      }
+    });
+
+    test('rejects invalid item minutes with 400', async () => {
       for (const item of [
         { songUid: SONG_UID, minutes: 0 },
         { songUid: SONG_UID, minutes: 1.5 },
         { songUid: SONG_UID, minutes: 'abc' },
         { songUid: SONG_UID, minutes: 1441 },
-        { songUid: SONG_UID, note: 42 },
-        { songUid: SONG_UID, note: 'n'.repeat(1001) },
-        { songUid: SONG_UID, note: 'abc' + String.fromCharCode(0) + 'def' },
       ]) {
         const next = mockNext();
 
@@ -923,7 +936,7 @@ describe('practicesessioncontroller', () => {
         expect(SongPlay.update).toHaveBeenCalledWith({ sessionItemUid: 'target-item' }, { where: { sessionItemUid: ITEM_UID }, ...tx });
         expect(SessionItem.destroy).toHaveBeenCalledWith({ where: { uid: [ITEM_UID] }, ...tx });
         expect(SongPlay.update.mock.invocationCallOrder[1]).toBeLessThan(SessionItem.destroy.mock.invocationCallOrder[0]);
-        expect(targetRow.update).toHaveBeenCalledWith({ minutes: 25, note: null, position: 0 }, tx);
+        expect(targetRow.update).toHaveBeenCalledWith({ minutes: 25, position: 0 }, tx);
         expect(target.update).toHaveBeenCalledWith({ note: 'morning\nevening' }, tx);
         expect(session.destroy).toHaveBeenCalledWith(tx);
 
@@ -947,7 +960,7 @@ describe('practicesessioncontroller', () => {
       const tx = { transaction: { id: 'tx' } };
       expect(SongPlay.update).toHaveBeenCalledWith({ sessionItemUid: ITEM_UID }, { where: { sessionItemUid: ITEM_UID_2 }, ...tx });
       expect(SessionItem.destroy).toHaveBeenCalledWith({ where: { uid: [ITEM_UID_2] }, ...tx });
-      expect(first.update).toHaveBeenCalledWith({ minutes: 15, note: null, position: 0 }, tx);
+      expect(first.update).toHaveBeenCalledWith({ minutes: 15, position: 0 }, tx);
       expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ merged: false }));
     });
 
@@ -1031,17 +1044,35 @@ describe('practicesessioncontroller', () => {
       const req = {
         params: { uid: SESSION_UID },
         session: { user: 'user-1' },
-        body: { items: [{ uid: ITEM_UID, minutes: 20, note: 'cleaner now' }] },
+        body: { items: [{ uid: ITEM_UID, minutes: 20 }] },
       };
 
       await controller.updatePracticeSession(req, mockRes(), mockNext());
 
       expect(item.update).toHaveBeenCalledWith(
-        { songUid: SONG_UID, topicUid: null, label: 'Sweet Child', minutes: 20, note: 'cleaner now', position: 0 },
+        { songUid: SONG_UID, topicUid: null, label: 'Sweet Child', minutes: 20, position: 0 },
         { transaction: { id: 'tx' } }
       );
       expect(SessionItem.destroy).not.toHaveBeenCalled();
       expect(SessionItem.create).not.toHaveBeenCalled();
+    });
+
+    // #394: one note per session; an entry note from an old tab is dropped, never refused
+    test('items diff: an entry note is ignored, never stored nor refused', async () => {
+      for (const note of ['cleaner now', 42, 'n'.repeat(1001), 'x' + String.fromCharCode(0)]) {
+        const item = mockItem();
+        const session = mockExistingSession({ items: [item] });
+        PracticeSession.findOne.mockResolvedValueOnce(session);
+        const next = mockNext();
+
+        await controller.updatePracticeSession(
+          { params: { uid: SESSION_UID }, session: { user: 'user-1' }, body: { items: [{ uid: ITEM_UID, minutes: 20, note }] } },
+          mockRes(), next
+        );
+
+        expect(next).not.toHaveBeenCalled();
+        expect(item.update.mock.calls[0][0]).not.toHaveProperty('note');
+      }
     });
 
     test('items diff: reclassifying re-resolves the label (FR4)', async () => {
@@ -1058,7 +1089,7 @@ describe('practicesessioncontroller', () => {
       await controller.updatePracticeSession(req, mockRes(), mockNext());
 
       expect(orphan.update).toHaveBeenCalledWith(
-        { songUid: null, topicUid: TOPIC_UID, label: 'Pentatonic scale', minutes: null, note: null, position: 0 },
+        { songUid: null, topicUid: TOPIC_UID, label: 'Pentatonic scale', minutes: null, position: 0 },
         { transaction: { id: 'tx' } }
       );
     });
@@ -1120,12 +1151,11 @@ describe('practicesessioncontroller', () => {
       expect(next.mock.calls[0][0].message).toBe('Invalid entry reference');
     });
 
-    test('rejects real NUL characters in instrument, note and entry note with 400', async () => {
+    test('rejects real NUL characters in instrument and note with 400', async () => {
       const NUL = String.fromCharCode(0);
       const bodies = [
         { instrumentType: 'Bass' + NUL },
         { note: 'abc' + NUL + 'def' },
-        { items: [{ uid: ITEM_UID, note: 'x' + NUL }] },
       ];
       for (const body of bodies) {
         const session = mockExistingSession({ items: [mockItem()] });
