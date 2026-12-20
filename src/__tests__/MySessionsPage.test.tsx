@@ -314,27 +314,22 @@ test('Add entry shows a combobox with grouped Songs and Topics suggestions', asy
   expect(within(listbox).getByRole('option', { name: 'Pentatonic scale' })).toBeInTheDocument();
 });
 
-test('submitting with entries sends decoded song/topic items', async () => {
+// #394: a session has one note, its own; an entry has none (no field, nothing sent)
+test('submitting with entries sends decoded song/topic items, without an entry note', async () => {
   mockedService.create.mockResolvedValue({ uid: 's1', date: todayLocalDate(), instrumentType: 'Bass' });
 
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
 
   await chooseOption(screen.getByRole('combobox', { name: 'Instrument' }), 'Bass');
   await addEntry(1, `song:${SONG_UID}`, '15');
-  fireEvent.change(screen.getByLabelText('Entry 1 note'), { target: { value: 'at 30 BPM' } });
+  expect(screen.queryByLabelText('Entry 1 note')).not.toBeInTheDocument();
   await addEntry(2, `topic:${TOPIC_UID}`, '25');
   fireEvent.click(screen.getByRole('button', { name: 'Log session' }));
 
-  await waitFor(() => {
-    expect(mockedService.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        items: [
-          { songUid: SONG_UID, minutes: 15, note: 'at 30 BPM' },
-          { topicUid: TOPIC_UID, minutes: 25, note: undefined },
-        ],
-      })
-    );
-  });
+  await waitFor(() => expect(mockedService.create).toHaveBeenCalled());
+  const { items } = mockedService.create.mock.calls[0][0];
+  expect(items).toEqual([{ songUid: SONG_UID, minutes: 15 }, { topicUid: TOPIC_UID, minutes: 25 }]);
+  items?.forEach(item => expect(item).not.toHaveProperty('note'));
 });
 
 test('FR13 (Epic 8): the read-only Total is the sum when every entry has minutes', async () => {
@@ -609,7 +604,7 @@ test('the history lists sessions with date, instrument, the entries-sum minutes,
       instrumentType: 'Bass',
       note: 'great session',
       items: [
-        { uid: 'i1', sessionUid: 's1', label: 'Sweet Child', minutes: 15, note: 'at 30 BPM' },
+        { uid: 'i1', sessionUid: 's1', label: 'Sweet Child', minutes: 15 },
         { uid: 'i2', sessionUid: 's1', label: 'Pentatonic scale', minutes: 25 },
       ],
     },
@@ -626,7 +621,6 @@ test('the history lists sessions with date, instrument, the entries-sum minutes,
   expect(within(history).getByText('great session')).toBeInTheDocument();
   expect(within(history).getByText(/Sweet Child/)).toBeInTheDocument();
   expect(within(history).getByText(/played during 15 minutes/)).toBeInTheDocument();
-  expect(within(history).getByText(/at 30 BPM/)).toBeInTheDocument();
   expect(within(history).getByText(/Pentatonic scale/)).toBeInTheDocument();
 });
 
@@ -954,7 +948,7 @@ function editableSession() {
     instrumentType: 'Bass',
     note: 'old note',
     items: [
-      { uid: ITEM_UID, sessionUid: 's-edit', songUid: SONG_UID, topicUid: null, label: 'Sweet Child', minutes: 15, note: 'at 30 BPM' },
+      { uid: ITEM_UID, sessionUid: 's-edit', songUid: SONG_UID, topicUid: null, label: 'Sweet Child', minutes: 15 },
     ],
   };
 }
@@ -997,7 +991,7 @@ test('Edit populates the form, shows the banner, and Save sends a diff-by-uid pa
       date: '2026-06-05',
       instrumentType: 'Bass',
       note: 'new note',
-      items: [{ uid: ITEM_UID, songUid: SONG_UID, minutes: 15, note: 'at 30 BPM' }],
+      items: [{ uid: ITEM_UID, songUid: SONG_UID, minutes: 15 }],
     });
   });
   expect(await screen.findByText('Session updated.')).toBeInTheDocument();
@@ -1078,7 +1072,7 @@ test('Cancel edit restores a blank form without calling the API', async () => {
 test('an orphan entry shows its snapshot label and is sent back without a ref (FR4)', async () => {
   const orphanSession = {
     ...editableSession(),
-    items: [{ uid: ITEM_UID, sessionUid: 's-edit', songUid: null, topicUid: null, label: 'Ghost topic', minutes: 10, note: null }],
+    items: [{ uid: ITEM_UID, sessionUid: 's-edit', songUid: null, topicUid: null, label: 'Ghost topic', minutes: 10 }],
   };
   mockedService.getAll.mockResolvedValue([orphanSession]);
   mockedService.update.mockResolvedValue(orphanSession);
@@ -1093,7 +1087,7 @@ test('an orphan entry shows its snapshot label and is sent back without a ref (F
 
   await waitFor(() => {
     expect(mockedService.update).toHaveBeenCalledWith('s-edit', expect.objectContaining({
-      items: [{ uid: ITEM_UID, minutes: 10, note: undefined }],
+      items: [{ uid: ITEM_UID, minutes: 10 }],
     }));
   });
 });
@@ -1101,7 +1095,7 @@ test('an orphan entry shows its snapshot label and is sent back without a ref (F
 test('reclassifying an orphan entry sends the new topic ref (FR4)', async () => {
   const orphanSession = {
     ...editableSession(),
-    items: [{ uid: ITEM_UID, sessionUid: 's-edit', songUid: null, topicUid: null, label: 'Ghost topic', minutes: 10, note: null }],
+    items: [{ uid: ITEM_UID, sessionUid: 's-edit', songUid: null, topicUid: null, label: 'Ghost topic', minutes: 10 }],
   };
   mockedService.getAll.mockResolvedValue([orphanSession]);
   mockedService.update.mockResolvedValue(orphanSession);
@@ -1113,7 +1107,7 @@ test('reclassifying an orphan entry sends the new topic ref (FR4)', async () => 
 
   await waitFor(() => {
     expect(mockedService.update).toHaveBeenCalledWith('s-edit', expect.objectContaining({
-      items: [{ uid: ITEM_UID, topicUid: TOPIC_UID, minutes: 10, note: undefined }],
+      items: [{ uid: ITEM_UID, topicUid: TOPIC_UID, minutes: 10 }],
     }));
   });
 });

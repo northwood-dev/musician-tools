@@ -8,7 +8,7 @@ import { cn } from '../utils/cn';
 import { plural } from '../utils/plural';
 import { Card } from './Card';
 
-// One entry line of a session ("Artist — Title · played during N minutes · note").
+// One entry line of a session ("Artist — Title · played during N minutes").
 // Shared so the Sessions page and the Heatmap day-detail render entries identically.
 // A song entry links (the whole "Artist — Title") to its edit form, a topic entry to
 // its row in My topics, opened for editing (#16); navigation is by uid, so two songs
@@ -50,7 +50,6 @@ export function SessionEntryLine({ item, liveNames }: { item: SessionItem; liveN
       {item.minutes ? (
         <span className="text-text-subtle"> · played during {item.minutes} {plural(item.minutes, 'minute')}</span>
       ) : null}
-      {item.note ? <span className="text-text-subtle italic"> · {item.note}</span> : null}
     </li>
   );
 }

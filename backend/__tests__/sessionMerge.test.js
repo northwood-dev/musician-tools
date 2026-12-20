@@ -41,14 +41,15 @@ describe('joinNotes', () => {
 });
 
 describe('mergeEntries', () => {
-  test('the same song becomes one entry: minutes summed, notes joined in order', () => {
+  // #394: an entry has no note any more (one note per session)
+  test('the same song becomes one entry: minutes summed, no entry note', () => {
     const { entries } = mergeEntries([
-      song('e1', { minutes: 10, note: 'slow' }),
-      song('e2', { minutes: 15, note: 'up to tempo' }),
+      song('e1', { minutes: 10 }),
+      song('e2', { minutes: 15 }),
     ]);
     expect(entries).toEqual([{
       uid: 'e1', songUid: 'song-a', topicUid: null, label: 'Autumn Leaves',
-      minutes: 25, note: 'slow\nup to tempo', position: 0,
+      minutes: 25, position: 0,
     }]);
   });
 

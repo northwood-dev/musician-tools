@@ -32,7 +32,6 @@ type EntryDraft = {
   label?: string; // FR4 snapshot, kept for orphan entries (refs deleted)
   ref: string; // '' | 'song:<uid>' | 'topic:<uid>'
   minutes: string;
-  note: string;
 };
 
 // Accent-insensitive folding for the instant search: a French songlist must
@@ -362,7 +361,7 @@ function MySessionsPage() {
 
   const addEntry = () => {
     entryKeyRef.current += 1;
-    setEntries(prev => [...prev, { key: entryKeyRef.current, ref: '', minutes: '', note: '' }]);
+    setEntries(prev => [...prev, { key: entryKeyRef.current, ref: '', minutes: '' }]);
   };
 
   const updateEntry = (key: number, patch: Partial<EntryDraft>) => {
@@ -436,7 +435,6 @@ function MySessionsPage() {
         label: isOrphan ? item.label : undefined,
         ref: item.songUid ? `song:${item.songUid}` : item.topicUid ? `topic:${item.topicUid}` : '',
         minutes: item.minutes != null ? String(item.minutes) : '',
-        note: item.note ?? '',
       };
     }));
     setFormError(null);
@@ -529,7 +527,6 @@ function MySessionsPage() {
           ...(e.uid ? { uid: e.uid } : {}),
           ...(e.ref !== '' ? decodeRef(e.ref) : {}),
           minutes: e.minutes === '' ? undefined : Number(e.minutes),
-          note: e.note.trim() || undefined,
         }));
         if (items.length === 0 && freePracticeUid) {
           items.push({ topicUid: freePracticeUid });
@@ -565,7 +562,6 @@ function MySessionsPage() {
           .map(e => ({
             ...decodeRef(e.ref),
             minutes: e.minutes === '' ? undefined : Number(e.minutes),
-            note: e.note.trim() || undefined,
           }));
         const loggedAsFreePractice = items.length === 0 && !!freePracticeUid;
         if (loggedAsFreePractice) {
@@ -798,15 +794,6 @@ function MySessionsPage() {
                     value={entry.minutes}
                     onChange={e => updateEntry(entry.key, { minutes: digitsOnly(e.target.value) })}
                     className="input-base text-sm sm:w-20 sm:flex-none"
-                    disabled={loading}
-                  />
-                  <input
-                    aria-label={`Entry ${index + 1} note`}
-                    placeholder="e.g. 30 BPM"
-                    value={entry.note}
-                    onChange={e => updateEntry(entry.key, { note: e.target.value })}
-                    className="input-base text-sm sm:w-40 sm:flex-none"
-                    maxLength={1000}
                     disabled={loading}
                   />
                   <button

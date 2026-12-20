@@ -61,12 +61,14 @@ module.exports = {
         if (mergeResult.removedUids.length > 0) {
           await run('DELETE FROM "SessionItems" WHERE uid IN (:uids)', { uids: mergeResult.removedUids });
         }
+        // #394: mergeSessions no longer carries entry notes (one note per session); null keeps
+        // this already-run migration valid on a fresh database (the column goes in #394's)
         for (const entry of mergeResult.entries) {
           await run(`
             UPDATE "SessionItems"
             SET session_uid = :sessionUid, minutes = :minutes, note = :note, position = :position, "updatedAt" = NOW()
             WHERE uid = :uid
-          `, { sessionUid: survivor.uid, minutes: entry.minutes, note: entry.note, position: entry.position, uid: entry.uid });
+          `, { sessionUid: survivor.uid, minutes: entry.minutes, note: entry.note ?? null, position: entry.position, uid: entry.uid });
         }
         await run('UPDATE "PracticeSessions" SET note = :note, "updatedAt" = NOW() WHERE uid = :uid',
           { note: mergeResult.note, uid: survivor.uid });
