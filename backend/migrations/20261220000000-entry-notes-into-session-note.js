@@ -21,7 +21,9 @@ module.exports = {
 
       await queryInterface.sequelize.query(`
         UPDATE "PracticeSessions" AS ps
-           SET note = concat_ws(E'\\n', NULLIF(btrim(ps.note), ''), moved.lines)
+           -- The session's own note is kept as written; the moved lines go after it
+           SET note = CASE WHEN NULLIF(btrim(ps.note), '') IS NULL THEN moved.lines
+                           ELSE ps.note || E'\\n' || moved.lines END
           FROM (
             SELECT si.session_uid,
                    string_agg(

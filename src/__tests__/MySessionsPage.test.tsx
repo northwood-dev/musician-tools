@@ -1090,6 +1090,45 @@ test('Cancel edit restores a blank form without calling the API', async () => {
   expect(screen.queryByLabelText('Entry 1 minutes')).not.toBeInTheDocument();
 });
 
+test('#395: editing a session, an entry is added from the same search and sent without a uid', async () => {
+  mockedService.getAll.mockResolvedValue([editableSession()]);
+  mockedService.update.mockResolvedValue(editableSession());
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
+  await user.click(await screen.findByRole('button', { name: 'Edit session of 2026-06-05' }));
+
+  await addEntry(2, `topic:${TOPIC_UID}`, '20');
+  expect(within(screen.getByRole('list', { name: 'Entries' })).getByText('Pentatonic scale')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Save session' }));
+
+  await waitFor(() => expect(mockedService.update).toHaveBeenCalled());
+  expect(mockedService.update.mock.calls[0][1].items).toEqual([
+    { uid: ITEM_UID, songUid: SONG_UID, minutes: 15 },
+    { topicUid: TOPIC_UID, minutes: 20 },
+  ]);
+});
+
+test('#395: a topic found by a 409 that the session already has is not added twice', async () => {
+  // The topic is in the session but missing from the loaded topics (created elsewhere since).
+  mockedTopicService.getAll.mockResolvedValue([]);
+  mockedTopicService.create
+    .mockResolvedValueOnce({ uid: TOPIC_UID, name: 'Sweep picking', isSystem: false })
+    .mockRejectedValueOnce(new TopicConflictError({ uid: TOPIC_UID, name: 'Sweep picking', isSystem: false }));
+  render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);
+  await screen.findByText('No sessions logged yet.');
+  const search = await screen.findByRole('combobox', { name: 'Add a song or topic' });
+
+  await user.type(search, 'Sweep picking');
+  await user.click(within(screen.getByRole('listbox', { name: 'Songs and topics' })).getByRole('option', { name: 'Create topic "Sweep picking"' }));
+  await waitFor(() => expect(screen.getByLabelText('Entry 1 minutes')).toBeInTheDocument());
+
+  // Typed with other accents: no exact match on the client, Create offered, the server says 409
+  await user.type(search, 'Swéep pickings');
+  await user.click(within(screen.getByRole('listbox', { name: 'Songs and topics' })).getByRole('option', { name: 'Create topic "Swéep pickings"' }));
+  await waitFor(() => expect(mockedTopicService.create).toHaveBeenCalledTimes(2));
+
+  expect(within(screen.getByRole('list', { name: 'Entries' })).getAllByRole('listitem')).toHaveLength(1);
+});
+
 test('#395: text left in the entry search is cleared on entering and leaving edit mode', async () => {
   mockedService.getAll.mockResolvedValue([editableSession()]);
   render(<ToastProvider><MemoryRouter future={ROUTER_FUTURE}><MySessionsPage /></MemoryRouter></ToastProvider>);

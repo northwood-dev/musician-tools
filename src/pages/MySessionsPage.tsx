@@ -25,12 +25,15 @@ import { Select } from '../components/Select';
 import { SectionTitle } from '../components/Section';
 import { cn } from '../utils/cn';
 import { CloseButton } from '../components/CloseButton';
+import { ADD_GLYPH } from '../components/addControl';
+import { CAPS_TEXT } from '../components/capsText';
+import { itemRef, refTarget, songRef, topicRef, type EntryRef } from '../utils/entryRef';
 
 type EntryDraft = {
   key: number;
   uid?: string; // present when editing an existing entry (diff-by-uid)
-  label?: string; // FR4 snapshot, kept for orphan entries (refs deleted)
-  ref: string; // '' | 'song:<uid>' | 'topic:<uid>'
+  label?: string; // FR4 snapshot: shown when the song or topic is not loaded
+  ref: EntryRef | null; // null: an orphan entry (its song or topic was deleted)
   minutes: string;
 };
 
@@ -44,14 +47,12 @@ function foldForSearch(value: string): string {
 // song form's playlist picker): type to filter, pick from the grouped suggestions; the pick
 // becomes an entry card and the search empties, the cursor staying in it for the next one.
 // What is already in the session is not offered again.
-const ENTRY_SEARCH_ID = 'session-entry-search';
-
 function EntrySearch({
   songs,
   artistAliases,
   topics,
   recentRefs,
-  excludedRefs,
+  refsInSession,
   loading,
   onPick,
   onCreate,
@@ -59,10 +60,10 @@ function EntrySearch({
   songs: Song[];
   artistAliases: ArtistAlias[];
   topics: Topic[];
-  recentRefs: { ref: string; label: string }[];
-  excludedRefs: ReadonlySet<string>;
+  recentRefs: { ref: EntryRef; label: string }[];
+  refsInSession: ReadonlySet<EntryRef>;
   loading: boolean;
-  onPick: (ref: string) => void;
+  onPick: (ref: EntryRef) => void;
   onCreate: (rawText: string) => void; // story 8.2: create a topic on the fly
 }) {
   const [search, setSearch] = useState('');
@@ -74,11 +75,11 @@ function EntrySearch({
   const matchesTopicName = textSearchMatcher(search);
   // A recent ref is always a song or topic still loaded (deleted ones are left out), so it follows
   // the same rule as its group.
-  const matchesRecent = (recent: { ref: string; label: string }) => {
-    const song = recent.ref.startsWith('song:') ? songs.find(s => `song:${s.uid}` === recent.ref) : undefined;
+  const matchesRecent = (recent: { ref: EntryRef; label: string }) => {
+    const song = songs.find(s => songRef(s.uid) === recent.ref);
     return song ? matchesSong(song) : matchesTopicName(recent.label);
   };
-  const offered = (ref: string) => !excludedRefs.has(ref);
+  const notInSession = (ref: EntryRef) => !refsInSession.has(ref);
 
   // Story 8.2: `topics` arrives already pinned (system "Free practice" first,
   // user topics keep their order) — sorted once in the parent.
@@ -92,44 +93,35 @@ function EntrySearch({
   // In display order (Recent first), each option under its group's title (#313). The same ref
   // can show in both Recent and Songs. The Create option comes last, in its own group.
   const options: ComboboxOption[] = [
-    ...recentRefs.filter(r => offered(r.ref) && matchesRecent(r)).map(r => ({ value: r.ref, label: r.label, group: 'Recent' })),
-    ...songs.filter(s => offered(`song:${s.uid}`) && matchesSong(s)).map(s => ({ value: `song:${s.uid}`, label: songLabel(s), group: 'Songs' })),
-    ...topics.filter(t => offered(`topic:${t.uid}`) && matchesTopicName(t.name)).map(t => ({ value: `topic:${t.uid}`, label: t.name, group: 'Topics' })),
-    ...(showCreate ? [{ value: `create:${rawCreateText}`, label: `Create topic "${rawCreateText}"`, group: 'Create', create: true }] : []),
+    ...recentRefs.filter(r => notInSession(r.ref) && matchesRecent(r)).map(r => ({ value: r.ref, label: r.label, group: 'Recent' })),
+    ...songs.filter(s => notInSession(songRef(s.uid)) && matchesSong(s)).map(s => ({ value: songRef(s.uid), label: songLabel(s), group: 'Songs' })),
+    ...topics.filter(t => notInSession(topicRef(t.uid)) && matchesTopicName(t.name)).map(t => ({ value: topicRef(t.uid), label: t.name, group: 'Topics' })),
+    ...(showCreate ? [{ value: 'create', label: `Create topic "${rawCreateText}"`, group: 'Create', create: true }] : []),
   ];
 
   const pick = (option: ComboboxOption) => {
-    // Story 8.2: the Create sentinel routes to the parent's create handler
-    // instead of adding an existing ref.
-    if (option.value.startsWith('create:')) {
-      onCreate(option.value.slice('create:'.length));
-    } else {
-      onPick(option.value);
-    }
+    // Story 8.2: Create goes to the parent's create handler with what was typed.
+    if (option.create) onCreate(rawCreateText);
+    else onPick(option.value as EntryRef);
     setSearch('');
-    // The cursor stays in the search for the next entry, wherever the pick came from (a click
-    // can leave focus on the option, which then disappears).
-    document.getElementById(ENTRY_SEARCH_ID)?.focus();
   };
 
-  // The + at its left says the field ADDS, where a magnifier would say it filters.
+  // The ＋ at its start says the field ADDS, where a magnifier would say it filters. The brick
+  // keeps the cursor in it after a pick, for the next entry.
   return (
-    <div className="relative">
-      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-inside-md flex items-center text-accent-text">+</span>
-      <Combobox
-        id={ENTRY_SEARCH_ID}
-        aria-label="Add a song or topic"
-        listLabel="Songs and topics"
-        placeholder="Add a song or topic…"
-        value={search}
-        onValueChange={setSearch}
-        options={options}
-        onPick={pick}
-        openOnFocus
-        className="text-sm pl-inside-xl"
-        disabled={loading}
-      />
-    </div>
+    <Combobox
+      aria-label="Add a song or topic"
+      listLabel="Songs and topics"
+      placeholder="Add a song or topic…"
+      lead={ADD_GLYPH}
+      value={search}
+      onValueChange={setSearch}
+      options={options}
+      onPick={pick}
+      openOnFocus
+      className="text-sm"
+      disabled={loading}
+    />
   );
 }
 
@@ -320,9 +312,9 @@ function MySessionsPage() {
   // come from the CURRENT songlist/topics (a renamed song shows its new title).
   const recentRefs = useMemo(() => {
     if (!sessions) return [];
-    const labelByRef = new Map<string, string>();
-    songs.forEach(song => labelByRef.set(`song:${song.uid}`, songLabel(song)));
-    topics.forEach(topic => labelByRef.set(`topic:${topic.uid}`, topic.name));
+    const labelByRef = new Map<EntryRef, string>();
+    songs.forEach(song => labelByRef.set(songRef(song.uid), songLabel(song)));
+    topics.forEach(topic => labelByRef.set(topicRef(topic.uid), topic.name));
     // "Recently logged" = creation order, NOT the date-sorted display list: a
     // retroactive session logged a minute ago sits low in the date sort but
     // its items are exactly what the user wants at hand (same rationale as
@@ -332,11 +324,11 @@ function MySessionsPage() {
       const bCreated = b.createdAt ?? NEWEST;
       return aCreated < bCreated ? 1 : aCreated > bCreated ? -1 : 0;
     });
-    const seen = new Set<string>();
-    const result: { ref: string; label: string }[] = [];
+    const seen = new Set<EntryRef>();
+    const result: { ref: EntryRef; label: string }[] = [];
     for (const session of byCreation) {
       for (const item of session.items ?? []) {
-        const ref = item.songUid ? `song:${item.songUid}` : item.topicUid ? `topic:${item.topicUid}` : '';
+        const ref = itemRef(item);
         if (!ref || seen.has(ref) || !labelByRef.has(ref)) continue;
         seen.add(ref);
         result.push({ ref, label: labelByRef.get(ref) as string });
@@ -352,9 +344,9 @@ function MySessionsPage() {
 
   // #395: a pick adds an entry. FR24 (extended): a song's minutes are pre-filled from its
   // duration; topics and songs without a duration start empty.
-  const addEntry = (ref: string) => {
+  const addEntry = (ref: EntryRef) => {
     entryKeyRef.current += 1;
-    const song = ref.startsWith('song:') ? songs.find(s => s.uid === ref.slice('song:'.length)) : undefined;
+    const song = songs.find(s => songRef(s.uid) === ref);
     const minutes = secondsToWholeMinutes(song?.durationSeconds);
     setEntries(prev => [...prev, { key: entryKeyRef.current, ref, minutes: minutes !== null ? String(minutes) : '' }]);
   };
@@ -362,16 +354,21 @@ function MySessionsPage() {
   // The name an entry card shows: the live song (artist before title) or topic name, the FR4
   // snapshot standing in for a deleted one (orphan entry).
   const entryLabel = (entry: EntryDraft): string => {
-    if (entry.ref.startsWith('song:')) {
-      const song = songs.find(s => `song:${s.uid}` === entry.ref);
-      if (song) return songLabel(song);
-    } else if (entry.ref.startsWith('topic:')) {
-      const topic = topics.find(t => `topic:${t.uid}` === entry.ref);
-      if (topic) return topic.name;
-    }
+    const song = songs.find(s => songRef(s.uid) === entry.ref);
+    if (song) return songLabel(song);
+    const topic = topics.find(t => topicRef(t.uid) === entry.ref);
+    if (topic) return topic.name;
     return entry.label ?? '';
   };
-  const entryRefs = useMemo(() => new Set(entries.map(e => e.ref).filter(Boolean)), [entries]);
+  const refsInSession = useMemo(
+    () => new Set(entries.flatMap(e => (e.ref ? [e.ref] : []))),
+    [entries],
+  );
+  // A topic created (or found by a 409) that the session already has is not added twice.
+  const addTopicEntry = (uid: string) => {
+    const ref = topicRef(uid);
+    if (!refsInSession.has(ref)) addEntry(ref);
+  };
 
   const updateEntry = (key: number, patch: Partial<EntryDraft>) => {
     setEntries(prev => prev.map(e => (e.key === key ? { ...e, ...patch } : e)));
@@ -391,7 +388,7 @@ function MySessionsPage() {
     try {
       const created = await topicService.create({ name });
       setTopics(prev => [created, ...prev]);
-      addEntry(`topic:${created.uid}`);
+      addTopicEntry(created.uid);
     } catch (err) {
       if (err instanceof TopicConflictError) {
         // A 409 (the topic already exists, case/accents aside) is not an error —
@@ -405,7 +402,7 @@ function MySessionsPage() {
               ));
         if (existing) {
           setTopics(prev => prev.some(t => t.uid === existing.uid) ? prev : [existing, ...prev]);
-          addEntry(`topic:${existing.uid}`);
+          addTopicEntry(existing.uid);
         } else {
           toast.error(`Couldn't create the topic: "${name}" already exists.`);
         }
@@ -440,7 +437,7 @@ function MySessionsPage() {
         // The FR4 snapshot: the card shows it when the song or topic is not loaded
         // (deleted, or the songlist failed to load); otherwise the live name wins
         label: item.label,
-        ref: item.songUid ? `song:${item.songUid}` : item.topicUid ? `topic:${item.topicUid}` : '',
+        ref: itemRef(item),
         minutes: item.minutes != null ? String(item.minutes) : '',
       };
     }));
@@ -508,13 +505,6 @@ function MySessionsPage() {
       setLoading(true);
       submitInFlightRef.current = true;
       setFormError(null);
-      const decodeRef = (ref: string) => {
-        const separator = ref.indexOf(':');
-        const kind = ref.slice(0, separator);
-        const uid = ref.slice(separator + 1);
-        return kind === 'song' ? { songUid: uid } : { topicUid: uid };
-      };
-
       // Epic 8 ("everything is an entry"): a session is never empty. When no
       // entry is filled, fall back to the system "Free practice" topic so the
       // logged time is always carried by a real entry instead of a blank
@@ -524,7 +514,8 @@ function MySessionsPage() {
       if (editingSessionUid) {
         const items: UpdateSessionItemDTO[] = entries.map(e => ({
           ...(e.uid ? { uid: e.uid } : {}),
-          ...(e.ref !== '' ? decodeRef(e.ref) : {}),
+          // An orphan is sent back without a ref: it keeps its snapshot label
+          ...(e.ref ? refTarget(e.ref) : {}),
           minutes: e.minutes === '' ? undefined : Number(e.minutes),
         }));
         if (items.length === 0 && freePracticeUid) {
@@ -556,12 +547,11 @@ function MySessionsPage() {
         }
         finishUpdate(updated);
       } else {
-        const items: CreateSessionItemDTO[] = entries
-          .filter(e => e.ref !== '')
-          .map(e => ({
-            ...decodeRef(e.ref),
-            minutes: e.minutes === '' ? undefined : Number(e.minutes),
-          }));
+        // A new session has no orphan: every entry was just picked
+        const items: CreateSessionItemDTO[] = entries.flatMap(e => (e.ref ? [{
+          ...refTarget(e.ref),
+          minutes: e.minutes === '' ? undefined : Number(e.minutes),
+        }] : []));
         const loggedAsFreePractice = items.length === 0 && !!freePracticeUid;
         if (loggedAsFreePractice) {
           items.push({ topicUid: freePracticeUid });
@@ -723,12 +713,12 @@ function MySessionsPage() {
             <fieldset className="md:col-span-3 space-y-between-sm mt-between-xl">
               {/* block (not float): the legend takes its own line so the first
                   entry starts below "Entries", not beside it */}
-              <legend className="block w-full mb-between-sm text-xs font-semibold uppercase tracking-wide text-text-muted">
-                Entries
+              <legend className="block w-full mb-between-sm text-xs text-text-muted">
+                <span className={CAPS_TEXT}>Entries</span>
                 {/* Epic 8: the total is not entered — it's the sum of the entries' minutes, live.
                     #395: written after the title like the History writes a day ("· 40 min"),
                     nothing at 0 (no entry timed yet). */}
-                {enteredMinutesSum > 0 && <span className="normal-case tracking-normal font-normal"> · {enteredMinutesSum} min</span>}
+                {enteredMinutesSum > 0 && <> · {enteredMinutesSum} min</>}
               </legend>
               {entries.length > 0 && (
                 <ul aria-label="Entries" className="space-y-between-sm">
@@ -762,7 +752,7 @@ function MySessionsPage() {
                 artistAliases={artistAliases}
                 topics={pinnedTopics}
                 recentRefs={recentRefs}
-                excludedRefs={entryRefs}
+                refsInSession={refsInSession}
                 loading={loading}
                 onPick={addEntry}
                 onCreate={rawText => { void handleCreateTopic(rawText); }}

@@ -31,6 +31,18 @@ function runsOf(options: readonly ComboboxOption[]) {
   return runs;
 }
 
+// The field alone, or the field with its lead glyph laid over its start.
+function FieldWithLead({ lead, children }: { lead?: ReactNode; children: ReactNode }) {
+  if (lead === undefined) return <>{children}</>;
+  return (
+    <div className="relative">
+      {/* Centred in the field's start padding (pl-inside-xl below), clear of the text. */}
+      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-inside-xl flex items-center justify-center text-accent-text">{lead}</span>
+      {children}
+    </div>
+  );
+}
+
 interface CommonProps {
   // The options to list now, already matched against the text by the screen.
   options: readonly ComboboxOption[];
@@ -49,8 +61,11 @@ interface CommonProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
-  // The list's accessible name ("Entry 1 suggestions"), when the field's own isn't enough.
+  // The list's accessible name ("Songs and topics"), when the field's own isn't enough.
   listLabel?: string;
+  // A glyph at the start of the field, decorative (the field's name says what it does): the ＋ of
+  // a field that adds (Sessions' "Add a song or topic…", #395).
+  lead?: ReactNode;
   onFocus?: (event: FocusEvent<HTMLInputElement>) => void;
   onBlur?: (event: FocusEvent<HTMLInputElement>) => void;
 }
@@ -67,7 +82,7 @@ type TextProps = { value: string; onValueChange: (text: string) => void; pickedL
 type PickedProps = { pickedLabel: string; onSearchChange: (search: string) => void; value?: never; onValueChange?: never };
 type ComboboxProps = CommonProps & (TextProps | PickedProps);
 
-export function Combobox({ value, onValueChange, pickedLabel, onSearchChange, options, onPick, openOnFocus = false, emptyMessage, className, listLabel, onFocus, onBlur, ...field }: ComboboxProps) {
+export function Combobox({ value, onValueChange, pickedLabel, onSearchChange, options, onPick, openOnFocus = false, emptyMessage, className, listLabel, lead, onFocus, onBlur, ...field }: ComboboxProps) {
   const [open, setOpen] = useState(false);
   const isPicked = pickedLabel !== undefined;
   // Picked mode: null at rest (the field shows the name), the typed search otherwise.
@@ -110,13 +125,14 @@ export function Combobox({ value, onValueChange, pickedLabel, onSearchChange, op
   }, [shown, firstId, store]);
   return (
     <Ariakit.ComboboxProvider store={store}>
+      <FieldWithLead lead={lead}>
       <Ariakit.Combobox
         {...field}
         ref={inputRef}
         // A picked name is no text to correct: no red underline under the user's own names (#370).
         spellCheck={isPicked ? false : undefined}
         // A long picked name ends in "…" at rest, as in the list.
-        className={cn('input-base', isPicked && 'truncate', className)}
+        className={cn('input-base', isPicked && 'truncate', lead !== undefined && 'pl-inside-xl', className)}
         autoComplete="off"
         onFocus={(e: FocusEvent<HTMLInputElement>) => {
           onFocus?.(e);
@@ -160,6 +176,7 @@ export function Combobox({ value, onValueChange, pickedLabel, onSearchChange, op
           }
         }}
       />
+      </FieldWithLead>
       {/* A list with nothing to show is never drawn. */}
       {hasContent && (
       <Ariakit.ComboboxPopover aria-label={listLabel} gutter={4} sameWidth portal unmountOnHide className="z-50 max-h-96 overflow-y-auto overflow-x-hidden p-inside-sm listbox-surface">
@@ -174,7 +191,9 @@ export function Combobox({ value, onValueChange, pickedLabel, onSearchChange, op
                 'flex items-center min-h-tap-target px-inside-lg rounded-full text-sm cursor-pointer data-active-item:bg-surface-hover',
                 option.create ? 'text-accent-text' : 'text-text',
               )}
-              onClick={() => { onPick(option); putNameBack(); }}
+              // The cursor stays in the field after a pick, for the next one: a click can leave
+              // focus on the option, which then disappears (#395).
+              onClick={() => { onPick(option); putNameBack(); inputRef.current?.focus(); }}
             >
               {/* A long name ends in "…" at the list's width, never a sideways scroll (#370). */}
               <span className="min-w-0 truncate">{option.label}</span>

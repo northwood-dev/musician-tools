@@ -350,3 +350,23 @@ test('text mode is unchanged: no selecting, no truncating, the spell check left 
   await act(async () => { fireEvent.mouseDown(input); });
   expect([input.selectionStart, input.selectionEnd]).toEqual([3, 3]);
 });
+
+// #395: a field that adds shows its glyph at its start; the glyph says nothing to a screen reader
+// (the field's name does).
+test('a lead glyph shows at the start of the field, hidden from assistive tech', () => {
+  render(<Combobox aria-label="Add a song or topic" value="" onValueChange={() => {}} options={[]} onPick={() => {}} lead="＋" />);
+  const glyph = screen.getByText('＋');
+  expect(glyph).toHaveAttribute('aria-hidden', 'true');
+  expect(screen.getByRole('combobox', { name: 'Add a song or topic' })).toBeInTheDocument();
+});
+
+// #395: after a pick with the pointer, the cursor stays in the field for the next one (the option
+// clicked disappears with the list, and focus would otherwise fall to the page).
+test('after a click on an option, the cursor is back in the field', async () => {
+  render(<Harness options={bands} openOnFocus />);
+  const input = screen.getByRole('combobox', { name: 'Artist' });
+  await act(async () => { input.focus(); });
+  const option = await screen.findByRole('option', { name: 'The Who' });
+  await act(async () => { option.focus(); fireEvent.click(option); });
+  await waitFor(() => expect(input).toHaveFocus());
+});
