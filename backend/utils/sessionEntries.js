@@ -15,40 +15,55 @@ const MAX_ENTRY_MINUTES = 1440; // a whole day
 const MUST_REFERENCE = 'Each item must reference a song or a topic';
 const INVALID_REFERENCE = 'Invalid entry reference';
 
-// The list itself: an array of at most 50 entries. Returns the message to send
-// with a 400, or null.
-function checkEntryList(items) {
-  if (!Array.isArray(items)) return 'Items must be an array';
-  if (items.length > MAX_ENTRIES) return 'Too many items';
-  return null;
+// Reads the entries a client sent: the list (an array of at most 50), then each
+// entry in turn. Returns { error } (the message for a 400, the first fault met)
+// or { entries }, each { songUid, topicUid, minutes, existing }.
+//
+// Editing passes the session's existingEntries: an entry sent with the uid of
+// one of them keeps it (`existing`), and may then come without a reference (its
+// song or topic was deleted; it keeps its snapshot). Logging a session passes
+// nothing: an entry's uid is then ignored and `existing` is null.
+function readEntries(items, { existingEntries } = {}) {
+  if (!Array.isArray(items)) return { error: 'Items must be an array' };
+  if (items.length > MAX_ENTRIES) return { error: 'Too many items' };
+
+  const existingByUid = existingEntries ? new Map(existingEntries.map(entry => [entry.uid, entry])) : null;
+  const keptUids = new Set();
+  const entries = [];
+  for (const item of items) {
+    const entry = readEntry(item, existingByUid, keptUids);
+    if (entry.error) return entry;
+    entries.push(entry);
+  }
+  return { entries };
 }
 
-// One entry: a song or a topic (never both), a well-formed reference, whole
-// minutes from 1 to 1440 or none. Returns { error } (the message for a 400) or
-// { songUid, topicUid, minutes, kept }.
-//
-// Editing passes keep(uid): an entry sent with the uid of one already in the
-// session keeps it, and may then come without a reference (its song or topic
-// was deleted; it keeps its snapshot). keep returns { error } or { kept }, and
-// runs after the "not both" check and before the others, as editing always did.
-// Logging a session passes nothing: an entry's uid is then ignored.
+// One entry, its rules in this order (the first fault answers): an object; a
+// song or a topic, never both; when editing, the uid of an entry it keeps; a
+// reference, unless it keeps one; a well-formed reference; whole minutes from 1
+// to 1440, or none.
 //
 // An entry note (a tab still on the old version, #394) is dropped, never refused.
-function readEntry(item, { keep } = {}) {
+function readEntry(item, existingByUid, keptUids) {
   if (!item || typeof item !== 'object') return { error: MUST_REFERENCE };
   const { uid, songUid, topicUid, minutes } = item;
   const hasSong = songUid !== undefined && songUid !== null;
   const hasTopic = topicUid !== undefined && topicUid !== null;
   if (hasSong && hasTopic) return { error: `${MUST_REFERENCE}, not both` };
 
-  let kept = null;
-  if (keep && uid !== undefined && uid !== null) {
-    const result = keep(uid);
-    if (result.error) return result;
-    kept = result.kept;
+  let existing = null;
+  if (existingByUid && uid !== undefined && uid !== null) {
+    if (typeof uid !== 'string' || !UUID_PATTERN.test(uid) || !existingByUid.has(uid)) {
+      return { error: INVALID_REFERENCE };
+    }
+    // The same entry twice would silently collapse into one (last write wins)
+    // and leave a position hole
+    if (keptUids.has(uid)) return { error: 'Duplicate entry reference' };
+    keptUids.add(uid);
+    existing = existingByUid.get(uid);
   }
 
-  if (!hasSong && !hasTopic && !kept) return { error: MUST_REFERENCE };
+  if (!hasSong && !hasTopic && !existing) return { error: MUST_REFERENCE };
 
   if (hasSong || hasTopic) {
     const refUid = hasSong ? songUid : topicUid;
@@ -66,8 +81,8 @@ function readEntry(item, { keep } = {}) {
     songUid: hasSong ? songUid : null,
     topicUid: hasTopic ? topicUid : null,
     minutes: minutes ?? null,
-    kept,
+    existing,
   };
 }
 
-module.exports = { INVALID_REFERENCE, checkEntryList, readEntry };
+module.exports = { INVALID_REFERENCE, readEntries };

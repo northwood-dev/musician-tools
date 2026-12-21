@@ -10,14 +10,14 @@ const MAX_NOTE_LENGTH = 5000;
 const { UUID_PATTERN } = require('../utils/uuid');
 const { entryKey, joinNotes, mergeEntries, mergeSessions } = require('../utils/sessionMerge');
 const { findOrCreateDaySession } = require('../services/daySession');
-const { INVALID_REFERENCE, checkEntryList, readEntry } = require('../utils/sessionEntries');
+const { INVALID_REFERENCE, readEntries } = require('../utils/sessionEntries');
 
 // The name of each song or topic these entries point at, for the label
 // snapshotted on the entry (FR4). Two queries in all, not one per entry, scoped
 // to the musician (NFR4): an unknown uid and another musician's uid both come
 // back without a name, and so get the same answer, with no enumeration oracle.
 // Shared by logging and editing a session (#396).
-async function entryNames(userId, entries) {
+async function lookUpEntryNames(userId, entries) {
   const songUids = new Set();
   const topicUids = new Set();
   for (const entry of entries) {
@@ -367,29 +367,23 @@ const createPracticeSession = async (req, res, next) => {
 
     // Validate and resolve every entry BEFORE creating anything: a validation
     // failure must never leave a half-created session behind.
-    const pendingItems = [];
+    let pendingItems = [];
     if (items !== undefined && items !== null) {
-      const listError = checkEntryList(items);
-      if (listError) {
-        return next(createError(400, listError));
+      const read = readEntries(items);
+      if (read.error) {
+        return next(createError(400, read.error));
       }
-      for (const item of items) {
-        const entry = readEntry(item);
-        if (entry.error) {
-          return next(createError(400, entry.error));
-        }
-        pendingItems.push({ songUid: entry.songUid, topicUid: entry.topicUid, minutes: entry.minutes });
-      }
+      pendingItems = read.entries;
     }
 
-    const nameOf = await entryNames(userId, pendingItems);
+    const nameOf = await lookUpEntryNames(userId, pendingItems);
     const resolvedItems = [];
-    for (const item of pendingItems) {
-      const label = nameOf(item);
+    for (const { songUid, topicUid, minutes } of pendingItems) {
+      const label = nameOf({ songUid, topicUid });
       if (label === undefined) {
         return next(createError(400, INVALID_REFERENCE));
       }
-      resolvedItems.push({ ...item, label });
+      resolvedItems.push({ songUid, topicUid, minutes, label });
     }
 
     const sessionValues = {
@@ -544,37 +538,14 @@ const updatePracticeSession = async (req, res, next) => {
     // Items diff — validate and resolve everything BEFORE the transaction
     let itemOps = null;
     if (items !== undefined && items !== null) {
-      const listError = checkEntryList(items);
-      if (listError) {
-        return next(createError(400, listError));
+      const read = readEntries(items, { existingEntries: practiceSession.items });
+      if (read.error) {
+        return next(createError(400, read.error));
       }
+      const pendingRows = read.entries;
+      const keptUids = new Set(pendingRows.filter(row => row.existing).map(row => row.existing.uid));
 
-      // An entry sent with the uid of one of this session's entries keeps it
-      const existingByUid = new Map(practiceSession.items.map(item => [item.uid, item]));
-      const keptUids = new Set();
-      const keep = (uid) => {
-        if (typeof uid !== 'string' || !UUID_PATTERN.test(uid) || !existingByUid.has(uid)) {
-          return { error: INVALID_REFERENCE };
-        }
-        if (keptUids.has(uid)) {
-          // The same row twice would silently collapse into one (last write
-          // wins) and leave a position hole
-          return { error: 'Duplicate entry reference' };
-        }
-        keptUids.add(uid);
-        return { kept: existingByUid.get(uid) };
-      };
-
-      const pendingRows = [];
-      for (const item of items) {
-        const entry = readEntry(item, { keep });
-        if (entry.error) {
-          return next(createError(400, entry.error));
-        }
-        pendingRows.push(entry);
-      }
-
-      const nameOf = await entryNames(userId, pendingRows);
+      const nameOf = await lookUpEntryNames(userId, pendingRows);
       const rows = [];
       for (let index = 0; index < pendingRows.length; index += 1) {
         const pending = pendingRows[index];
@@ -590,12 +561,12 @@ const updatePracticeSession = async (req, res, next) => {
           topicUidValue = pending.topicUid;
         } else {
           // No new ref: keep the existing refs and FR4 snapshot label
-          label = pending.kept.label;
-          songUidValue = pending.kept.songUid;
-          topicUidValue = pending.kept.topicUid;
+          label = pending.existing.label;
+          songUidValue = pending.existing.songUid;
+          topicUidValue = pending.existing.topicUid;
         }
         rows.push({
-          existing: pending.kept,
+          existing: pending.existing,
           values: {
             songUid: songUidValue,
             topicUid: topicUidValue,

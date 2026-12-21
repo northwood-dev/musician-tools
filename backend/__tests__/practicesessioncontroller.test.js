@@ -1457,6 +1457,10 @@ describe('practicesessioncontroller', () => {
       ['1.5 minutes', [{ songUid: SONG_UID, minutes: 1.5 }], BAD_MINUTES],
       ['1441 minutes', [{ songUid: SONG_UID, minutes: 1441 }], BAD_MINUTES],
       ['minutes written as text', [{ songUid: SONG_UID, minutes: '10' }], BAD_MINUTES],
+      // Several faults in one entry: the first rule in this order answers
+      ['nothing named, and bad minutes', [{ minutes: 0 }], MUST_REFERENCE],
+      ['a song and a topic, and bad minutes', [{ songUid: SONG_UID, topicUid: TOPIC_UID, minutes: 0 }], `${MUST_REFERENCE}, not both`],
+      ['a malformed reference, and bad minutes', [{ songUid: 'not-a-uuid', minutes: 0 }], INVALID_REFERENCE],
     ];
 
     const accepted = [
@@ -1477,6 +1481,30 @@ describe('practicesessioncontroller', () => {
       test.each(accepted)('accepts %s', async (_case, items) => {
         expect(await send(items)).toEqual({ status: okStatus });
       });
+
+      test('looks up the names in two queries, whatever the number of entries', async () => {
+        const items = [{ songUid: SONG_UID }, { topicUid: TOPIC_UID }, { songUid: SONG_UID, minutes: 5 }, { topicUid: TOPIC_UID }];
+
+        expect(await send(items)).toEqual({ status: okStatus });
+        expect(Song.findAll).toHaveBeenCalledTimes(1);
+        expect(Topic.findAll).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    // An entry kept by its uid: the uid is checked after "not both" and before the rest
+    test.each([
+      ['a song and a topic, and a uid not in this session', [{ uid: UNKNOWN_UID, songUid: SONG_UID, topicUid: TOPIC_UID }], `${MUST_REFERENCE}, not both`],
+      ['a uid not in this session, and bad minutes', [{ uid: UNKNOWN_UID, minutes: 0 }], INVALID_REFERENCE],
+      ['the same uid twice, the second with a malformed reference', [{ uid: ITEM_UID }, { uid: ITEM_UID, songUid: 'not-a-uuid' }], 'Duplicate entry reference'],
+      ['the same uid twice, the second with bad minutes', [{ uid: ITEM_UID }, { uid: ITEM_UID, minutes: 0 }], 'Duplicate entry reference'],
+      ['a kept entry with bad minutes', [{ uid: ITEM_UID, minutes: 0 }], BAD_MINUTES],
+    ])('editing a session refuses %s', async (_case, items, message) => {
+      expect(await editSession(items)).toEqual({ status: 400, message });
+    });
+
+    test('editing a session keeps an entry sent by its uid alone, with its snapshot', async () => {
+      expect(await editSession([{ uid: ITEM_UID, minutes: 20 }])).toEqual({ status: 200 });
+      expect(Song.findAll).not.toHaveBeenCalled();
     });
   });
 });
