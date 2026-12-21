@@ -34,6 +34,7 @@ jest.mock('../models', () => {
 const { PracticeSession, SessionItem, Song, SongPlay, Topic, sequelize } = require('../models');
 const { fn, col, literal, Op } = require('sequelize');
 const controller = require('../controllers/practicesessioncontroller');
+const { UUID_PATTERN } = require('../utils/uuid');
 
 function mockRes() {
   return {
@@ -1360,6 +1361,122 @@ describe('practicesessioncontroller', () => {
       const anonNext = mockNext();
       await controller.deletePracticeSession({ params: { uid: SESSION_UID }, session: {} }, mockRes(), anonNext);
       expect(anonNext.mock.calls[0][0].status).toBe(401);
+    });
+  });
+
+  // #396: logging a session and editing one apply the same rules to its entries.
+  // Each case runs on both paths and checks the exact answer, so a rule dropped on
+  // one path can't hide behind another rule's 400.
+  describe('entry rules, the same when logging and when editing a session (#396)', () => {
+    const SESSION_UID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+    const ITEM_UID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+    const SONG_UID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const TOPIC_UID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const THEIR_SONG_UID = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+    const THEIR_TOPIC_UID = '99999999-9999-4999-8999-999999999999';
+    const UNKNOWN_UID = '11111111-1111-4111-8111-111111111111';
+
+    // Like Postgres: a malformed uuid is an error (a 500), and rows belong to a musician.
+    function ownedRows(rows) {
+      return async ({ where }) => {
+        for (const uid of where.uid) {
+          if (!UUID_PATTERN.test(String(uid))) throw new Error('invalid input syntax for type uuid');
+        }
+        return rows.filter(row => where.uid.includes(row.uid)
+          && (where.userUid === undefined || row.userUid === where.userUid));
+      };
+    }
+
+    // Earlier tests leave persistent answers on these mocks (clearAllMocks keeps them)
+    beforeEach(() => {
+      PracticeSession.findOne.mockReset();
+      SessionItem.findAll.mockReset().mockResolvedValue([]);
+      Song.findAll.mockImplementation(ownedRows([
+        { uid: SONG_UID, userUid: 'user-1', title: 'Sweet Child' },
+        { uid: THEIR_SONG_UID, userUid: 'user-2', title: 'Not yours' },
+      ]));
+      Topic.findAll.mockImplementation(ownedRows([
+        { uid: TOPIC_UID, userUid: 'user-1', name: 'Pentatonic scale' },
+        { uid: THEIR_TOPIC_UID, userUid: 'user-2', name: 'Not yours either' },
+      ]));
+    });
+
+    async function logSession(items) {
+      const res = mockRes();
+      const next = mockNext();
+      await controller.createPracticeSession(
+        { session: { user: 'user-1' }, body: { date: utcDateString(0), instrumentType: 'Bass', items } },
+        res,
+        next
+      );
+      return answer(res, next);
+    }
+
+    async function editSession(items) {
+      PracticeSession.findOne.mockResolvedValueOnce({
+        uid: SESSION_UID, userUid: 'user-1', date: '2026-06-01', instrumentType: 'Bass', note: null,
+        items: [{ uid: ITEM_UID, songUid: SONG_UID, topicUid: null, label: 'Sweet Child', minutes: 15, position: 0, update: jest.fn() }],
+        update: jest.fn(),
+        toJSON() { return { uid: this.uid }; },
+      });
+      const res = mockRes();
+      const next = mockNext();
+      await controller.updatePracticeSession(
+        { params: { uid: SESSION_UID }, session: { user: 'user-1' }, body: { items } },
+        res,
+        next
+      );
+      return answer(res, next);
+    }
+
+    function answer(res, next) {
+      const error = next.mock.calls[0]?.[0];
+      if (error) return { status: error.status ?? 500, message: error.message };
+      return { status: res.status.mock.calls[0]?.[0] ?? 200 };
+    }
+
+    const MUST_REFERENCE = 'Each item must reference a song or a topic';
+    const INVALID_REFERENCE = 'Invalid entry reference';
+    const BAD_MINUTES = 'Entry minutes must be a whole number of minutes between 1 and 1440';
+
+    const refused = [
+      ['a list that is not a list', 'not-an-array', 'Items must be an array'],
+      ['an object instead of a list', { songUid: SONG_UID }, 'Items must be an array'],
+      ['more than 50 entries', Array.from({ length: 51 }, () => ({ songUid: SONG_UID })), 'Too many items'],
+      ['an entry that is null', [null], MUST_REFERENCE],
+      ['an entry naming nothing', [{ minutes: 10 }], MUST_REFERENCE],
+      ['an entry naming a song and a topic', [{ songUid: SONG_UID, topicUid: TOPIC_UID }], `${MUST_REFERENCE}, not both`],
+      ['a malformed song reference', [{ songUid: 'not-a-uuid' }], INVALID_REFERENCE],
+      ['a malformed topic reference', [{ topicUid: 'not-a-uuid' }], INVALID_REFERENCE],
+      ['a song reference that is not a string', [{ songUid: 42 }], INVALID_REFERENCE],
+      ['a song that does not exist', [{ songUid: UNKNOWN_UID }], INVALID_REFERENCE],
+      ['a topic that does not exist', [{ topicUid: UNKNOWN_UID }], INVALID_REFERENCE],
+      ["another musician's song", [{ songUid: THEIR_SONG_UID }], INVALID_REFERENCE],
+      ["another musician's topic", [{ topicUid: THEIR_TOPIC_UID }], INVALID_REFERENCE],
+      ['0 minutes', [{ songUid: SONG_UID, minutes: 0 }], BAD_MINUTES],
+      ['1.5 minutes', [{ songUid: SONG_UID, minutes: 1.5 }], BAD_MINUTES],
+      ['1441 minutes', [{ songUid: SONG_UID, minutes: 1441 }], BAD_MINUTES],
+      ['minutes written as text', [{ songUid: SONG_UID, minutes: '10' }], BAD_MINUTES],
+    ];
+
+    const accepted = [
+      ['a song and a topic of mine', [{ songUid: SONG_UID, minutes: 10 }, { topicUid: TOPIC_UID, minutes: 5 }]],
+      ['an entry without minutes', [{ songUid: SONG_UID }]],
+      ['an entry with minutes: null', [{ topicUid: TOPIC_UID, minutes: null }]],
+      ['1 minute and 1440 minutes', [{ songUid: SONG_UID, minutes: 1 }, { topicUid: TOPIC_UID, minutes: 1440 }]],
+    ];
+
+    describe.each([
+      ['logging a session', logSession, 201],
+      ['editing a session', editSession, 200],
+    ])('%s', (_path, send, okStatus) => {
+      test.each(refused)('refuses %s', async (_case, items, message) => {
+        expect(await send(items)).toEqual({ status: 400, message });
+      });
+
+      test.each(accepted)('accepts %s', async (_case, items) => {
+        expect(await send(items)).toEqual({ status: okStatus });
+      });
     });
   });
 });
