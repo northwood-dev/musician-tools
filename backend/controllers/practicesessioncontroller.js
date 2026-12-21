@@ -5,13 +5,39 @@ const logger = require('../logger');
 // Shared FR19 day-validation helpers (also consumed by songcontroller for 4.1)
 const { DATE_PATTERN, MIN_DATE, isValidCalendarDate, maxAllowedDate } = require('../utils/sessionDates');
 
-const MAX_DURATION_MINUTES = 1440; // 24 hours
 const MAX_NOTE_LENGTH = 5000;
-const MAX_ITEMS = 50;
 // Reject malformed uids before they reach Postgres (invalid uuid input throws a DB error)
 const { UUID_PATTERN } = require('../utils/uuid');
 const { entryKey, joinNotes, mergeEntries, mergeSessions } = require('../utils/sessionMerge');
 const { findOrCreateDaySession } = require('../services/daySession');
+const { INVALID_REFERENCE, checkEntryList, readEntry } = require('../utils/sessionEntries');
+
+// The name of each song or topic these entries point at, for the label
+// snapshotted on the entry (FR4). Two queries in all, not one per entry, scoped
+// to the musician (NFR4): an unknown uid and another musician's uid both come
+// back without a name, and so get the same answer, with no enumeration oracle.
+// Shared by logging and editing a session (#396).
+async function entryNames(userId, entries) {
+  const songUids = new Set();
+  const topicUids = new Set();
+  for (const entry of entries) {
+    if (entry.songUid !== null) songUids.add(entry.songUid);
+    else if (entry.topicUid !== null) topicUids.add(entry.topicUid);
+  }
+  const songTitleByUid = new Map();
+  const topicNameByUid = new Map();
+  if (songUids.size > 0) {
+    const songs = await Song.findAll({ where: { uid: [...songUids], userUid: userId } });
+    songs.forEach(song => songTitleByUid.set(song.uid, song.title));
+  }
+  if (topicUids.size > 0) {
+    const topics = await Topic.findAll({ where: { uid: [...topicUids], userUid: userId } });
+    topics.forEach(topic => topicNameByUid.set(topic.uid, topic.name));
+  }
+  return entry => (entry.songUid !== null
+    ? songTitleByUid.get(entry.songUid)
+    : topicNameByUid.get(entry.topicUid));
+}
 
 // The calendar day of a historical play (FR22 retro-import). playedAt was
 // stamped with the SERVER clock, so the UTC day is the best available truth —
@@ -342,77 +368,26 @@ const createPracticeSession = async (req, res, next) => {
     // Validate and resolve every entry BEFORE creating anything: a validation
     // failure must never leave a half-created session behind.
     const pendingItems = [];
-    const songUids = new Set();
-    const topicUids = new Set();
     if (items !== undefined && items !== null) {
-      if (!Array.isArray(items)) {
-        return next(createError(400, 'Items must be an array'));
+      const listError = checkEntryList(items);
+      if (listError) {
+        return next(createError(400, listError));
       }
-      if (items.length > MAX_ITEMS) {
-        return next(createError(400, 'Too many items'));
-      }
-
       for (const item of items) {
-        if (!item || typeof item !== 'object') {
-          return next(createError(400, 'Each item must reference a song or a topic'));
+        const entry = readEntry(item);
+        if (entry.error) {
+          return next(createError(400, entry.error));
         }
-        // #394: an entry note (sent by a tab still on the old version) is dropped, never refused
-        const { songUid, topicUid, minutes } = item;
-        const hasSong = songUid !== undefined && songUid !== null;
-        const hasTopic = topicUid !== undefined && topicUid !== null;
-        if (hasSong && hasTopic) {
-          return next(createError(400, 'Each item must reference a song or a topic, not both'));
-        }
-        if (!hasSong && !hasTopic) {
-          return next(createError(400, 'Each item must reference a song or a topic'));
-        }
-        const refUid = hasSong ? songUid : topicUid;
-        if (typeof refUid !== 'string' || !UUID_PATTERN.test(refUid)) {
-          return next(createError(400, 'Invalid entry reference'));
-        }
-
-        if (minutes !== undefined && minutes !== null) {
-          if (typeof minutes !== 'number' || !Number.isInteger(minutes)
-            || minutes < 1 || minutes > MAX_DURATION_MINUTES) {
-            return next(createError(400, 'Entry minutes must be a whole number of minutes between 1 and 1440'));
-          }
-        }
-
-        if (hasSong) {
-          songUids.add(refUid);
-        } else {
-          topicUids.add(refUid);
-        }
-        pendingItems.push({
-          songUid: hasSong ? refUid : null,
-          topicUid: hasTopic ? refUid : null,
-          minutes: minutes ?? null
-        });
+        pendingItems.push({ songUid: entry.songUid, topicUid: entry.topicUid, minutes: entry.minutes });
       }
     }
 
-    // Ownership-scoped batch resolution (NFR4): two queries total, not one per
-    // item. An unknown uid and another user's uid get the same answer — no
-    // enumeration oracle. Labels are snapshotted server-side so history
-    // survives deletions (FR4).
-    const songTitleByUid = new Map();
-    const topicNameByUid = new Map();
-    if (songUids.size > 0) {
-      const songs = await Song.findAll({ where: { uid: [...songUids], userUid: userId } });
-      songs.forEach(song => songTitleByUid.set(song.uid, song.title));
-    }
-    if (topicUids.size > 0) {
-      const topics = await Topic.findAll({ where: { uid: [...topicUids], userUid: userId } });
-      topics.forEach(topic => topicNameByUid.set(topic.uid, topic.name));
-    }
-
+    const nameOf = await entryNames(userId, pendingItems);
     const resolvedItems = [];
     for (const item of pendingItems) {
-      const label = item.songUid !== null
-        ? songTitleByUid.get(item.songUid)
-        : topicNameByUid.get(item.topicUid);
+      const label = nameOf(item);
       if (label === undefined) {
-        return next(createError(400, 'Invalid entry reference'));
+        return next(createError(400, INVALID_REFERENCE));
       }
       resolvedItems.push({ ...item, label });
     }
@@ -484,7 +459,7 @@ const createPracticeSession = async (req, res, next) => {
     // TOCTOU: a referenced song/topic deleted between resolution and insert
     // violates the FK inside the transaction — same answer as a bad reference
     if (error.name === 'SequelizeForeignKeyConstraintError') {
-      return next(createError(400, 'Invalid entry reference'));
+      return next(createError(400, INVALID_REFERENCE));
     }
     logger.error('Error creating practice session:', error);
     next(createError(500, 'Error creating practice session'));
@@ -569,100 +544,58 @@ const updatePracticeSession = async (req, res, next) => {
     // Items diff — validate and resolve everything BEFORE the transaction
     let itemOps = null;
     if (items !== undefined && items !== null) {
-      if (!Array.isArray(items)) {
-        return next(createError(400, 'Items must be an array'));
-      }
-      if (items.length > MAX_ITEMS) {
-        return next(createError(400, 'Too many items'));
+      const listError = checkEntryList(items);
+      if (listError) {
+        return next(createError(400, listError));
       }
 
+      // An entry sent with the uid of one of this session's entries keeps it
       const existingByUid = new Map(practiceSession.items.map(item => [item.uid, item]));
-      const songUids = new Set();
-      const topicUids = new Set();
       const keptUids = new Set();
+      const keep = (uid) => {
+        if (typeof uid !== 'string' || !UUID_PATTERN.test(uid) || !existingByUid.has(uid)) {
+          return { error: INVALID_REFERENCE };
+        }
+        if (keptUids.has(uid)) {
+          // The same row twice would silently collapse into one (last write
+          // wins) and leave a position hole
+          return { error: 'Duplicate entry reference' };
+        }
+        keptUids.add(uid);
+        return { kept: existingByUid.get(uid) };
+      };
+
       const pendingRows = [];
-
       for (const item of items) {
-        if (!item || typeof item !== 'object') {
-          return next(createError(400, 'Each item must reference a song or a topic'));
+        const entry = readEntry(item, { keep });
+        if (entry.error) {
+          return next(createError(400, entry.error));
         }
-        // #394: an entry note (sent by a tab still on the old version) is dropped, never refused
-        const { uid, songUid, topicUid, minutes } = item;
-        const hasSong = songUid !== undefined && songUid !== null;
-        const hasTopic = topicUid !== undefined && topicUid !== null;
-        if (hasSong && hasTopic) {
-          return next(createError(400, 'Each item must reference a song or a topic, not both'));
-        }
-
-        let existing = null;
-        if (uid !== undefined && uid !== null) {
-          if (typeof uid !== 'string' || !UUID_PATTERN.test(uid) || !existingByUid.has(uid)) {
-            return next(createError(400, 'Invalid entry reference'));
-          }
-          if (keptUids.has(uid)) {
-            // The same row twice would silently collapse into one (last write
-            // wins) and leave a position hole
-            return next(createError(400, 'Duplicate entry reference'));
-          }
-          existing = existingByUid.get(uid);
-          keptUids.add(uid);
-        } else if (!hasSong && !hasTopic) {
-          return next(createError(400, 'Each item must reference a song or a topic'));
-        }
-
-        if (hasSong || hasTopic) {
-          const refUid = hasSong ? songUid : topicUid;
-          if (typeof refUid !== 'string' || !UUID_PATTERN.test(refUid)) {
-            return next(createError(400, 'Invalid entry reference'));
-          }
-          if (hasSong) songUids.add(refUid);
-          else topicUids.add(refUid);
-        }
-
-        if (minutes !== undefined && minutes !== null) {
-          if (typeof minutes !== 'number' || !Number.isInteger(minutes)
-            || minutes < 1 || minutes > MAX_DURATION_MINUTES) {
-            return next(createError(400, 'Entry minutes must be a whole number of minutes between 1 and 1440'));
-          }
-        }
-
-        pendingRows.push({ existing, hasSong, hasTopic, songUid, topicUid, minutes: minutes ?? null });
+        pendingRows.push(entry);
       }
 
-      const songTitleByUid = new Map();
-      const topicNameByUid = new Map();
-      if (songUids.size > 0) {
-        const songs = await Song.findAll({ where: { uid: [...songUids], userUid: userId } });
-        songs.forEach(song => songTitleByUid.set(song.uid, song.title));
-      }
-      if (topicUids.size > 0) {
-        const topics = await Topic.findAll({ where: { uid: [...topicUids], userUid: userId } });
-        topics.forEach(topic => topicNameByUid.set(topic.uid, topic.name));
-      }
-
+      const nameOf = await entryNames(userId, pendingRows);
       const rows = [];
       for (let index = 0; index < pendingRows.length; index += 1) {
         const pending = pendingRows[index];
         let label;
         let songUidValue;
         let topicUidValue;
-        if (pending.hasSong || pending.hasTopic) {
-          label = pending.hasSong
-            ? songTitleByUid.get(pending.songUid)
-            : topicNameByUid.get(pending.topicUid);
+        if (pending.songUid !== null || pending.topicUid !== null) {
+          label = nameOf(pending);
           if (label === undefined) {
-            return next(createError(400, 'Invalid entry reference'));
+            return next(createError(400, INVALID_REFERENCE));
           }
-          songUidValue = pending.hasSong ? pending.songUid : null;
-          topicUidValue = pending.hasTopic ? pending.topicUid : null;
+          songUidValue = pending.songUid;
+          topicUidValue = pending.topicUid;
         } else {
           // No new ref: keep the existing refs and FR4 snapshot label
-          label = pending.existing.label;
-          songUidValue = pending.existing.songUid;
-          topicUidValue = pending.existing.topicUid;
+          label = pending.kept.label;
+          songUidValue = pending.kept.songUid;
+          topicUidValue = pending.kept.topicUid;
         }
         rows.push({
-          existing: pending.existing,
+          existing: pending.kept,
           values: {
             songUid: songUidValue,
             topicUid: topicUidValue,
@@ -796,7 +729,7 @@ const updatePracticeSession = async (req, res, next) => {
     res.json({ ...toPlain(resultSession), items: itemsAfter.map(toPlain), merged: Boolean(mergeTarget) });
   } catch (error) {
     if (error.name === 'SequelizeForeignKeyConstraintError') {
-      return next(createError(400, 'Invalid entry reference'));
+      return next(createError(400, INVALID_REFERENCE));
     }
     logger.error('Error updating practice session:', error);
     next(createError(500, 'Error updating practice session'));
